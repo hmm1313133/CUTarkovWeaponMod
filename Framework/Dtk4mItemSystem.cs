@@ -32,10 +32,10 @@ public static class Dtk4mItemSystem
 
     public const float KnockBackMult = 0.924f;  // 后坐力 -7.6%
     public const float LoudnessMult = 0.55f;    // 听力损伤 -45%
-    public const float SpreadMult = 1f;           // 取消精准度减益
+    public const float SpreadMult = 1.02f;        // 精准度 -2%（描述已声明，此前误置为 1f）
     public const float AimTimeDelta = 0.62f;    // 瞄准速度 +0.62s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

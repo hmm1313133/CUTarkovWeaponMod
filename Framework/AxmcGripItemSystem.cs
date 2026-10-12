@@ -30,7 +30,7 @@ public static class AxmcGripItemSystem
 
     public const float AimTimeDelta = -0.65f;   // 瞄准时间 -0.65s（加快开镜）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

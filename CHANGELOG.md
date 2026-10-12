@@ -2,16 +2,169 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.0.0.1] - 2026-09-29
+## [2.0.0.2] - 2026-10-02
 
-### 打包修复（2026-10-02 补充）
+> 本版为 **CUCoreLib 1.0.4 / 1.0.5 适配版**：修复了物品图标被替换成 MissingItem 占位图、
+> 模板缓存被 CUCoreLib 清空导致生成物出错、以及贴图打包遗漏等一批问题。建议所有用户更新。
+
+### 联机健壮性 / 性能 / 维护性（2026-10-04 补充 · 仅做单机可验证且不改变现有联机语义的改动）
+
+> 说明：本轮无法做多人实测，因此**只做**了"单机行为不变、联机路径更稳"的改动；
+> 需要实测才能确认的联机重构（弹匣装卸时序、服务器输入校验、钥匙卡/箱子的服务器权威化）**未改动**，见文末待办。
+
+**联机安全修复**
+- **退弹被 KrokMP 重放 → 子弹 1 发变 3 发**（`CaliberPatch.AmmoUnloadRoundPatch`）：
+  增加"该弹匣必须确实在本地玩家身上"的守卫（`KrokMpHelper.ShouldApplyUseEffect`，单机恒为 true → 单机行为完全不变），
+  远程重放的 useAction 直接吞掉；主机侧权威处理仍走 `ur` 消息。
+- **装弹匣后地上多出一个同样弹匣**（`GunMagPatch` 装弹分支）：销毁弹匣前调用
+  `WeaponMpSync.SuppressLocalInventoryDrop()` 清掉 KrokMP 本地槽位快照（该函数内部自带 MP 判断，单机/主机是空操作）。
+- **专用服务器不广播全量枪械状态**：`WeaponMpSync.Tick()` 的守卫由 `IsHost` 改为 `IsHost || IsServer`
+  （KrokMP 的 DedicatedServer 是 `is_server=true / is_host=false`）。
+- **反射解析只尝试一次、失败即永久禁用**：`ResolveReflection` / `ResolveRawMessaging` 改为只在
+  **全部解析成功**时置位标志；原始消息通道在会话内限频重试（每 5 秒、最多 5 次，避免无 KrokMP 时刷日志）。
+  同时把 `_rawRegistered` 提前置位——KrokMP 的接收器注册表用 `Dictionary.Add`，重复注册同一 msgid 会抛异常并
+  **打断 KrokMP 自己那轮注册**，宁可失败后不重试也不能重复注册。
+- **大箱/可选箱开锁上报在服务器上找不到箱子**：`bb` 消息新增建筑 ID（旧客户端不带该字段时自动回退逐个尝试
+  三种箱子 ID），`DestroyBoxAt` 依次尝试 小箱/大箱/可选箱；去重键由"位置(0.1 精度)"改为"箱子ID+位置"并加容量上限。
+
+**性能 / 体感**
+- **15 把枪的开/闭栓音效不再每次生成都重新解码**：原先每次 `ConfigureSpawnedItem` 都同步阻塞式加载两个 WAV
+  且 AudioClip 永不回收（世界生成、读档、每轮模板注入都会触发）。现改为静态缓存（`_cachedRackOpenSound/_cachedRackCloseSound ??=`），
+  与既有的 `_cachedFireSound` 一致。
+- **读档时同一把枪只重建一次贴图**：`UpdateSuppressorVisual/UpdateHandguardVisual/UpdateMagVisual` 三个入口
+  实现完全相同，原先连调三次（3 次全量贴图合成），现只调一次。
+- **修复 HHS-1 倍率标签必然 NRE**：新建 Label 的分支漏了把 `labelGo.transform` 赋回局部变量，
+  下一行 `GetComponent` 必定抛异常并被吞掉 → 该帧倍率文字为空，且同一 `try` 块内后续的
+  检查弹匣按钮 / 弹药量 / 拦截提示全部被跳过。
+- **移除悬停面板每帧两条调试日志**（按住 Shift 时每帧刷屏 + 主线程写盘）。
+
+**数值/面板一致性**
+- 8 件配件实战生效但汇总面板未登记（Glock ViperCut/PS-9/G3Port/LW9/Osprey9/SRD9、P90 Attenuator、M4 加长枪管）
+  → 已补进 `ApplyAttachmentStatEffects`，数值与实战分支逐项一致。
+- `akm_mag` / `m4a1_mag` 的"瞄准时间 +0.2s"（描述已声明）补进 `AimSystem.MagazineAimTimeDelta`。
+- 补 4 条英文缺失键（`handguard_b10mb19` / `handguard_wasr` 的 name/desc），中英键数恢复一致（585/585）。
+- `GunToMagMap` 两份完全相同的表合并为一份（新增弹匣时曾漏改其中一份，正是格洛克加长弹匣口径缺失的成因）。
+- 删除 `RedAreaBunker` 中从未被引用的 4 个静态掉落池（实战用的是 `EquipmentCrateDrop` 里的内联表）；
+  删除仓库里 0 字节的 `Framework/GlockAttachmentsItemSystem.cs`。
+
+### 数值/掉落/公式修复（2026-10-04 补充 · 依据全面代码审查）
+
+- **卡壳率公式段内方向写反（Critical）**：`JamChancePatch` 五段 `Body.Remap` 的端点写反，
+  导致"段内越新越卡"并在 0.8/0.6/0.5/0.2 四个边界产生 4~20 倍断层（79% 耐久 1.93%、61% 耐久 0.58%）。
+  现已对调端点，曲线回到设计值：**100%→0%、80%→0.5%、60%→2%、50%→10%、20%→30%、0%→60%**（单调、无断层）。
+- **10 件格洛克配件/弹匣名称显示为原始 key（Critical）**：代码请求 `glock_vipercut.name` 等 20 个键，
+  但中英语言文件里的键是无前缀的 `vipercut.name` 等 → 背包/列表显示 `glock_xxx.name`。已改为无前缀键。
+- **消音器 HexagonAKM 的面板数值未在实战生效**：`后坐力 -1.5%` 与 `每发耐久损耗 +10%`
+  此前只在属性汇总面板里乘，实战 `GunScript.Update` 分支没有应用。现已在实战路径补上（含状态保存/恢复）。
+- **6 件枪口装置的"精准度 -X%"未实装**：NT-4、SAKER、DTK-4M、DTKP、Hexagon SKS、Hexagon AKM
+  的 `SpreadMult` 之前被置为 `1f`（描述/面板却写着减益），现已按描述填回
+  `1.01 / 1.022 / 1.02 / 1.045 / 1.05 / 1.05`。
+- **世界生成的枪械"有弹匣但无名"**：只设了 `hasMag`，未写 `GunAttachmentHolder.currentMagId`
+  → HHS-1 查弹匣恒显示"空"、弹匣瞄准时间惩罚不生效。现按 `GunToMagMap` 写入默认弹匣 ID。
+- **格洛克加长弹匣未登记口径**：`bigstick_mag` / `g50_mag` 缺失于 `CaliberPatch.MagToAmmoMap`
+  → 可把 .45 ACP / .50 AE 压进 9x19 弹匣；退弹走原版被封禁的 `9mmround` 而拿不到子弹。已补两条 9x19 映射。
+- **空投舱 / 空投胶囊掉率与设计差约 10 倍**：按注释恢复为
+  空投舱 20%枪/25%弹挂/20%头盔/6%背包/8%夜视；空投胶囊 29%枪/32%弹挂/17%头盔(1~2个)/16%背包/10%夜视
+  （此前夜视 0%、头盔上下限写死 1 个）。
+- **尸体掉落分布与设计不符**：注释为 53% 无物品 / 37% 1 件 / 10% 2 件，实测为 73.1%/12.9%/14.0%
+  （两次独立 roll、单次 14.5%）。现改为先定件数再按原类型权重抽类型，且同一尸体不重复类型。
+- **瞄具电量死代码清理**：MRS / EOTech 553 / HHS-1 均**不消耗电量**（用户指定），
+  但代码里保留了只写不读的 `mrsCharge/eotechCharge/hhs1Charge` 字段、两个电量控制器与自相矛盾的注释。
+  现已删除字段、`MrsController` / `Eotech553Controller`、`DrainPerSecond` 常量及相关存档读写（HHS-1 倍率控制器保留）。
+- **文案与代码对齐（以代码为准）**：AA12 弹丸伤害 44→**41**；Glock17 50→**32**（并补上缺失的中文伤害行）；
+  P90 45→**50**；RPD 87/67→**100/70**；TEP-300 续航 15→**20 分钟**。
+
+### 数值与配件规则调整（2026-10-04 补充）
+
+- **霰弹枪（MP133 / MP153 / AA12）暂时不支持安装任何配件**：`SuppressorSystem.AttachToGun` 直接拦截，
+  改枪面板对应配件显示为"霰弹枪暂不支持安装配件"（中英双语 `wm.gunsmith.reason.shotgun_no_attachments`）。
+  注：弹匣的**装填**（把弹匣装进枪里）走的是另一条路径，不受此限制影响。
+- **单倍瞄准镜瞄准时间调整**（`AimSystem.AttachmentAimTimeDelta`，负值=更快）：
+  MRS `mrs` 由 +0.1s 改为 **-0.1s**；EOTech 553 `eotech553` 由 +0.2s 改为 **-0.2s**；
+  DeltaPoint `dp`、ACRO P-1 `acrop1` 新增 **-0.15s**（此前无瞄准时间影响）。中英文描述同步更新。
+- **所有配件重量统一为 0.1**：76 个配件类物品（瞄准镜/枪口/护木/后托/握把/前握把/战术设备/防尘盖/枪管/套筒/基座）
+  的 `Weight` 常量由 0.35 改为 0.1；弹匣、食物、装备、头盔、工具等非配件物品重量不变。
+- **修复悬浮面板不显示 6 款瞄准镜的精度加成**：`SuppressorSystem.GetEffectiveStats` 此前只登记了
+  `mrs / eotech553 / hhs1 / specterdr`，导致 DeltaPoint、ACRO P-1、Monstr 2x32、TA01NSN、Razor HD、PM II
+  在实战中生效（`verticalSpread` 补丁）但 Shift 悬浮面板的"精准度"不显示；现已补齐。
+
+### 图标/MissingItem 占位图修复
+
+- **弹匣/子弹的背包与世界贴图错误、枪械背包预览错乱（功能正常）**
+  - 现象：弹匣与子弹在背包和世界里都显示错误贴图，但装填/射击功能完全正常；AKM 的背包预览贴图错乱（世界贴图正常、可正常使用）。
+  - 原因：我们注册物品时对"枪械/弹匣/弹药/近战"**故意不传 Icon**（想回退到 `sr.sprite`），
+    但 CUCoreLib 1.0.4+ 的 `ItemRegistry.GetIcon()` → `NormalizeIcon()` 会把 **null/无效图标替换成 `Data.MissingItem.png` 占位图**，
+    随后 `ItemRegistryPatches.ApplyCustomItemVisuals()` 把这张占位图**直接写进物品的 SpriteRenderer**，
+    背包 UI（`GetInventorySprite`）也优先返回它 → 物品在背包与世界里都变成占位图。
+    枪械因为我们的合成器（`GunVisualComposer`）稍后会重写 `sr.sprite`/`GunScript` 贴图，所以只有背包预览保留占位图（表现为"预览错乱、世界正常"）。
+    日志佐证：`[Warning: CUCoreLib] No item icon was found for '<全部 218 个物品>'`。
+  - 修复：**所有物品都注册有效图标**（不再传 null）——默认使用各 ItemSystem 解析出的本物品贴图，
+    解析失败时回退到基础预制体自身的 SpriteRenderer 贴图；护甲/胸挂等仍按原逻辑覆盖专属图标与 WornSprite。
+  - 顺带修复：合成贴图更新时**同步模板贴图**（`CustomInstantiate._templateCache[id]`）。
+    原先合成器会销毁旧合成贴图，而模板仍指向它，导致之后新生成的同类枪械会继承一张已销毁的贴图
+    （`GunScript.Update` 每帧用它覆盖 `sr.sprite` → 世界渲染乱码）。
+  - 顺带修复：合成后调用 `CUCoreUtils.SetItemSprite()` 设置实例级图标覆盖，
+    让**背包预览跟随配件**（原先依赖"CUCoreLib 回退模板贴图"已不再成立）。
+  - 二次修正（同日）：背包图标必须与世界贴图保持**同一弹匣状态**。上一版统一用"有弹匣"合成图做图标，
+    导致**所有枪在背包里都显示成装了默认弹匣的样子**。现在按 `GunScript.hasMag` 选择有弹匣/无弹匣贴图
+    （`SyncTemplateAndInventoryIcon` / 新增 `ApplyStateInventoryIcon`），并在
+    ①物品生成与配置（`WeaponItemRegistration.ConfigureWeaponItem`）、
+    ②装/卸弹匣与配件变化（`SuppressorSystem.RebuildVisual`，含 MP133/MP153/RPD/USP/VSS/AA12 等
+    没有配件合成器的枪械）、③读档恢复（`UpdateMagVisual`）三条路径上同步刷新。
+
+### CUCoreLib 1.0.4 / 1.0.5 适配
+
+- **严重：CUCoreLib 1.0.4+ 新增 `ClearTemplateCache`，会把我们预注入的武器模板清掉**
+  - 现象（玩家用 F7 刷物品终端生成的物品）：枪械贴图错误、拿在手里无法开火/无法操作弹匣；弹药盒贴图错误且取不出子弹；配件贴图正常但耐久显示为负数几万。
+  - 玩家日志中的决定性证据：同一次游戏会话里两次注册，第一次
+    `Registered 218 items, injected 218 templates. Cache now has 218 entries. Sample 'akm' in cache: True.`，
+    第二次 `... Cache now has 0 entries. Sample 'akm' in cache: False.` —— 注入的模板被清空了。
+  - 原因：CUCoreLib 1.0.5 的 `ItemRegistry.Register` 在**重复注册同一 ID** 时调用
+    `CustomInstantiate.ClearTemplateCache(id)`（1.0.3 及其之前没有这个调用）。
+    而游戏每次 `Item.SetupItems` 都会触发我们的重注册，且我们的顺序是"先注入模板 → 再 `ItemRegistry.Register`"，
+    于是从第二次注册起，刚注入的模板被立刻清掉。之后 `GetOrCreateTemplate(id)` 找不到模板，
+    就回退到 CUCoreLib 自己的 `ChooseTemplateId`（只认 waterbottle/bandage/smallpack/flashlight），
+    因此通过 CUCoreLib 路径（控制台生成 / F7 刷物品终端 / 读档 / KrokMP 同步）产出的物品会建立在错误的基础预制体上：
+    枪械没有 `GunScript` 配置（不能开火、弹匣无响应）、弹药盒没有 `AmmoScript` 配置（取不出子弹）、
+    配件图标由 CUCoreLib 运行时补上（所以外观正常）但耐久等属性来自错误模板（显示为异常负数）。
+  - 修复：模板注入改为**在 `ItemRegistry.Register` 之后**执行（提取为 `TryInjectTemplate()`，循环内的步骤 5），
+    这样 `ClearTemplateCache` 先发生、注入后保留；同时保留"注入前销毁同 ID 旧模板"以避免每轮泄漏 218 个模板对象。
+  - 另加防御性日志：注册结束后若抽查 `akm` 不在模板缓存中，直接输出 `CRITICAL` 错误日志，避免此类回归再次静默发生。
+- **注册流程异常隔离**：CUCoreLib 1.0.4+ 新增 `ContentReloadSession.AssertNotActive`，在"严格内容热重载"会话期间
+  `ModOptionsRegistry.Register` / `SaveRegistry.RegisterItemProvider` / `MultiplayerApi.Register*` /
+  `StructureRegistry.RegisterFromJson` 等会抛 `InvalidOperationException`；`Plugin.Awake` 的
+  `WeaponItemRegistration.Register()` 与 `Item.SetupItems` Postfix 里的 `OnItemsSetup()` 均已加 try/catch 隔离，
+  避免异常导致 Harmony 补丁整体不挂载。
+- **护甲插板 / 弹药盒图标在 CUCoreLib 路径下丢失（贴图错误）**
+  - 现象：CUCoreLib 报告 `[WeaponCUCoreLib] Icon is null for 'cheapplate' / 'advancedplate' / 'box_*'，will keep base prefab sprite`。
+  - 原因：`ResolveIcon()` 只反射**无参** `TryLoadIcon()`，而 `ArmorPlateItemSystem.TryLoadIcon(string)` /
+    `AmmoBoxItemSystem.TryLoadIcon(string)` 都是带参版本 → 取到带参重载后以 null 参数调用抛异常 → 图标为 null。
+    （贴图其实一直存在：`Framework/Assets/equipment/cheapplate.png`、`guns/ammobox/boxof*.png`。）
+  - 修复：插板走各自的公开 helper（`TryLoadCheapIconPublic` / `TryLoadAdvancedIconPublic`），
+    弹药盒新增 `AmmoBoxItemSystem.TryLoadIconPublic(boxId)` 并在注册分支中使用；
+    `ResolveIcon` 改为只匹配无参重载（`Type.EmptyTypes`），防止再次静默丢图标。
+
+### 打包修复（2.0.0.1 补丁包起生效）
 
 - **发布包缺少耳机贴图，导致 TEP-300 / ProFlex DX5 贴图错误**
   - 现象：两个耳塞的物品图标丢失，CUCoreLib 回退到基础预制体贴图，看起来像"配件贴图错误"。玩家日志可见：
     `[TEP300] Icon not found: ...\plugins\CUTarkovWeaponMod_v2.0.0.1\Framework\Assets\headset\TEP300.png` → `[TEP300] CUCoreLib: Icon=False`。
   - 原因：`CUTarkovWeaponMod.csproj` 的资源拷贝是**逐目录白名单**，漏了 `Framework/Assets/headset/`，因此构建部署目录与发布 zip 都没有这两个贴图（2.0.0.0 / 2.0.0.1 都受影响，所有用户都会缺）。
   - 修复：资源改为**按目录递归打包与部署**（`Framework\Assets\**\*.png|*.webp|*.wav`，仅排除 `*_preview.png` 预览图与已废弃的 `guns\工具钳\`），以后新增任何资源子目录都会自动包含；同时清理部署目录里历史遗留的预览图与构建残留 `jpg`。
-  - 已重新构建并重打 `CUTarkovWeaponMod_v2.0.0.1.zip`：新增 `Framework/Assets/headset/TEP300.png`、`headset/ProFlex.png`、`weaponmods/taclight.png`，包内 DLL 与构建产物哈希一致。
+  - 已重新构建并重打补丁包：新增 `Framework/Assets/headset/TEP300.png`、`headset/ProFlex.png`、`weaponmods/taclight.png`，包内 DLL 与构建产物哈希一致。
+
+### 地堡物件贴地偏移公式修正
+
+- **`rechargingstation`（武器区地堡充电站）自动贴地偏移失效，一直退回兜底值**
+  - 现象：日志持续出现 `[WeaponCacheBunker] GetFloorOffsetY('rechargingstation') suspicious offset 63.5; using fallback 1.5.`。
+  - 原因：公式把 `Sprite.pivot.y`（单位是**像素**）直接乘精灵的**世界单位高度**，量纲不一致；
+    小贴图凑巧落在安全钳范围内（如 16px 贴图算出 7.5），充电站这类大贴图直接算出 63.5，被钳子拦下退回兜底 1.5。
+  - 影响：该偏移只决定物件**摆放高度**（精灵底边是否落在地板格线上）。偏小 → 贴图插进地板、交互判定点下移；
+    偏大 → 物件悬空、碰撞体挡在半空。因为一直退回兜底 1.5，实际游戏中未见明显异常。
+  - 修复：先归一化 pivot（`pivot.y / rect.height`）再乘世界高度，与门/箱子使用的硬编码值出自同一套算法；
+    并新增 Info 日志输出实测偏移与精灵尺寸/pivot/scale，方便继续核对。
+
+## [2.0.0.1] - 2026-09-29
 
 ### 修复
 

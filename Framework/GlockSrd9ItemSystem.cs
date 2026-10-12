@@ -18,15 +18,15 @@ public static class GlockSrd9ItemSystem
     public const string ItemKey = "srd9";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("glock_srd9.name");
-    public static string Description => I18n.Tr("glock_srd9.desc");
+    public static string DisplayName => I18n.Tr("srd9.name");
+    public static string Description => I18n.Tr("srd9.desc");
 
     public const float AimTimeDelta = 0.42f;    // 瞄准速度 +0.42s
     public const float KnockBackMult = 0.98f;   // 后坐力 -2%
     public const float NoiseMult = 0.70f;       // 每发噪音 -30%
     public const float DurabilityMult = 1.008f; // 每发耐久消耗 +0.8%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

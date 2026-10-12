@@ -9,11 +9,8 @@ namespace CUTarkovWeaponMod.Framework;
 /// EOTech 553 全息瞄具【553】。
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
-/// - 有电量时：精准度 +16%（verticalSpread × 0.84）
-/// - 无电量时：无效果
-///
-/// 使用小型电池供电，续航 3 小时（10800 秒）。
-/// 电量存于 GunAttachmentHolder.eotechCharge（0~1），安装时从物品 condition 读取。
+/// - 精准度 +16%（verticalSpread × 0.84），**永久生效，不消耗电量**（用户指定）
+/// - 瞄准时间 -0.2s（AimSystem.AttachmentAimTimeDelta）
 ///
 /// 安装要求：
 /// - 前提：先安装 PDC 导轨防尘盖（瞄准镜槽）
@@ -34,13 +31,10 @@ public static class Eotech553ItemSystem
     private const string IconSubPath = "guns/common/eotech553.png";
 
     // 效果参数（用户指定）
-    public const float SpreadMult = 0.84f;      // 精准度 +16%（散布 -16%）——仅在有电时生效
-
-    // 电池 / 时长参数：3 小时 = 10800 秒满电→空
-    public const float DrainPerSecond = 1f / 10800f;
+    public const float SpreadMult = 0.84f;      // 精准度 +16%（散布 -16%），永久生效（瞄具不耗电）
 
     // 未指定数值的默认设定
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -122,41 +116,5 @@ public static class Eotech553ItemSystem
     {
         var spr = TryLoadIcon();
         return spr != null ? spr.texture : null;
-    }
-}
-
-/// <summary>
-/// EOTech 553 瞄具电量控制器（挂在枪上）。
-/// 电量存于 GunAttachmentHolder.eotechCharge，随时间消耗（3 小时满电→空）。
-/// 电量耗尽后精准度加成消失（FireEffectsPatch 读取电量判断是否生效）。
-/// </summary>
-public sealed class Eotech553Controller : MonoBehaviour
-{
-    private Item? _gunItem;
-
-    public static Eotech553Controller Attach(Item gunItem)
-    {
-        if (gunItem == null) return null!;
-        var ctrl = gunItem.gameObject.GetComponent<Eotech553Controller>();
-        if (ctrl == null) ctrl = gunItem.gameObject.AddComponent<Eotech553Controller>();
-        ctrl._gunItem = gunItem;
-        return ctrl;
-    }
-
-    private void Awake()
-    {
-        if (_gunItem == null) _gunItem = GetComponent<Item>();
-    }
-
-    private void Update()
-    {
-        if (_gunItem == null) return;
-        var holder = _gunItem.GetComponent<GunAttachmentHolder>();
-        if (holder == null) return;
-        if (holder.eotechCharge > 0f)
-        {
-            holder.eotechCharge -= Eotech553ItemSystem.DrainPerSecond * Time.deltaTime;
-            if (holder.eotechCharge < 0f) holder.eotechCharge = 0f;
-        }
     }
 }

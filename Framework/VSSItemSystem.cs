@@ -39,6 +39,9 @@ public static class VSSItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedNoMagIcon;
     private static AudioClip? _cachedFireSound;
+    // 开/闭栓音效缓存：原先每次生成枪械都重新下载+解码 WAV（阻塞式 WebRequest），既卡顿又泄漏 AudioClip
+    private static AudioClip? _cachedRackOpenSound;
+    private static AudioClip? _cachedRackCloseSound;
 
     public static bool IsVSSRequest(MedicalGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
@@ -76,10 +79,10 @@ public static class VSSItemSystem
                 gun.fireSound = fireSound;
 
             // 设置拉栓/闭栓音效
-            var rackSound = TryLoadSound("vss_open", "vss");
+            var rackSound = _cachedRackOpenSound ??= TryLoadSound("vss_open", "vss");
             if (rackSound != null)
                 gun.customRack = rackSound;
-            var unrackSound = TryLoadSound("vss_close", "vss");
+            var unrackSound = _cachedRackCloseSound ??= TryLoadSound("vss_close", "vss");
             if (unrackSound != null)
                 gun.customUnrack = unrackSound;
 

@@ -18,13 +18,13 @@ public static class GlockLw9ItemSystem
     public const string ItemKey = "lw9";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("glock_lw9.name");
-    public static string Description => I18n.Tr("glock_lw9.desc");
+    public static string DisplayName => I18n.Tr("lw9.name");
+    public static string Description => I18n.Tr("lw9.desc");
 
     public const float AimTimeDelta = 0.08f;    // 瞄准速度 +0.08s
     public const float KnockBackMult = 0.88f;   // 后坐力 -12%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

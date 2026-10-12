@@ -35,7 +35,7 @@ public static class Monstr2x32ItemSystem
     public const float SpreadMult = 0.85f;      // 精准度 +15%（散布 -15%）
 
     // 未指定数值的默认设定
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

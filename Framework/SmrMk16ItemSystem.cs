@@ -32,7 +32,7 @@ public static class SmrMk16ItemSystem
     // 效果参数（用户指定）
     public const float ConditionLossMult = 0.99f;   // -1%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

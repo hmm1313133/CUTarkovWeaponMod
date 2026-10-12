@@ -60,13 +60,12 @@ public static class UnifiedHoverPatch
 
         // ===== Shift 展开面板：枪械属性（后坐力/瞄准速度/精度/噪音损伤）=====
         // 注意：此分支必须在 holder 判断之前，原厂枪械没有 GunAttachmentHolder 组件
+        // （此处不要加每帧日志：本方法每帧执行，按住展开键会刷屏 + 主线程写盘）
         if (Input.GetKey(KeyBinds.GetBind("expanddesc")))
         {
-            Plugin.Log.LogInfo($"[HoverPanel] expanddesc pressed for {item.id}");
             try
             {
                 var panel = BuildGunStatsPanel(item);
-                Plugin.Log.LogInfo($"[HoverPanel] panel='{panel}'");
                 if (!string.IsNullOrEmpty(panel))
                     __result.Item2 += panel;
             }

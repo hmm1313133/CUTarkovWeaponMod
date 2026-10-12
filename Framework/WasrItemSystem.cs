@@ -28,7 +28,7 @@ public static class WasrItemSystem
     public const float KnockBackMult = 0.977f;      // -2.3%
     public const float ConditionLossMult = 1.005f;  // +0.5%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

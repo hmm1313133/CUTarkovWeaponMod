@@ -33,7 +33,7 @@ public static class MoeSlItemSystem
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.997f;      // -0.3%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

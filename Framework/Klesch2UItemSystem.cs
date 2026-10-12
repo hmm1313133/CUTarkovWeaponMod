@@ -33,7 +33,7 @@ public static class Klesch2UItemSystem
     // 贴图路径：common/2u.png（13x7，PPI 14；世界显示 PPI 7）
     private const string IconSubPath = "guns/common/2u.png";
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

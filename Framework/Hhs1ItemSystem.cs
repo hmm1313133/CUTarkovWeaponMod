@@ -9,11 +9,8 @@ namespace CUTarkovWeaponMod.Framework;
 /// EOTech HHS-1 复合瞄具【HHS-1】。
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
-/// - 有电量时：精准度 +25%（verticalSpread × 0.75）
-/// - 无电量时：无效果，且不能放大
-///
-/// 使用小型电池供电，续航 3 小时（10800 秒）。
-/// 电量存于 GunAttachmentHolder.hhs1Charge（0~1），安装时从物品 condition 读取。
+/// - 精准度 +25%（verticalSpread × 0.75），**永久生效，不消耗电量**（用户指定）
+/// - 瞄准时间 +0.4s（AimSystem.AttachmentAimTimeDelta）
 ///
 /// 倍率：按 O 键切换 1x / 3x。3x 放大与 AXMC 相同（复用 zoomTime 机制）。
 /// 当前倍率显示在枪械卸下弹匣、保险 UI 栏位的右侧（"1x/3x"）。
@@ -37,13 +34,10 @@ public static class Hhs1ItemSystem
     private const string IconSubPath = "guns/common/hhs1.png";
 
     // 效果参数（用户指定）
-    public const float SpreadMult = 0.75f;      // 精准度 +25%（散布 -25%）——仅在有电时生效
-
-    // 电池 / 时长参数：3 小时 = 10800 秒满电→空
-    public const float DrainPerSecond = 1f / 10800f;
+    public const float SpreadMult = 0.75f;      // 精准度 +25%（散布 -25%），永久生效（瞄具不耗电）
 
     // 未指定数值的默认设定
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -130,10 +124,9 @@ public static class Hhs1ItemSystem
 
 /// <summary>
 /// HHS-1 瞄具控制器（挂在枪上）。
-/// - 电量存于 GunAttachmentHolder.hhs1Charge，随时间消耗（3 小时满电→空）
 /// - 按 O 键切换倍率（1x/3x）
 /// - 3x 时复用 zoomTime 机制（与 AXMC 相同）
-/// - 无电量时不能放大
+/// - 瞄具不消耗电量（用户指定），无"无电量时不能放大"的限制
 /// </summary>
 public sealed class Hhs1Controller : MonoBehaviour
 {

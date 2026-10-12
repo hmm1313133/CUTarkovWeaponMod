@@ -61,30 +61,33 @@ public static class JamChancePatch
             float jamChance;
 
             // 分段线性映射
+            // 注意：Body.Remap(value,f1,t1,f2,t2) 是线性插值，端点必须与"条件越高越不卡壳"一致。
+            // 此前 5 段的 f2/t2 写反，导致段内趋势反向（79% 耐久 1.93% 卡壳、61% 耐久 0.58%），
+            // 并在 0.8/0.6/0.5/0.2 四个边界产生 4~20 倍断层。
             if (condition > 0.8f)
             {
-                // 100% → 80%: jam 0% → 0.005 (0.5%)
-                jamChance = Body.Remap(condition, 0.8f, 1f, 0f, 0.005f);
+                // 100% → 80%: jam 0% → 0.5%
+                jamChance = Body.Remap(condition, 0.8f, 1f, 0.005f, 0f);
             }
             else if (condition > 0.6f)
             {
-                // 80% → 60%: jam 0.005 (0.5%) → 0.02 (2%)
-                jamChance = Body.Remap(condition, 0.6f, 0.8f, 0.005f, 0.02f);
+                // 80% → 60%: jam 0.5% → 2%
+                jamChance = Body.Remap(condition, 0.6f, 0.8f, 0.02f, 0.005f);
             }
             else if (condition > 0.5f)
             {
-                // 60% → 50%: jam 0.02 (2%) → 0.1 (10%)
-                jamChance = Body.Remap(condition, 0.5f, 0.6f, 0.02f, 0.1f);
+                // 60% → 50%: jam 2% → 10%
+                jamChance = Body.Remap(condition, 0.5f, 0.6f, 0.1f, 0.02f);
             }
             else if (condition > 0.2f)
             {
-                // 50% → 20%: jam 0.1 (10%) → 0.3 (30%)
-                jamChance = Body.Remap(condition, 0.2f, 0.5f, 0.1f, 0.3f);
+                // 50% → 20%: jam 10% → 30%
+                jamChance = Body.Remap(condition, 0.2f, 0.5f, 0.3f, 0.1f);
             }
             else
             {
-                // 20% → 0%: jam 0.3 (30%) → 0.6 (60%)（用户未指定，假设延续上升趋势）
-                jamChance = Body.Remap(condition, 0f, 0.2f, 0.3f, 0.6f);
+                // 20% → 0%: jam 30% → 60%（用户未指定，假设延续上升趋势）
+                jamChance = Body.Remap(condition, 0f, 0.2f, 0.6f, 0.3f);
             }
 
             // 上限截断

@@ -7,5 +7,8 @@ build_output.txt
 lootpool_full.txt
 akm_git.png
 akm_preview.png
-nul; Write-Host cleaned
 *v1.8.3.json
+
+# 反编译参考代码（第三方 DLL 反编译产物，不入库）
+_tools/
+_*.txt

@@ -1002,6 +1002,11 @@ public static class WeaponItemRegistration
         else
             return false; // 不是枪械物品
 
+        // 枪械：按当前弹匣状态设置背包图标（空枪显示无弹匣贴图）。
+        // 这里覆盖控制台/终端生成、世界掉落、模板预创建等所有走 ConfigureCustomItem 的路径；
+        // 装/卸弹匣时由合成器（GunVisualComposer.Rebuild）再次刷新。
+        GunVisualComposer.ApplyStateInventoryIcon(item);
+
         return true;
     }
 }
@@ -1226,7 +1231,16 @@ public static class WeaponItemRegistryPatch
         GlockBigStickMagItemSystem.EnsureRegisteredInItemTable();
         GlockG50MagItemSystem.EnsureRegisteredInItemTable();
 
-        // 通知集成模式武器物品已注册到 GlobalItems
-        Plugin.IntegrationMode?.OnItemsSetup();
+        // 通知集成模式武器物品已注册到 GlobalItems（CUCoreLib ItemRegistry 注册 + 模板注入 + 地堡注册）。
+        // CUCoreLib 1.0.4+ 的部分注册 API 在严格热重载期间会抛异常，这里单独隔离，
+        // 避免异常中断 GlobalItems 重新登记之后的流程。
+        try
+        {
+            Plugin.IntegrationMode?.OnItemsSetup();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogError($"[WeaponRegistration] OnItemsSetup() failed: {ex}");
+        }
     }
 }

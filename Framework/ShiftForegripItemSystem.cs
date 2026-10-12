@@ -20,7 +20,7 @@ public static class ShiftForegripItemSystem
 
     public const float KnockBackMult = 0.98f; // 后坐力 -2%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

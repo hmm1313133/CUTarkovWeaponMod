@@ -26,7 +26,7 @@ public static class UmpOemItemSystem
     public const float KnockBackMult = 0.93f;
     public const float LoudnessMult = 0.40f;
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

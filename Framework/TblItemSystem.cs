@@ -33,7 +33,7 @@ public static class TblItemSystem
 
     private const string IconSubPath = "guns/common/TBL.png";
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

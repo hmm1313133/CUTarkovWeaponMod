@@ -25,7 +25,7 @@ public static class AkmLItemSystem
 
     public const float ConditionLossMult = 0.97f;   // -3%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

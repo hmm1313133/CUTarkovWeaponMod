@@ -31,7 +31,7 @@ public static class Tmb338lmItemSystem
     public const float KnockBackMult = 0.795f;  // 后坐力 -20.5%
     public const float AimTimeDelta = 0.06f;    // 开镜速度 +0.06s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

@@ -80,18 +80,7 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
         {
             data["tblCharge"] = holder.tblCharge;
         }
-        if (holder != null && holder.mrsCharge < 1f)
-        {
-            data["mrsCharge"] = holder.mrsCharge;
-        }
-        if (holder != null && holder.eotechCharge < 1f)
-        {
-            data["eotechCharge"] = holder.eotechCharge;
-        }
-        if (holder != null && holder.hhs1Charge < 1f)
-        {
-            data["hhs1Charge"] = holder.hhs1Charge;
-        }
+        // MRS / EOTech 553 / HHS-1 不消耗电量（无电量字段，见 GunAttachmentHolder 注释）
         if (holder != null && holder.noBatteryAttachments != null && holder.noBatteryAttachments.Count > 0)
         {
             data["noBattery"] = new JArray(holder.noBatteryAttachments);
@@ -210,33 +199,13 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
             if (holder.attachmentIds != null && holder.attachmentIds.Contains(TblItemSystem.ItemKey))
                 TblController.Attach(item);
         }
-        // MRS / EOTech / HHS-1 电量
-        var mrsToken = obj["mrsCharge"];
-        if (mrsToken != null)
+        // MRS / EOTech 553 / HHS-1 不消耗电量：无电量字段需要恢复。
+        // 但 HHS-1 的倍率控制器（Hhs1Controller，负责按 O 切换 1x/3x）仍需在装有时挂上。
+        if (item.GetComponent<GunAttachmentHolder>() is { } zoomHolderPre
+            && zoomHolderPre.attachmentIds != null
+            && zoomHolderPre.attachmentIds.Contains(Hhs1ItemSystem.ItemKey))
         {
-            var holder = item.GetComponent<GunAttachmentHolder>();
-            if (holder == null) holder = item.gameObject.AddComponent<GunAttachmentHolder>();
-            holder.mrsCharge = mrsToken.Value<float>();
-            if (holder.attachmentIds != null && holder.attachmentIds.Contains(MrsItemSystem.ItemKey))
-                MrsController.Attach(item);
-        }
-        var eotechToken = obj["eotechCharge"];
-        if (eotechToken != null)
-        {
-            var holder = item.GetComponent<GunAttachmentHolder>();
-            if (holder == null) holder = item.gameObject.AddComponent<GunAttachmentHolder>();
-            holder.eotechCharge = eotechToken.Value<float>();
-            if (holder.attachmentIds != null && holder.attachmentIds.Contains(Eotech553ItemSystem.ItemKey))
-                Eotech553Controller.Attach(item);
-        }
-        var hhs1Token = obj["hhs1Charge"];
-        if (hhs1Token != null)
-        {
-            var holder = item.GetComponent<GunAttachmentHolder>();
-            if (holder == null) holder = item.gameObject.AddComponent<GunAttachmentHolder>();
-            holder.hhs1Charge = hhs1Token.Value<float>();
-            if (holder.attachmentIds != null && holder.attachmentIds.Contains(Hhs1ItemSystem.ItemKey))
-                Hhs1Controller.Attach(item);
+            Hhs1Controller.Attach(item);
         }
         // 无电池配件标记（战术灯卸下时不凭空补电池）
         var noBatteryToken = obj["noBattery"];
@@ -269,10 +238,10 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
                 Pm2Controller.Attach(item);
         }
 
-        // 恢复配件后同步枪械视觉（消音器 + 护木 + 弹鼓外观）
+        // 恢复配件后同步枪械视觉（消音器 / 护木 / 弹鼓都会影响同一张合成贴图）。
+        // 三个 Update*Visual 现在都只是 RebuildVisual 的同义入口，调用一次即可；
+        // 原先连调三次 → 每把有配件的枪每次读档做 3 次全量贴图合成（新的 Color[] + 纹理创建/销毁）。
         SuppressorSystem.UpdateSuppressorVisual(item);
-        SuppressorSystem.UpdateHandguardVisual(item);
-        SuppressorSystem.UpdateMagVisual(item);
         AimSystem.InvalidateAimTimeCache(item);
     }
 }

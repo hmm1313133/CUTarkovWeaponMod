@@ -30,7 +30,7 @@ public static class SuppressorSystem
     private const float LoudnessMult = 0.35f;          // -65%
     private const float KnockBackMult = 0.985f;        // -1.5%
     private const float ConditionLossMult = 1.10f;     // +10%
-    private const float SuppressorSpreadMult = 1f;      // 取消消音器精准度减益
+    private const float SuppressorSpreadMult = 1.05f;   // 精准度 -5%（描述与面板均已声明，此前误置为 1f）
     private const float SuppressorBarrelRetreat = 0.35f; // 装消音器时弹道起点往后挪（单位，≈5px PPI14）
     private const float LongBarrelMuzzleOffset = 1.14f; // 加长枪管时火光/弹道起点往右挪（单位，≈16px PPI14）
 
@@ -146,6 +146,14 @@ public static class SuppressorSystem
             else if (id == Eotech553ItemSystem.ItemKey) { sp *= Eotech553ItemSystem.SpreadMult; }
             else if (id == Hhs1ItemSystem.ItemKey) { sp *= Hhs1ItemSystem.SpreadMult; }
             else if (id == SpecterDrItemSystem.ItemKey) { sp *= SpecterDrItemSystem.SpreadMult; }
+            // 以下 6 款瞄具此前漏登记：实际射击（verticalSpread 补丁）有效，但悬浮面板的"精准度"不显示。
+            // 这里补齐，使面板与实战数值一致。
+            else if (id == Monstr2x32ItemSystem.ItemKey) { sp *= Monstr2x32ItemSystem.SpreadMult; }
+            else if (id == Ta01nsnItemSystem.ItemKey) { sp *= Ta01nsnItemSystem.SpreadMult; }
+            else if (id == RazorHdItemSystem.ItemKey) { sp *= RazorHdItemSystem.SpreadMult; }
+            else if (id == Pm2ItemSystem.ItemKey) { sp *= Pm2ItemSystem.SpreadMult; }
+            else if (id == DeltaPointItemSystem.ItemKey) { sp *= DeltaPointItemSystem.SpreadMult; }
+            else if (id == AcroP1ItemSystem.ItemKey) { sp *= AcroP1ItemSystem.SpreadMult; }
             else if (id == HexagonAKMSuppressorItemSystem.ItemKey) { kb *= KnockBackMult; ld *= LoudnessMult; sp *= SuppressorSpreadMult; cd *= ConditionLossMult; }
             else if (id == DynacompItemSystem.ItemKey) { kb *= DynacompItemSystem.KnockBackMult; }
             else if (id == Dtk1ItemSystem.ItemKey) { kb *= Dtk1ItemSystem.KnockBackMult; }
@@ -176,6 +184,16 @@ public static class SuppressorSystem
             else if (id == CobraForegripItemSystem.ItemKey) { kb *= CobraForegripItemSystem.KnockBackMult; }
             else if (id == P2ForegripItemSystem.ItemKey) { kb *= P2ForegripItemSystem.KnockBackMult; }
             else if (id == AfgForegripItemSystem.ItemKey) { kb *= AfgForegripItemSystem.KnockBackMult; }
+            // 以下 8 件配件在实战 Prefix 中已生效，但此前漏登记到本汇总表 →
+            // Shift 悬浮面板与改枪面板悬停都显示"无加成"。数值与实战分支逐项一致。
+            else if (id == GlockViperCutItemSystem.ItemKey) { kb *= GlockViperCutItemSystem.KnockBackMult; cd *= GlockViperCutItemSystem.DurabilityMult; }
+            else if (id == GlockPs9ItemSystem.ItemKey) { kb *= GlockPs9ItemSystem.KnockBackMult; }
+            else if (id == GlockG3PortItemSystem.ItemKey) { kb *= GlockG3PortItemSystem.KnockBackMult; }
+            else if (id == GlockLw9ItemSystem.ItemKey) { kb *= GlockLw9ItemSystem.KnockBackMult; }
+            else if (id == GlockOsprey9ItemSystem.ItemKey) { kb *= GlockOsprey9ItemSystem.KnockBackMult; ld *= GlockOsprey9ItemSystem.NoiseMult; cd *= GlockOsprey9ItemSystem.DurabilityMult; }
+            else if (id == GlockSrd9ItemSystem.ItemKey) { kb *= GlockSrd9ItemSystem.KnockBackMult; ld *= GlockSrd9ItemSystem.NoiseMult; cd *= GlockSrd9ItemSystem.DurabilityMult; }
+            else if (id == P90AttenuatorItemSystem.ItemKey) { kb *= P90AttenuatorItemSystem.KnockBackMult; }
+            else if (id == M4LongBarrelItemSystem.ItemKey) { kb *= M4LongBarrelItemSystem.KnockBackMult; sp *= M4LongBarrelItemSystem.SpreadMult; }
     }
 
     /// <summary>获取单个配件的属性倍率（用于改枪面板悬停预览）。</summary>
@@ -1245,6 +1263,15 @@ public static class SuppressorSystem
         try
         {
             InvalidateSightZoomCache(gun);
+
+            // 霰弹枪（MP133 / MP153 / AA12）：暂时不支持安装任何配件
+            if (IsShotgun(gun))
+            {
+                Plugin.Log.LogInfo(
+                    $"[Attachment] Blocked installing '{attachment?.id}' on shotgun '{gun.id}': shotgun attachments are not supported yet.");
+                return false;
+            }
+
             // SKS 专属配件（UAS/Tapco/SKS MC/Hexagon SKS/WT0032-1）：仅 SKS 可安装，其他枪械拦截
             if (IsSksOnlyItem(attachment.id) && !IsSksGun(gun))
             {
@@ -3282,7 +3309,11 @@ public static class SuppressorSystem
                     if (!__state.loudnessChanged) { __state.loudness = __instance.loudness; __state.loudnessChanged = true; }
                     if (!__state.fireSoundChanged) { __state.fireSound = __instance.fireSound; __state.fireSoundChanged = true; }
                     if (!__state.spreadChanged) { __state.verticalSpread = __instance.verticalSpread; __state.spreadChanged = true; }
+                    if (!__state.knockBackChanged) { __state.knockBack = __instance.knockBack; __state.knockBackChanged = true; }
+                    if (!__state.conditionChanged) { __state.conditionLossPerShot = __instance.conditionLossPerShot; __state.conditionChanged = true; }
                     __instance.loudness *= LoudnessMult;
+                    __instance.knockBack *= KnockBackMult;                       // 后坐力 -1.5%
+                    __instance.conditionLossPerShot *= ConditionLossMult;        // 每发耐久损耗 +10%
                     if (!shotgun) __instance.verticalSpread *= SuppressorSpreadMult; // 精准度 -5%
                     var silenced = GetSilencedSoundForGun(gunItem);
                     if (silenced != null)
@@ -3425,10 +3456,17 @@ public static class SuppressorSystem
         if (gunItem == null) return;
         if (string.Equals(gunItem.id, M4A1ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
         {
-            M4VisualComposer.Rebuild(gunItem);
+            // 合成器已处理时不再重复设置背包图标（SetItemSprite 会触发 CUCoreLib 的
+            // ApplyCustomItemRuntime → 贴图像素扫描重建碰撞体，重复调用代价明显）。
+            if (!M4VisualComposer.Rebuild(gunItem))
+                GunVisualComposer.ApplyStateInventoryIcon(gunItem);
             return;
         }
-        GunVisualComposer.Rebuild(gunItem);
+
+        // 没有配件合成器的枪械（MP133/MP153/RPD/USP/VSS/AA12 等）不会走到合成收尾，
+        // 这里统一按当前弹匣状态刷新背包图标，避免空枪在背包里显示成装了默认弹匣的样子。
+        if (!GunVisualComposer.Rebuild(gunItem))
+            GunVisualComposer.ApplyStateInventoryIcon(gunItem);
     }
 
     // ===== 消音音效 =====

@@ -28,7 +28,7 @@ public static class KacRisItemSystem
     public static string DisplayName => I18n.Tr("kacris.name");
     public static string Description => I18n.Tr("kacris.desc");
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

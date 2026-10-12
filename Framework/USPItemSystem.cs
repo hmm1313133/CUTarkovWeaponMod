@@ -36,6 +36,9 @@ public static class USPItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedNoMagIcon;
     private static AudioClip? _cachedFireSound;
+    // 开/闭栓音效缓存：原先每次生成枪械都重新下载+解码 WAV（阻塞式 WebRequest），既卡顿又泄漏 AudioClip
+    private static AudioClip? _cachedRackOpenSound;
+    private static AudioClip? _cachedRackCloseSound;
 
     public static bool IsUSPRequest(MedicalGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
@@ -67,10 +70,10 @@ public static class USPItemSystem
             if (fireSound != null)
                 gun.fireSound = fireSound;
 
-            var rackSound = TryLoadSound("usp_open", "usp");
+            var rackSound = _cachedRackOpenSound ??= TryLoadSound("usp_open", "usp");
             if (rackSound != null)
                 gun.customRack = rackSound;
-            var unrackSound = TryLoadSound("usp_close", "usp");
+            var unrackSound = _cachedRackCloseSound ??= TryLoadSound("usp_close", "usp");
             if (unrackSound != null)
                 gun.customUnrack = unrackSound;
 

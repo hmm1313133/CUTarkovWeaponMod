@@ -40,7 +40,7 @@ public static class LasTac2ItemSystem
     // 叠加贴图同路径（用于枪械贴图合成）
     private const string IconSubPath = "guns/common/lastac2.png";
 
-    private const float Weight = 0.35f;   // 战术手电很轻
+    private const float Weight = 0.1f;   // 战术手电很轻
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

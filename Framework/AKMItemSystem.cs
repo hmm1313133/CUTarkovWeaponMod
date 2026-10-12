@@ -39,6 +39,9 @@ public static class AKMItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedNoMagIcon;
     private static AudioClip? _cachedFireSound;
+    // 开/闭栓音效缓存：原先每次生成枪械都重新下载+解码 WAV（阻塞式 WebRequest），既卡顿又泄漏 AudioClip
+    private static AudioClip? _cachedRackOpenSound;
+    private static AudioClip? _cachedRackCloseSound;
 
     public static bool IsAKMRequest(MedicalGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
@@ -76,10 +79,10 @@ public static class AKMItemSystem
                 gun.fireSound = fireSound;
 
             // 设置拉栓/闭栓音效
-            var rackSound = TryLoadSound("akm_open", "akm");
+            var rackSound = _cachedRackOpenSound ??= TryLoadSound("akm_open", "akm");
             if (rackSound != null)
                 gun.customRack = rackSound;
-            var unrackSound = TryLoadSound("akm_close", "akm");
+            var unrackSound = _cachedRackCloseSound ??= TryLoadSound("akm_close", "akm");
             if (unrackSound != null)
                 gun.customUnrack = unrackSound;
 

@@ -35,7 +35,7 @@ public static class BaldrProItemSystem
 
     private const string IconSubPath = "guns/common/baldrpro.png";
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

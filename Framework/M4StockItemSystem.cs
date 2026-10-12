@@ -27,7 +27,7 @@ public static class Vipermod1ItemSystem
     public const float KnockBackMult = 1.10f;    // 后坐力 +10%
     public const float AimTimeDelta = -0.85f;    // 瞄准速度 -0.85s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -150,7 +150,7 @@ public static class CtrItemSystem
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%（散布 -2.5%）
     public const float AimTimeDelta = -0.5f;     // 瞄准速度 -0.5s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -273,7 +273,7 @@ public static class Ds150fdeItemSystem
     public const float SpreadMult = 0.97f;       // 精准度 +3%（散布 -3%）
     public const float AimTimeDelta = -0.44f;    // 瞄准速度 -0.44s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -395,7 +395,7 @@ public static class AcsItemSystem
     public const float KnockBackMult = 0.75f;    // 后坐力 -25%
     public const float AimTimeDelta = -0.25f;    // 瞄准速度 -0.25s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -518,7 +518,7 @@ public static class MoefgItemSystem
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%（散布 -2.5%）
     public const float AimTimeDelta = -0.45f;    // 瞄准速度 -0.45s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -641,7 +641,7 @@ public static class MoefdeItemSystem
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%
     public const float AimTimeDelta = -0.45f;    // 瞄准速度 -0.45s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -764,7 +764,7 @@ public static class MoesgItemSystem
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%
     public const float AimTimeDelta = -0.45f;    // 瞄准速度 -0.45s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

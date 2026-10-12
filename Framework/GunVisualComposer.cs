@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using CUCoreLib.Helpers;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -64,14 +66,16 @@ public static class GunVisualComposer
 
     /// <summary>
     /// 根据当前配件/弹鼓状态，重新合成枪械的 4 个状态贴图并刷新渲染。
+    /// 返回 true 表示已由本合成器处理（贴图与背包图标都已更新），
+    /// 调用方无需再调用 <see cref="ApplyStateInventoryIcon"/>。
     /// </summary>
-    public static void Rebuild(Item gunItem)
+    public static bool Rebuild(Item gunItem)
     {
-        if (gunItem == null) return;
+        if (gunItem == null) return false;
         try
         {
             var gun = gunItem.GetComponent<GunScript>();
-            if (gun == null) return;
+            if (gun == null) return false;
 
             // 配件视觉合成适用于 AKM / SKS / AXMC / 沙鹰（护木/枪托/手电/枪口/瞄准镜等配件）。
             // 其他枪械装弹匣时不应替换为基础贴图。
@@ -84,7 +88,7 @@ public static class GunVisualComposer
             bool isP90 = string.Equals(gunItem.id, P90ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
             bool isUmp = string.Equals(gunItem.id, UMP45ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
             if (!isAkm && !isSks && !isAxmc && !isDeagle && !isDvl10 && !isGlock && !isP90 && !isUmp)
-                return;
+                return false;
 
             var holder = gunItem.GetComponent<GunAttachmentHolder>();
 
@@ -217,7 +221,7 @@ public static class GunVisualComposer
                 baseWithMag = AKMItemSystem.TryLoadIconPublic();
                 baseNoMag = AKMItemSystem.TryLoadNoMagIconPublic() ?? baseWithMag;
             }
-            if (baseWithMag == null) return;
+            if (baseWithMag == null) return false;
 
             // 2. 收集配件叠加层
             var overlays = new List<OverlayLayer>();
@@ -344,7 +348,7 @@ public static class GunVisualComposer
             // 3. 合成两个基础态
             var spriteWithMag = Compose(baseWithMag, overlays);
             var spriteNoMag = baseNoMag != null ? Compose(baseNoMag, overlays) : spriteWithMag;
-            if (spriteWithMag == null) return;
+            if (spriteWithMag == null) return false;
 
             // SKS 装 UAS 后：手持位置向左下挪（pivot 向右上移动，粗略调整，后期可细调）
             if (isSks && HasAttachment(UasSksItemSystem.ItemKey))
@@ -363,12 +367,7 @@ public static class GunVisualComposer
             }
 
             // 4. 替换 GunScript 状态贴图（先销毁旧合成贴图，避免 GPU/托管泄漏）
-            var destroyedTextures = new HashSet<Texture2D>();
-            var destroyedSprites = new HashSet<Sprite>();
-            DestroyOwnedSprite(gun.normalSprite, destroyedTextures, destroyedSprites);
-            DestroyOwnedSprite(gun.rackedSprite, destroyedTextures, destroyedSprites);
-            DestroyOwnedSprite(gun.normalSpriteNoMag, destroyedTextures, destroyedSprites);
-            DestroyOwnedSprite(gun.rackedSpriteNoMag, destroyedTextures, destroyedSprites);
+            DestroyComposedSprites(gun);
 
             gun.normalSprite = spriteWithMag;
             gun.rackedSprite = spriteWithMag;
@@ -388,12 +387,97 @@ public static class GunVisualComposer
             RemoveChild(gunItem.transform, "SuppressorVisual");
             RemoveChild(gunItem.transform, "HandguardVisual");
 
+            // 7. 刷新背包预览图标（不写模板！见 SyncTemplateAndInventoryIcon 说明）
+            SyncTemplateAndInventoryIcon(gunItem, spriteWithMag, spriteNoMag);
+
             Plugin.Log.LogInfo($"[GunVisual] Rebuilt visual for '{gunItem.id}' (drum={isDrum}, supp={hasSuppressor}, handguard={hasHandguard}, hexhg={hasHexagonHg}, rk3={hasRk3}, mg47={hasMg47}, ags74={hasAgs74}, pdc={hasPdc}, mrs={hasMrs}, eotech={hasEotech553}, hhs1={hasHhs1}, specterdr={hasSpecterDr}, monstr={hasMonstr}, ta01nsn={hasTa01nsn}, razorhd={hasRazorHd}, pm2={hasPm2}, lastac={hasLasTac2}, klesch={hasKlesch2U}, baldr={hasBaldrPro}, tbl={hasTbl}, opfor={hasOpfor}, kocherga={hasKocherga}, zhukov={hasZhukovS}, cqr={hasCqr47}).");
+            return true;
         }
         catch (Exception ex)
         {
             Plugin.Log.LogWarning($"[GunVisual] Rebuild failed: {ex.Message}");
+            return false;
         }
+    }
+
+    private static FieldInfo? _templateCacheField;
+
+    private static Dictionary<string, GameObject>? GetTemplateCache()
+    {
+        _templateCacheField ??= typeof(CustomInstantiate).GetField(
+            "_templateCache", BindingFlags.NonPublic | BindingFlags.Static);
+        return _templateCacheField?.GetValue(null) as Dictionary<string, GameObject>;
+    }
+
+    /// <summary>
+    /// 合成贴图更新后的收尾：只刷新**本实例**的背包图标（CUCoreUtils.SetItemSprite）。
+    ///
+    /// 注意（重要）：这里**绝不能**把合成贴图写进模板（CustomInstantiate._templateCache）。
+    /// 模板是 `Object.Instantiate(template)` 的原型，写入实例私有的合成贴图会导致：
+    /// 1) 之后新生成的同型号枪械继承"上一个实例的配件外观"；
+    /// 2) 该实例下次重建时按 `-composed` 名字判定为"自己的贴图"并销毁 → 模板与其他实例
+    ///    引用的贴图被销毁，渲染丢失/MissingReferenceException。
+    /// 模板只保留注册时的基础贴图（`ConfigureCustomItem` 设置的 akm.png 等），
+    /// 这些基础贴图名字不带 `-composed`，不会被销毁逻辑回收 ✓
+    ///
+    /// 背包图标必须与世界贴图保持**同一弹匣状态**——空枪用无弹匣贴图，
+    /// 装了弹匣/弹鼓才用有弹匣贴图，否则背包里所有枪都会显示成"装了默认弹匣"的样子。
+    /// </summary>
+    public static void SyncTemplateAndInventoryIcon(Item gunItem, Sprite withMag, Sprite? noMag)
+    {
+        if (gunItem == null || withMag == null) return;
+
+        var gun = gunItem.GetComponent<GunScript>();
+        var stateSprite = (gun != null && !gun.hasMag) ? (noMag ?? withMag) : withMag;
+
+        SetInventoryIcon(gunItem, stateSprite);
+    }
+
+    /// <summary>
+    /// 按当前弹匣状态给单个枪械实例设置背包图标覆盖。
+    /// 用于生成/读档等"尚未触发合成重建"的时机：空枪在背包里应显示无弹匣贴图，
+    /// 而不是注册时用的有弹匣基础贴图。
+    /// </summary>
+    public static void ApplyStateInventoryIcon(Item gunItem)
+    {
+        if (gunItem == null) return;
+
+        var gun = gunItem.GetComponent<GunScript>();
+        if (gun == null) return;
+
+        var sprite = gun.hasMag ? gun.normalSprite : (gun.normalSpriteNoMag ?? gun.normalSprite);
+        SetInventoryIcon(gunItem, sprite);
+    }
+
+    private static void SetInventoryIcon(Item gunItem, Sprite sprite)
+    {
+        if (gunItem == null || sprite == null) return;
+
+        try
+        {
+            CUCoreUtils.SetItemSprite(gunItem, sprite);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[GunVisual] SetItemSprite failed for '{gunItem.id}': {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 销毁我们生成的合成 Sprite 及其独占贴图，避免反复改枪时贴图泄漏。
+    /// 名字后缀判定见 <see cref="DestroyOwnedSprite"/>：只有 `-composed`/`-pivot` 的贴图属于本模组生成，
+    /// 模板里的基础贴图（akm.png 等）不带这些后缀，因此不会被误销毁。
+    /// </summary>
+    internal static void DestroyComposedSprites(GunScript gun)
+    {
+        if (gun == null) return;
+
+        var destroyedTextures = new HashSet<Texture2D>();
+        var destroyedSprites = new HashSet<Sprite>();
+        DestroyOwnedSprite(gun.normalSprite, destroyedTextures, destroyedSprites);
+        DestroyOwnedSprite(gun.rackedSprite, destroyedTextures, destroyedSprites);
+        DestroyOwnedSprite(gun.normalSpriteNoMag, destroyedTextures, destroyedSprites);
+        DestroyOwnedSprite(gun.rackedSpriteNoMag, destroyedTextures, destroyedSprites);
     }
 
     private static void RemoveChild(Transform parent, string name)

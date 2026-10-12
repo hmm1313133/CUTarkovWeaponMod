@@ -62,6 +62,9 @@ public static class WeaponMpSync
     private static Type _itemSyncType;
     private static FieldInfo _clientLastInventoryStateField;
     private static bool _reflectionResolved;
+    private static bool _reflectionAttempted;
+    private static int _reflectionAttempts;
+    private static float _nextReflectionTryTime;
 
     // === 直连 KrokMP 原始消息通道（不依赖 CUCoreLib MultiplayerBridge） ===
     // CUCoreLib 的 MultiplayerBridge 与当前 KrokMP 4.0.1 反射不兼容时，
@@ -89,13 +92,27 @@ public static class WeaponMpSync
     private static object _rawReliableOrdered;
     private static bool _rawResolved;
     private static bool _rawRegistered;
+    private static int _rawRegisterAttempts;
+    private static float _nextRawRetryTime;
     private static float _lastFullSyncTime = -999f;
     private const float FullSyncInterval = 3f;
 
     private static void ResolveReflection()
     {
         if (_reflectionResolved) return;
-        _reflectionResolved = true;
+
+        // 失败后不永久放弃：KrokMP 可能比本模组晚加载（Awake 时类型还找不到）。
+        // 但也不能在"没有 KrokMP 的单机"里每次调用都重试+刷日志，
+        // 因此只在多人会话中、且未超过重试上限时重新尝试。
+        if (_reflectionAttempted)
+        {
+            if (!KrokMpHelper.IsMultiplayer || _reflectionAttempts >= 6) return;
+            if (Time.unscaledTime < _nextReflectionTryTime) return;
+        }
+        _reflectionAttempted = true;
+        _reflectionAttempts++;
+        _nextReflectionTryTime = Time.unscaledTime + 3f;
+
         try
         {
             var registryType = AccessTools.TypeByName("KrokoshaCasualtiesMP.NetObjectRegistry");
@@ -139,7 +156,12 @@ public static class WeaponMpSync
                 Plugin.Log.LogWarning("[WeaponMpSync] KrokMP sync API signature mismatch. MP sync disabled.");
                 _tryGetByItem = null;
                 _tryGetById = null;
+                // 签名不匹配属于"同一个 DLL"的稳定状态，重试无意义：直接视为已解析（不再重试）。
+                _reflectionResolved = true;
+                return;
             }
+
+            _reflectionResolved = true;
         }
         catch (Exception ex)
         {
@@ -246,7 +268,8 @@ public static class WeaponMpSync
     private static void ResolveRawMessaging()
     {
         if (_rawResolved) return;
-        _rawResolved = true;
+        // 只有**全部解析成功**时才置位 _rawResolved：失败时留给 Tick() 里的有限次重试
+        // （KrokMP 或 LiteNetLib 可能比本模组晚加载）。置位过早会让原始通道永久失效。
         try
         {
             _rawNetType = AccessTools.TypeByName("KrokoshaCasualtiesMP.Net");
@@ -321,6 +344,7 @@ public static class WeaponMpSync
                 : null;
             if (_rawAllClientsExceptHost == null || _rawReliableOrdered == null) return;
 
+            _rawResolved = true;
             Plugin.Log.LogInfo("[WeaponMpSync] Raw KrokMP messaging resolved.");
         }
         catch (Exception ex)
@@ -355,6 +379,7 @@ public static class WeaponMpSync
     private static void RegisterRawMessaging()
     {
         if (_rawRegistered) return;
+        _rawRegisterAttempts++;
         ResolveRawMessaging();
         if (_rawNetType == null || _rawRegisterServerReceiverMethod == null ||
             _rawRegisterClientReceiverMethod == null) return;
@@ -368,6 +393,11 @@ public static class WeaponMpSync
             var clientDelegate = CreateRawReceiverDelegate(_rawRegisterClientReceiverMethod, clientHelper);
             if (serverDelegate == null || clientDelegate == null) return;
 
+            // 注意：在真正注册之前就置位 _rawRegistered。
+            // KrokMP 的接收器注册表用 Dictionary.Add，重复注册同一 msgid 会抛异常并
+            // **打断 KrokMP 自己那轮接收器注册**；宁可注册失败后不再重试，也不能重复注册。
+            _rawRegistered = true;
+
             _rawRegisterServerReceiverMethod.Invoke(null,
                 new object[] { RawServerMsgId, serverDelegate });
             if (_rawRegisterClientReceiverMethod.GetParameters().Length >= 3)
@@ -377,6 +407,7 @@ public static class WeaponMpSync
                 _rawRegisterClientReceiverMethod.Invoke(null,
                     new object[] { RawClientMsgId, clientDelegate });
 
+            _rawRegistered = true;
             _rawRegistered = true;
             Plugin.Log.LogInfo("[WeaponMpSync] Registered raw KrokMP message handlers.");
         }
@@ -494,10 +525,21 @@ public static class WeaponMpSync
         RegisterRawMessaging();
     }
 
-    /// <summary>主机端周期广播全量枪械自定义状态，用于重连/后加入客户端补状态。</summary>
+    /// <summary>主机/服务器端周期广播全量枪械自定义状态，用于重连/后加入客户端补状态。</summary>
     public static void Tick()
     {
-        if (!KrokMpHelper.IsMultiplayer || !KrokMpHelper.IsHost) return;
+        // KrokMP 的专用服务器（NetType.DedicatedServer）is_server=true 但 is_host=false，
+        // 旧写法只认 IsHost 会导致专用服务器永不广播，晚加入/重连的客户端拿不到配件/弹匣状态。
+        if (!KrokMpHelper.IsMultiplayer || !(KrokMpHelper.IsHost || KrokMpHelper.IsServer)) return;
+
+        // 反射解析可能在插件 Awake 时失败（KrokMP 尚未加载）；会话内做有限次、限频的重试
+        // （每 5 秒一次，最多 5 次，避免无 KrokMP 时反复尝试或刷日志）。
+        if (!_rawRegistered && _rawRegisterAttempts < 5 && Time.unscaledTime >= _nextRawRetryTime)
+        {
+            _nextRawRetryTime = Time.unscaledTime + 5f;
+            RegisterRawMessaging();
+        }
+
         if (Time.time - _lastFullSyncTime < FullSyncInterval) return;
         _lastFullSyncTime = Time.time;
         try
@@ -587,23 +629,29 @@ public static class WeaponMpSync
         });
     }
 
-    /// <summary>武器箱开锁上报：服务器销毁箱子+掉落 + 广播其他客户端</summary>
-    public static void ReportBunkerBox(Vector2 boxPos)
+    /// <summary>
+    /// 武器箱开锁上报：服务器销毁箱子+掉落 + 广播其他客户端。
+    /// buildingId 为触发掉落的箱子 ID（小箱/大箱/可选箱三种）；缺省时服务器端会逐个尝试三种 ID。
+    /// </summary>
+    public static void ReportBunkerBox(Vector2 boxPos, string? buildingId = null)
     {
         // 去重：客户端本地销毁 OnDestroy 会触发上报；随后服务器广播回到本客户端时，
         // 若箱子仍在销毁流程中会再次触发 OnDestroy → 再次上报 → 无限循环。
-        // 用位置+时间窗抑制重复上报（5 秒内的同一位置只上报一次）。
-        var key = BoxKey(boxPos);
+        // 用（箱子ID+位置）+时间窗抑制重复上报（5 秒内的同一箱子只上报一次）。
+        var key = BoxKey(boxPos, buildingId);
         var now = Time.time;
         if (_boxReportTimes.TryGetValue(key, out var last) && now - last < BoxDedupWindow) return;
+        if (_boxReportTimes.Count > 512) _boxReportTimes.Clear(); // 有界，避免长局无限增长
         _boxReportTimes[key] = now;
 
-        SendToServer(new JObject
+        var msg = new JObject
         {
             ["t"] = "bb",
             ["x"] = boxPos.x,
             ["y"] = boxPos.y,
-        });
+        };
+        if (!string.IsNullOrEmpty(buildingId)) msg["bid"] = buildingId;
+        SendToServer(msg);
     }
 
     /// <summary>物品能否被多人同步定位（有网络 syncId）。用于判断是否走"上报服务器"路径。</summary>
@@ -652,12 +700,14 @@ public static class WeaponMpSync
         }
     }
 
-    private static string BoxKey(Vector2 pos) => $"{pos.x:0.0},{pos.y:0.0}";
+    private static string BoxKey(Vector2 pos, string? buildingId = null)
+        => (string.IsNullOrEmpty(buildingId) ? "?" : buildingId) + ":" + $"{pos.x:0.0},{pos.y:0.0}";
     private const float BoxDedupWindow = 5f;
     private static readonly Dictionary<string, float> _boxReportTimes = new(StringComparer.Ordinal);
 
     /// <summary>标记某位置的箱子已由远程广播处理（抑制本地再次上报）</summary>
-    private static void MarkBoxHandled(Vector2 pos) => _boxReportTimes[BoxKey(pos)] = Time.time;
+    private static void MarkBoxHandled(Vector2 pos, string? buildingId = null)
+        => _boxReportTimes[BoxKey(pos, buildingId)] = Time.time;
 
     /// <summary>配件安装上报：服务器端枪 attachmentIds.Add + 销毁配件镜像</summary>
     public static bool ReportAttachInstall(Item gun, string attachmentId, Item attachmentItem,
@@ -906,8 +956,11 @@ public static class WeaponMpSync
     private static void ServerBunkerBox(JObject msg)
     {
         var boxPos = new Vector2(msg.Value<float>("x"), msg.Value<float>("y"));
-        DestroyBoxAt(boxPos);
-        Broadcast(new JObject { ["t"] = "bb", ["x"] = boxPos.x, ["y"] = boxPos.y });
+        var buildingId = msg.Value<string>("bid"); // 旧版本客户端可能不带该字段
+        DestroyBoxAt(boxPos, buildingId);
+        var echo = new JObject { ["t"] = "bb", ["x"] = boxPos.x, ["y"] = boxPos.y };
+        if (!string.IsNullOrEmpty(buildingId)) echo["bid"] = buildingId;
+        Broadcast(echo);
     }
 
     /// <summary>服务器端配件安装：枪镜像 attachmentIds.Add + 销毁配件镜像</summary>
@@ -925,6 +978,16 @@ public static class WeaponMpSync
         // 服务器镜像枪可能还没有 GunAttachmentHolder（只有客户端本地在安装时才会
         // AddComponent）。如果不在这里补建，服务端就永远无法记录客户端安装的配件。
         var holder = gun.GetComponent<GunAttachmentHolder>();
+
+        // 霰弹枪（MP133/MP153/AA12）：暂时不支持安装任何配件。
+        // 客户端本地已被 SuppressorSystem.AttachToGun 拦截，这里再挡一次，
+        // 防止旧版本客户端 / 异常请求把配件写到主机镜像上。
+        if (SuppressorSystem.IsShotgun(gun))
+        {
+            Plugin.Log.LogWarning($"[WeaponMpSync] Rejected attachment '{attachmentId}' on shotgun '{gun.id}' (attachments not supported yet).");
+            return;
+        }
+
         if (holder == null)
             holder = gun.gameObject.AddComponent<GunAttachmentHolder>();
         if (!holder.attachmentIds.Contains(attachmentId))
@@ -1280,9 +1343,10 @@ public static class WeaponMpSync
                     break;
                 case "bb":
                     var boxPos = new Vector2(msg.Value<float>("x"), msg.Value<float>("y"));
+                    var boxId = msg.Value<string>("bid");
                     // 先标记已处理：防止本地 OnDestroy 再次上报触发循环
-                    MarkBoxHandled(boxPos);
-                    DestroyBoxAt(boxPos);
+                    MarkBoxHandled(boxPos, boxId);
+                    DestroyBoxAt(boxPos, boxId);
                     break;
                 case "ai":
                     ClientAttachInstall(msg);
@@ -1335,14 +1399,35 @@ public static class WeaponMpSync
         }
     }
 
-    private static void DestroyBoxAt(Vector2 pos)
+    /// <summary>
+    /// 销毁指定位置的武器箱。
+    /// 箱子有三种 ID（小箱 / 大箱 / 可选箱）：旧实现只按小箱 ID 查找，
+    /// 于是客户端上报的大箱/可选箱在服务器上永远找不到 → 服务器不销毁、不掉落。
+    /// 现在优先用客户端告知的 ID，其次逐个尝试三种 ID；FindBuildingAt 内部只匹配同 ID 建筑，不会误删别的建筑。
+    /// </summary>
+    private static void DestroyBoxAt(Vector2 pos, string? preferredId = null)
     {
-        var box = FindBuildingAt(pos, WeaponCacheBunker.WeaponCacheBoxId);
-        if (box != null)
+        var tried = new List<string>(4);
+        if (!string.IsNullOrEmpty(preferredId)) tried.Add(preferredId!);
+        foreach (var id in new[]
+                 {
+                     WeaponCacheBunker.WeaponCacheBoxId,
+                     WeaponCacheBunker.WeaponCacheBoxLargeId,
+                     WeaponCacheBunker.WeaponCacheBoxOptionalId,
+                 })
         {
-            box.health = 0f; // 触发原版销毁逻辑（主机端 OnDestroy 掉落，客户端跳过）
-            Plugin.Log.LogInfo("[WeaponMpSync] Box destroyed.");
+            if (!tried.Contains(id)) tried.Add(id);
         }
+
+        foreach (var id in tried)
+        {
+            var box = FindBuildingAt(pos, id);
+            if (box == null) continue;
+            box.health = 0f; // 触发原版销毁逻辑（主机端 OnDestroy 掉落，客户端跳过）
+            Plugin.Log.LogInfo($"[WeaponMpSync] Box '{id}' destroyed at {pos}.");
+            return;
+        }
+        Plugin.Log.LogWarning($"[WeaponMpSync] DestroyBoxAt: no weapon box found near {pos} (tried {string.Join("/", tried)}).");
     }
 
     private static BuildingEntity FindBuildingAt(Vector2 pos, string buildingId)

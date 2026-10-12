@@ -32,7 +32,7 @@ public static class SksMcItemSystem
     public const float KnockBackMult = 0.90f;   // 后坐力 -10%
     public const float AimTimeDelta = -0.45f;   // 开镜速度 -0.45s（加快）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

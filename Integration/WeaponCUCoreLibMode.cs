@@ -103,76 +103,54 @@ public sealed class WeaponCUCoreLibMode
                 customInfo.autoFill = false;
                 customInfo.defaultContents = null;
 
-                // --- 2. 解析图标 ---
+                // --- 2. 解析图标（必须给出有效图标，绝不能留 null）---
+                // CUCoreLib 1.0.4+ 的 ItemRegistry.GetIcon()/NormalizeIcon() 会把 null 或无效图标替换成
+                // "MissingItem" 占位图，并由 ItemRegistryPatches.ApplyCustomItemVisuals() 直接写进物品的
+                // SpriteRenderer；GetInventorySprite() 也优先返回这张占位图。
+                // 结果：物品在背包和世界里都显示成占位图
+                // （实测症状：弹匣/子弹背包与世界贴图都错、枪械背包预览错乱，但功能全部正常）。
                 Sprite icon = null;
                 if (itemTypeMap.TryGetValue(itemId, out var itemSystemType))
                 {
                     icon = ResolveIcon(itemSystemType, itemId);
                 }
                 if (icon == null)
-                    Plugin.Log.LogWarning($"[WeaponCUCoreLib] Icon is null for '{itemId}', will keep base prefab sprite.");
-
-                // --- 3. 预创建正确的武器模板 ---
-                if (templateCache != null &&
-                    ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemId, out var basePrefabId))
                 {
-                    var basePrefab = Resources.Load<GameObject>(basePrefabId);
-                    if (basePrefab != null)
-                    {
-                        var template = Object.Instantiate(basePrefab);
-                        template.SetActive(false);
-                        template.name = itemId;
-                        Object.DontDestroyOnLoad(template);
-
-                        var itemComp = template.GetComponent<Item>();
-                        if (itemComp != null) itemComp.id = itemId;
-
-                        // 调用 ConfigureCustomItem 设置全部武器字段：
-                        // - GunScript: normalSprite/rackedSprite/normalSpriteNoMag/rackedSpriteNoMag
-                        //   （GunScript.Update 会用这些字段覆盖 sr.sprite，不设置则保持原版贴图）
-                        // - GunScript: magCapacity/damage/spread/barrel位置等
-                        // - AmmoScript: itemType/maxRounds 等
-                        // - SpriteRenderer.sprite + collider
-                        // 这样 KrokMP 同步创建的实例从模板继承全部正确配置。
-                        try
-                        {
-                            var request = new MedicalGrantRequest(itemId, itemId, 1, "TemplateSetup", basePrefabId);
-                            ConsoleSpawnPatch.ConfigureCustomItem(itemComp, request);
-
-                            // 在模板上设置翻译后的名称和描述
-                            // CUCoreLib ApplyCustomItemRuntime 不复制 fullName/description，
-                            // 物品名称完全依赖模板 Stats.fullName（基础预制体原名如 "Rifle"）
-                            if (itemComp.Stats != null)
-                            {
-                                var trName = I18n.Tr(itemId + ".name");
-                                var trDesc = I18n.Tr(itemId + ".desc");
-                                if (trName != itemId + ".name")
-                                    itemComp.Stats.fullName = trName;
-                                if (trDesc != itemId + ".desc")
-                                    itemComp.Stats.description = trDesc;
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Plugin.Log.LogWarning(
-                                $"[WeaponCUCoreLib] ConfigureCustomItem on template '{itemId}' failed: {ex.Message}");
-                        }
-
-                        templateCache[itemId] = template;
-                        templatesInjected++;
-                    }
-                    else
-                    {
-                        Plugin.Log.LogWarning(
-                            $"[WeaponCUCoreLib] Base prefab '{basePrefabId}' not found for '{itemId}'.");
-                    }
+                    // 兜底：用基础预制体自身的贴图，也绝不把 null 交给 CUCoreLib
+                    icon = TryLoadBasePrefabSprite(itemId);
+                    Plugin.Log.LogWarning(
+                        $"[WeaponCUCoreLib] Icon is null for '{itemId}', falling back to base prefab sprite (found={icon != null}).");
                 }
 
+                // --- 3. 预创建正确的武器模板：移到 ItemRegistry.Register 之后执行 ---
+                // CUCoreLib 1.0.4+ 的 ItemRegistry.Register 在"重复注册同一 ID"时会调用
+                // CustomInstantiate.ClearTemplateCache(id) 清掉该 ID 的模板缓存，
+                // 因此模板必须在注册之后再注入（见下方步骤 5），否则第二次 Item.SetupItems 起
+                // 注入会被立刻清空 → GetOrCreateTemplate 回退到 CUCoreLib 自己的模板选择，
+                // 生成出来的枪械/弹药盒外观错误且缺少 GunScript/AmmoScript 配置。
+
                 // --- 4. 注册到 CUCoreLib ItemRegistry ---
-                // 对于枪械/弹匣/弹药/近战：不传 icon，回退到 sr.sprite
-                // 对于护甲/胸挂：传 icon（背包缩略图），WornSprite 由 RegisterWithCUCoreLib 设置
-                Sprite registerIcon = null;
-                if (itemId == MBSSItemSystem.ItemKey)
+                // 所有物品都传入解析到的图标（不能留 null，见步骤 2 的说明）；
+                // 护甲/胸挂等装备另行覆盖为各自的图标并设置 WornSprite。
+                Sprite registerIcon = icon;
+                // 护甲插板 / 弹药盒：图标按物品 ID 区分，ItemSystem 里的 TryLoadIcon 带参数，
+                // 通用 ResolveIcon（只反射无参 TryLoadIcon）拿不到 → 之前 CUCoreLib 侧 Icon 为 null，
+                // 物品回退到基础预制体贴图（贴图错误）。这里逐个显式解析。
+                if (itemId == ArmorPlateItemSystem.CheapPlateKey)
+                {
+                    registerIcon = ArmorPlateItemSystem.TryLoadCheapIconPublic();
+                    ArmorPlateItemSystem.RegisterCheapPlateWithCUCoreLib(customInfo);
+                }
+                else if (itemId == ArmorPlateItemSystem.AdvancedPlateKey)
+                {
+                    registerIcon = ArmorPlateItemSystem.TryLoadAdvancedIconPublic();
+                    ArmorPlateItemSystem.RegisterAdvancedPlateWithCUCoreLib(customInfo);
+                }
+                else if (itemId.StartsWith("box_", StringComparison.OrdinalIgnoreCase))
+                {
+                    registerIcon = AmmoBoxItemSystem.TryLoadIconPublic(itemId);
+                }
+                else if (itemId == MBSSItemSystem.ItemKey)
                 {
                     registerIcon = MBSSItemSystem.TryLoadIconPublic();
                     MBSSItemSystem.RegisterWithCUCoreLib(customInfo);
@@ -739,6 +717,16 @@ public sealed class WeaponCUCoreLibMode
                 }
                 ItemRegistry.Register(itemId, customInfo, registerIcon);
 
+                // --- 5. 注册之后再注入模板（顺序关键，勿调换）---
+                // CUCoreLib 1.0.4+ 在"重复注册同一 ID"时会 ClearTemplateCache(id)，
+                // 先注入会被清掉；注册后注入才能留在缓存里供 GetOrCreateTemplate 使用。
+                if (templateCache != null &&
+                    ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemId, out var basePrefabId))
+                {
+                    if (TryInjectTemplate(itemId, basePrefabId, templateCache))
+                        templatesInjected++;
+                }
+
                 // 注册到 ItemI18nRegistry 并捕获 CustomItemInfo 引用，
                 // 使语言切换时 RefreshAll() 能更新名称和描述
                 ItemI18nRegistry.CaptureItemInfo(itemId, customInfo);
@@ -776,6 +764,15 @@ public sealed class WeaponCUCoreLibMode
             var hasSample = templateCache.ContainsKey(sampleId);
             Plugin.Log.LogInfo(
                 $"[WeaponCUCoreLib] Registered {registered} items, injected {templatesInjected} templates. Cache now has {templateCache.Count} entries. Sample '{sampleId}' in cache: {hasSample}.");
+            if (templatesInjected > 0 && !hasSample)
+            {
+                // 说明注入的模板被清掉了（例如 CUCoreLib 变更了 ClearTemplateCache 时机）。
+                // 此时 GetOrCreateTemplate 会回退到 CUCoreLib 自己的模板选择，
+                // 生成出来的枪械/弹药盒会外观错误且缺少 GunScript/AmmoScript 配置。
+                Plugin.Log.LogError(
+                    "[WeaponCUCoreLib] CRITICAL: injected templates are missing from _templateCache right after registration. " +
+                    "Custom guns/ammo boxes spawned through CUCoreLib (console/F7 spawn menu/save load/KrokMP) will fall back to the wrong base prefab.");
+            }
         }
         else
         {
@@ -831,15 +828,106 @@ public sealed class WeaponCUCoreLibMode
     }
 
     /// <summary>
+    /// 图标兜底：取基础预制体自身的 SpriteRenderer 贴图。
+    /// 用于 ItemSystem 没有可解析图标的情况，避免 CUCoreLib 把 null 图标替换成 MissingItem 占位图。
+    /// </summary>
+    private static Sprite TryLoadBasePrefabSprite(string itemId)
+    {
+        if (!ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemId, out var basePrefabId))
+            return null;
+
+        var prefab = Resources.Load<GameObject>(basePrefabId);
+        if (prefab == null) return null;
+
+        var sr = prefab.GetComponent<SpriteRenderer>();
+        return sr != null ? sr.sprite : null;
+    }
+
+    /// <summary>
+    /// 预创建/刷新指定物品的 CUCoreLib 模板（基于 rifle/pistol/shotgun 等武器基础预制体），
+    /// 并写入 CustomInstantiate._templateCache，使 GetOrCreateTemplate 直接返回正确模板，
+    /// 绕过 CUCoreLib ChooseTemplateId（只认 waterbottle/bandage/smallpack/flashlight）。
+    ///
+    /// 必须在 ItemRegistry.Register 之后调用：CUCoreLib 1.0.4+ 在重复注册同一 ID 时会
+    /// ClearTemplateCache(id)，先注入会被立刻清掉。
+    /// </summary>
+    private static bool TryInjectTemplate(string itemId, string basePrefabId,
+        Dictionary<string, GameObject> templateCache)
+    {
+        var basePrefab = Resources.Load<GameObject>(basePrefabId);
+        if (basePrefab == null)
+        {
+            Plugin.Log.LogWarning($"[WeaponCUCoreLib] Base prefab '{basePrefabId}' not found for '{itemId}'.");
+            return false;
+        }
+
+        // 先销毁上一轮注入的同 ID 模板：
+        // CUCoreLib 的 _templateCache 是永久缓存（模板 DontDestroyOnLoad），
+        // 而游戏每次 Item.SetupItems 都会重跑本方法，不清理会每轮泄漏 218 个模板对象
+        // （连同组件/图标引用），长时间游玩会持续占用内存。
+        // 模板只是 Instantiate 的原型，已生成的物品是独立副本，销毁旧模板不影响它们。
+        if (templateCache.TryGetValue(itemId, out var previousTemplate) && previousTemplate != null)
+        {
+            Object.Destroy(previousTemplate);
+            templateCache.Remove(itemId);
+        }
+
+        var template = Object.Instantiate(basePrefab);
+        template.SetActive(false);
+        template.name = itemId;
+        Object.DontDestroyOnLoad(template);
+
+        var itemComp = template.GetComponent<Item>();
+        if (itemComp != null) itemComp.id = itemId;
+
+        // 调用 ConfigureCustomItem 设置全部武器字段：
+        // - GunScript: normalSprite/rackedSprite/normalSpriteNoMag/rackedSpriteNoMag
+        //   （GunScript.Update 会用这些字段覆盖 sr.sprite，不设置则保持原版贴图）
+        // - GunScript: magCapacity/damage/spread/barrel位置等
+        // - AmmoScript: itemType/maxRounds 等
+        // - SpriteRenderer.sprite + collider
+        // 这样 KrokMP 同步创建的实例从模板继承全部正确配置。
+        try
+        {
+            var request = new MedicalGrantRequest(itemId, itemId, 1, "TemplateSetup", basePrefabId);
+            ConsoleSpawnPatch.ConfigureCustomItem(itemComp, request);
+
+            // 在模板上设置翻译后的名称和描述
+            // CUCoreLib ApplyCustomItemRuntime 不复制 fullName/description，
+            // 物品名称完全依赖模板 Stats.fullName（基础预制体原名如 "Rifle"）
+            if (itemComp.Stats != null)
+            {
+                var trName = I18n.Tr(itemId + ".name");
+                var trDesc = I18n.Tr(itemId + ".desc");
+                if (trName != itemId + ".name")
+                    itemComp.Stats.fullName = trName;
+                if (trDesc != itemId + ".desc")
+                    itemComp.Stats.description = trDesc;
+            }
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning(
+                $"[WeaponCUCoreLib] ConfigureCustomItem on template '{itemId}' failed: {ex.Message}");
+        }
+
+        templateCache[itemId] = template;
+        return true;
+    }
+
+    /// <summary>
     /// 通过反射调用 ItemSystem 类的 TryLoadIcon() 方法获取图标 Sprite。
     /// 镜像医疗模组 MedicalItemDef.ResolveIcon() 的实现。
+    /// 注意：只匹配**无参**重载——部分 ItemSystem（护甲插板/弹药盒）的 TryLoadIcon 带参数，
+    /// 若用 GetMethod 取到带参版本再以 null 参数调用会抛异常，导致图标静默丢失。
     /// </summary>
     private static Sprite ResolveIcon(Type itemSystemType, string itemId)
     {
         try
         {
             var method = itemSystemType.GetMethod("TryLoadIcon",
-                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
+                null, Type.EmptyTypes, null);
             return method?.Invoke(null, null) as Sprite;
         }
         catch (Exception ex)

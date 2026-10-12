@@ -123,6 +123,13 @@ public static class AmmoBoxItemSystem
 
     public static bool IsAmmoBoxId(string boxId) => FindBox(boxId) != null;
 
+    /// <summary>
+    /// 供 CUCoreLib 注册时按物品 ID 取图标。
+    /// WeaponCUCoreLibMode.ResolveIcon 只能反射调用**无参** TryLoadIcon()，
+    /// 而弹药盒的图标是按 boxId 区分的，因此这里提供带参的公开入口。
+    /// </summary>
+    public static Sprite? TryLoadIconPublic(string boxId) => TryLoadIcon(boxId);
+
     public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
     {
         if (item == null || request == null) return;

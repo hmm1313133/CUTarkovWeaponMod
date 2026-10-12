@@ -20,7 +20,7 @@ public static class Rk0ForegripItemSystem
 
     public const float KnockBackMult = 0.983f; // 后坐力 -1.7%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

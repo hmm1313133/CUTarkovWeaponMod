@@ -27,7 +27,7 @@ public static class Td120001ItemSystem
     public const float KnockBackMult = 0.985f;   // 后坐力 -1.5%
     public const float AimTimeDelta = -0.18f;    // 瞄准速度 -0.18s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -149,7 +149,7 @@ public static class StarkArrgItemSystem
     public const float KnockBackMult = 0.98f;    // 后坐力 -2%
     public const float AimTimeDelta = -0.2f;     // 瞄准速度 -0.2s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -271,7 +271,7 @@ public static class MiadItemSystem
     public const float KnockBackMult = 0.99f;    // 后坐力 -1%
     public const float AimTimeDelta = -0.12f;    // 瞄准速度 -0.12s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -394,7 +394,7 @@ public static class F1st2pcItemSystem
     public const float SpreadMult = 0.99f;       // 精准度 +1%（散布 -1%）
     public const float AimTimeDelta = -0.65f;    // 瞄准速度 -0.65s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -517,7 +517,7 @@ public static class ErgoItemSystem
     public const float SpreadMult = 0.98f;       // 精准度 +2%（散布 -2%）
     public const float AimTimeDelta = -0.3f;     // 瞄准速度 -0.3s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

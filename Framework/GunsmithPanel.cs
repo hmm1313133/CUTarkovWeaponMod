@@ -696,6 +696,7 @@ public static class GunsmithPanel
         switch (first)
         {
             case "sks_only": return WModLoc.Tr("wm.gunsmith.reason.sks_only", "仅 SKS 可用");
+            case "shotgun_no_attachments": return WModLoc.Tr("wm.gunsmith.reason.shotgun_no_attachments", "霰弹枪暂不支持安装配件");
             case "axmc_only": return WModLoc.Tr("wm.gunsmith.reason.axmc_only", "仅 AXMC 可用");
             case "dvl10_only": return WModLoc.Tr("wm.gunsmith.reason.dvl10_only", "仅 DVL-10 可用");
             case "akm_only": return WModLoc.Tr("wm.gunsmith.reason.akm_only", "仅 AKM 可用");

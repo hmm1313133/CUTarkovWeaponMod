@@ -18,13 +18,13 @@ public static class GlockG3PortItemSystem
     public const string ItemKey = "g3port";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("glock_g3port.name");
-    public static string Description => I18n.Tr("glock_g3port.desc");
+    public static string DisplayName => I18n.Tr("g3port.name");
+    public static string Description => I18n.Tr("g3port.desc");
 
     public const float AimTimeDelta = 0.05f;    // 瞄准速度 +0.05s
     public const float KnockBackMult = 0.90f;   // 后坐力 -10%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

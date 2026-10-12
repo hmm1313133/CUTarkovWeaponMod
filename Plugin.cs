@@ -18,7 +18,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string ModGuid = "com.yourname.cu.tarkovweaponmod";
     public const string ModName = "Casualties: Unknown - Tarkov-Style Weapon Mod";
-    public const string ModVersion = "2.0.0.1";
+    public const string ModVersion = "2.0.0.2";
 
     internal static ManualLogSource Log = null!;
     internal static WeaponCUCoreLibMode IntegrationMode = null!;
@@ -50,8 +50,19 @@ public sealed class Plugin : BaseUnityPlugin
         var testTr = I18n.Tr("redrebel.name");
         Log.LogInfo($"[WeaponMod] I18n.Tr(\"redrebel.name\") = \"{testTr}\" (raw key means translations not loaded)");
 
-        // Register weapon items in the medical mod's console spawn system
-        WeaponItemRegistration.Register();
+        // 注册武器物品到控制台生成系统和物品配置系统。
+        // CUCoreLib 1.0.4+ 在"严格内容热重载"会话期间会对部分注册 API 抛异常
+        // （ContentReloadSession.AssertNotActive，例如 ModOptionsRegistry / SaveRegistry / MultiplayerApi /
+        // StructureRegistry.RegisterFromJson），而游戏每次 Item.SetupItems 也都会重跑注册回调。
+        // 这里隔离失败：即使注册抛异常，也必须继续挂载下面的 Harmony 补丁，否则整个模组会失效。
+        try
+        {
+            WeaponItemRegistration.Register();
+        }
+        catch (Exception ex)
+        {
+            Log.LogError($"[WeaponMod] WeaponItemRegistration.Register() failed: {ex}");
+        }
 
         Harmony harmony = new Harmony(ModGuid);
         try

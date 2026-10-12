@@ -31,10 +31,10 @@ public static class HexagonSksItemSystem
 
     public const float KnockBackMult = 0.987f;   // 后坐力 -1.3%
     public const float LoudnessMult = 0.35f;     // 听力损伤 -65%
-    public const float SpreadMult = 1f;           // 取消精准度减益
+    public const float SpreadMult = 1.05f;        // 精准度 -5%（描述已声明，此前误置为 1f）
     public const float AimTimeDelta = 0.62f;     // 瞄准速度 +0.62s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

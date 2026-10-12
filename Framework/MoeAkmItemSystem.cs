@@ -35,7 +35,7 @@ public static class MoeAkmItemSystem
     public const float ConditionLossMult = 0.97f;  // -3%
 
     // 未指定数值的默认设定（可按需调整）
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

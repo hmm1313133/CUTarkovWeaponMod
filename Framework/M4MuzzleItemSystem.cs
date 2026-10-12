@@ -30,11 +30,11 @@ public static class Nt4ItemSystem
 
     public const float KnockBackMult = 0.94f;    // 后坐力 -6%
     public const float LoudnessMult = 0.5f;      // 听力损伤 -50%
-    public const float SpreadMult = 1f;           // 取消精准度减益
+    public const float SpreadMult = 1.01f;        // 精准度 -1%（描述已声明，此前误置为 1f）
     public const float AimTimeDelta = 1.0f;      // 瞄准速度 +1s（减慢）
     public const float ConditionLossMult = 1.09f; // 每发耐久损耗 +9%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -185,11 +185,11 @@ public static class SakerItemSystem
 
     public const float KnockBackMult = 0.915f;   // 后坐力 -8.5%
     public const float LoudnessMult = 0.52f;     // 听力损伤 -48%
-    public const float SpreadMult = 1f;           // 取消精准度减益
+    public const float SpreadMult = 1.022f;       // 精准度 -2.2%（描述已声明，此前误置为 1f）
     public const float ConditionLossMult = 1.075f; // 每发耐久损耗 +7.5%
     public const float AimTimeDelta = 0.65f;     // 瞄准速度 +0.65s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -342,7 +342,7 @@ public static class Kx3ItemSystem
     public const float ConditionLossMult = 0.95f; // 每发耐久损耗 -5%
     public const float AimTimeDelta = 0.15f;     // 瞄准速度 +0.15s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -494,7 +494,7 @@ public static class Vp09ItemSystem
     public const float KnockBackMult = 0.925f;   // 后坐力 -7.5%
     public const float AimTimeDelta = 0.12f;     // 瞄准速度 +0.12s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

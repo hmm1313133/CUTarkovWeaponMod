@@ -19,7 +19,7 @@ public static class CobraForegripItemSystem
 
     public const float KnockBackMult = 0.995f; // 后坐力 -0.5%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

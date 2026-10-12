@@ -34,7 +34,7 @@ public static class Tsm338lmItemSystem
     public const float LoudnessMult = 0.47f;    // 听力损伤 -53%
     public const float AimTimeDelta = 0.32f;    // 开镜速度 +0.32s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

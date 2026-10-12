@@ -38,6 +38,9 @@ public static class UMP45ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedNoMagIcon;
     private static AudioClip? _cachedFireSound;
+    // 开/闭栓音效缓存：原先每次生成枪械都重新下载+解码 WAV（阻塞式 WebRequest），既卡顿又泄漏 AudioClip
+    private static AudioClip? _cachedRackOpenSound;
+    private static AudioClip? _cachedRackCloseSound;
 
     public static bool IsUMP45Request(MedicalGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
@@ -70,10 +73,10 @@ public static class UMP45ItemSystem
             if (fireSound != null)
                 gun.fireSound = fireSound;
 
-            var rackSound = TryLoadSound("ump_open", "ump45");
+            var rackSound = _cachedRackOpenSound ??= TryLoadSound("ump_open", "ump45");
             if (rackSound != null)
                 gun.customRack = rackSound;
-            var unrackSound = TryLoadSound("ump_close", "ump45");
+            var unrackSound = _cachedRackCloseSound ??= TryLoadSound("ump_close", "ump45");
             if (unrackSound != null)
                 gun.customUnrack = unrackSound;
 

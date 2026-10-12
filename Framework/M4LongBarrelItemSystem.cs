@@ -34,7 +34,7 @@ public static class M4LongBarrelItemSystem
     public const float SpreadMult = 0.90f;      // 精准度 +10%（散布 ×0.90）
     public const float DamageBonus = 10f;       // 枪械伤害 +10
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

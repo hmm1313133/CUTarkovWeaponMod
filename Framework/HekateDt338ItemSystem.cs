@@ -33,7 +33,7 @@ public static class HekateDt338ItemSystem
     public const float LoudnessMult = 0.35f;    // 听力损伤 -65%
     public const float AimTimeDelta = 0.35f;    // 开镜速度 +0.35s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

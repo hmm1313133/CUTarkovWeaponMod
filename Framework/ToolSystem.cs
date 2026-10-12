@@ -163,6 +163,12 @@ public static class ToolSystem
     public static List<string> GetMissingPrerequisites(Item gun, string attachmentId)
     {
         var missing = new List<string>();
+        // 霰弹枪（MP133/MP153/AA12）：暂时什么配件都不能安装（面板统一提示，列表里隐藏/置灰）
+        if (SuppressorSystem.IsShotgun(gun))
+        {
+            missing.Add("shotgun_no_attachments");
+            return missing;
+        }
         // SKS 专属配件（UAS/Tapco/SKS MC/Hexagon SKS/WT0032-1）：仅 SKS 可安装，其他枪械视为缺前提（隐藏+拦截）
         if (SuppressorSystem.IsSksOnlyItem(attachmentId)
             && (gun == null || !SuppressorSystem.IsSksGun(gun)))

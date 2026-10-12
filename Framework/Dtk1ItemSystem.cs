@@ -26,7 +26,7 @@ public static class Dtk1ItemSystem
 
     public const float KnockBackMult = 0.88f;   // -12%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

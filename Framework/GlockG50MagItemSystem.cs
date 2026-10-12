@@ -18,8 +18,8 @@ public static class GlockG50MagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 50;
 
-    public static string DisplayName => I18n.Tr("glock_g50_mag.name");
-    public static string Description => I18n.Tr("glock_g50_mag.desc");
+    public static string DisplayName => I18n.Tr("g50_mag.name");
+    public static string Description => I18n.Tr("g50_mag.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedGunIcon;

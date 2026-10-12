@@ -36,6 +36,9 @@ public static class AA12ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedNoMagIcon;
     private static AudioClip? _cachedFireSound;
+    // 开/闭栓音效缓存：原先每次生成枪械都重新下载+解码 WAV（阻塞式 WebRequest），既卡顿又泄漏 AudioClip
+    private static AudioClip? _cachedRackOpenSound;
+    private static AudioClip? _cachedRackCloseSound;
 
     public static bool IsAA12Request(MedicalGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
@@ -75,10 +78,10 @@ public static class AA12ItemSystem
                 gun.fireSound = fireSound;
 
             // 拉栓/闭栓音效
-            var rackSound = TryLoadSound("aa12_open", "aa12");
+            var rackSound = _cachedRackOpenSound ??= TryLoadSound("aa12_open", "aa12");
             if (rackSound != null)
                 gun.customRack = rackSound;
-            var unrackSound = TryLoadSound("aa12_close", "aa12");
+            var unrackSound = _cachedRackCloseSound ??= TryLoadSound("aa12_close", "aa12");
             if (unrackSound != null)
                 gun.customUnrack = unrackSound;
 

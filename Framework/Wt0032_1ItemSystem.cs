@@ -25,7 +25,7 @@ public static class Wt0032_1ItemSystem
     public static string DisplayName => I18n.Tr("wt0032_1.name");
     public static string Description => I18n.Tr("wt0032_1.desc");
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

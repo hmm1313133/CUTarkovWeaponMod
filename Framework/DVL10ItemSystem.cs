@@ -38,6 +38,9 @@ public static class DVL10ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedNoMagIcon;
     private static AudioClip? _cachedFireSound;
+    // 开/闭栓音效缓存：原先每次生成枪械都重新下载+解码 WAV（阻塞式 WebRequest），既卡顿又泄漏 AudioClip
+    private static AudioClip? _cachedRackOpenSound;
+    private static AudioClip? _cachedRackCloseSound;
 
     public static bool IsDVL10Request(MedicalGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
@@ -72,10 +75,10 @@ public static class DVL10ItemSystem
                 gun.fireSound = fireSound;
 
             // 设置拉栓/闭栓音效
-            var rackSound = TryLoadSound("dvl10_open", "dvl10");
+            var rackSound = _cachedRackOpenSound ??= TryLoadSound("dvl10_open", "dvl10");
             if (rackSound != null)
                 gun.customRack = rackSound;
-            var unrackSound = TryLoadSound("dvl10_close", "dvl10");
+            var unrackSound = _cachedRackCloseSound ??= TryLoadSound("dvl10_close", "dvl10");
             if (unrackSound != null)
                 gun.customUnrack = unrackSound;
 

@@ -36,7 +36,7 @@ public static class P90AttenuatorItemSystem
     public const float AimTimeDelta = 0.3f;     // 瞄准速度 +0.3s
     public const float KnockBackMult = 0.90f;   // 后坐力 -10%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

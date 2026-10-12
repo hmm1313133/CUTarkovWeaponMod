@@ -9,11 +9,8 @@ namespace CUTarkovWeaponMod.Framework;
 /// Walther MRS 反射式瞄具【MRS】。
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
-/// - 有电量时：精准度 +10%（verticalSpread × 0.90）
-/// - 无电量时：无效果
-///
-/// 使用小型电池供电，续航 2 小时（7200 秒）。
-/// 电量存于 GunAttachmentHolder.mrsCharge（0~1），安装时从物品 condition 读取。
+/// - 精准度 +10%（verticalSpread × 0.90），**永久生效，不消耗电量**（用户指定）
+/// - 瞄准时间 -0.1s（AimSystem.AttachmentAimTimeDelta）
 ///
 /// 安装要求：
 /// - 需要 Leatherman 工具钳（ToolSystem.AttachmentRequiresLeatherman）
@@ -34,13 +31,10 @@ public static class MrsItemSystem
     private const string IconSubPath = "guns/common/mrs.png";
 
     // 效果参数（用户指定）
-    public const float SpreadMult = 0.90f;      // 精准度 +10%（散布 -10%）——仅在有电时生效
-
-    // 电池 / 时长参数：2 小时 = 7200 秒满电→空
-    public const float DrainPerSecond = 1f / 7200f;
+    public const float SpreadMult = 0.90f;      // 精准度 +10%（散布 -10%），永久生效（瞄具不耗电）
 
     // 未指定数值的默认设定
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 
@@ -122,41 +116,5 @@ public static class MrsItemSystem
     {
         var spr = TryLoadIcon();
         return spr != null ? spr.texture : null;
-    }
-}
-
-/// <summary>
-/// MRS 瞄具电量控制器（挂在枪上）。
-/// 电量存于 GunAttachmentHolder.mrsCharge，随时间消耗（2 小时满电→空）。
-/// 电量耗尽后精准度加成消失（FireEffectsPatch 读取电量判断是否生效）。
-/// </summary>
-public sealed class MrsController : MonoBehaviour
-{
-    private Item? _gunItem;
-
-    public static MrsController Attach(Item gunItem)
-    {
-        if (gunItem == null) return null!;
-        var ctrl = gunItem.gameObject.GetComponent<MrsController>();
-        if (ctrl == null) ctrl = gunItem.gameObject.AddComponent<MrsController>();
-        ctrl._gunItem = gunItem;
-        return ctrl;
-    }
-
-    private void Awake()
-    {
-        if (_gunItem == null) _gunItem = GetComponent<Item>();
-    }
-
-    private void Update()
-    {
-        if (_gunItem == null) return;
-        var holder = _gunItem.GetComponent<GunAttachmentHolder>();
-        if (holder == null) return;
-        if (holder.mrsCharge > 0f)
-        {
-            holder.mrsCharge -= MrsItemSystem.DrainPerSecond * Time.deltaTime;
-            if (holder.mrsCharge < 0f) holder.mrsCharge = 0f;
-        }
     }
 }

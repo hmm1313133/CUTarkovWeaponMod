@@ -38,7 +38,7 @@ public static class Rotor43ItemSystem
     public const float ConditionLossMult = 1.12f; // 每发耐久损耗 +12%
     public const float AimTimeDelta = 0.6f;      // 开镜速度 +0.6s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

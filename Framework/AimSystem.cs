@@ -113,8 +113,10 @@ public static class AimSystem
         { MoefgItemSystem.ItemKey, -0.45f },                 // moefg 加快0.45
         { MoefdeItemSystem.ItemKey, -0.45f },                // moefde 加快0.45
         { MoesgItemSystem.ItemKey, -0.45f },                 // moesg 加快0.45
-        { MrsItemSystem.ItemKey, 0.1f },                     // mrs 减慢0.1
-        { Eotech553ItemSystem.ItemKey, 0.2f },               // 553 减慢0.2
+        { MrsItemSystem.ItemKey, -0.1f },                    // mrs 加快0.1（瞄准时间-0.1s）
+        { Eotech553ItemSystem.ItemKey, -0.2f },              // 553 加快0.2（瞄准时间-0.2s）
+        { DeltaPointItemSystem.ItemKey, -0.15f },            // dp 加快0.15（瞄准时间-0.15s）
+        { AcroP1ItemSystem.ItemKey, -0.15f },                // acrop1 加快0.15（瞄准时间-0.15s）
         { Hhs1ItemSystem.ItemKey, 0.4f },                    // hhs1 减慢0.4
         { SpecterDrItemSystem.ItemKey, 0.5f },               // specterdr 减慢0.5
         { Monstr2x32ItemSystem.ItemKey, 0.2f },              // monstr2x32 减慢0.2
@@ -175,6 +177,8 @@ public static class AimSystem
     // 弹匣通过 GunAttachmentHolder.currentMagId 追踪（不在 attachmentIds 中）
     private static readonly Dictionary<string, float> MagazineAimTimeDelta = new(StringComparer.OrdinalIgnoreCase)
     {
+        { AKMMagItemSystem.ItemKey, 0.2f },                  // akm_mag 30发标准弹匣 减慢0.2（描述已声明）
+        { M4A1MagItemSystem.ItemKey, 0.2f },                 // m4a1_mag 30发标准弹匣 减慢0.2（描述已声明）
         { X47MagItemSystem.ItemKey, 0.5f },                  // x47mag 50发弹鼓 减慢0.5
         { M4A1Mag560ItemSystem.ItemKey, 0.65f },             // mag560 60发弹鼓 减慢0.65
         { GlockBigStickMagItemSystem.ItemKey, 0.2f },        // glock_bigstick_mag 33发 减慢0.2（瞄准速度+0.2s）

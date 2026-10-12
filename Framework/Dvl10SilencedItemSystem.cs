@@ -39,7 +39,7 @@ public static class Dvl10SilencedItemSystem
     public const float SpreadMult = 0.95f;      // 精准度 +5%（散布 ×0.95，更准）
     public const float AimTimeDelta = -0.25f;   // 瞄准速度 -0.25s（加快）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

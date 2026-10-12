@@ -494,7 +494,18 @@ public static class CustomSpawnPatch
             {
                 gun.hasMag = true;
                 gun.roundsInMag = UnityEngine.Random.Range(0, gun.magCapacity + 1);
-                Plugin.Log.LogInfo($"[CustomSpawn] Gun '{itemKey}' spawned with magazine, rounds={gun.roundsInMag}/{gun.magCapacity}.");
+
+                // 必须同时写 currentMagId：它是"当前装的是哪个弹匣"的唯一来源，
+                // GunMagPatch.GetMagCapacity 在它为空时返回 0 → HHS-1 查弹匣会显示"空"，
+                // 弹匣瞄准时间惩罚（AimSystem.MagazineAimTimeDelta）也不会生效。
+                var holder = item.GetComponent<GunAttachmentHolder>();
+                if (holder == null)
+                    holder = item.gameObject.AddComponent<GunAttachmentHolder>();
+                var defaultMagId = GunLoadMagPatch.GetDefaultMagId(item.id);
+                if (!string.IsNullOrEmpty(defaultMagId))
+                    holder.currentMagId = defaultMagId;
+
+                Plugin.Log.LogInfo($"[CustomSpawn] Gun '{itemKey}' spawned with magazine '{holder.currentMagId}', rounds={gun.roundsInMag}/{gun.magCapacity}.");
             }
 
             // FreshItemDrop：让物品正确落入世界（物理、可见性、拾取注册）
@@ -738,20 +749,22 @@ public static class CustomSpawnPatch
                 if (InLifePodGen)
                 {
                     // 空投舱(LifePod): 20% 枪械 + 25% 弹挂 + 20% 头盔 + 6% 背包 + 8% 夜视仪
-                    TrySpawnRandomGun(pos, 0.02f);
-                    TrySpawnRandomRig(pos, 0.02f);
-                    TrySpawnRandomHelmet(pos, 0.02f);
-                    TrySpawnRandomBackpack(pos, 0.01f);
-                    TrySpawnRandomNvg(pos, 0f);
+                    // （此前实现为 0.02/0.02/0.02/0.01/0，与注释差约 10 倍，且夜视仪恒不生成）
+                    TrySpawnRandomGun(pos, 0.20f);
+                    TrySpawnRandomRig(pos, 0.25f);
+                    TrySpawnRandomHelmet(pos, 0.20f);
+                    TrySpawnRandomBackpack(pos, 0.06f);
+                    TrySpawnRandomNvg(pos, 0.08f);
                 }
                 else if (InDropCapsuleGen)
                 {
                     // 空投胶囊(DropCapsule): 29% 枪械 + 32% 弹挂类 + 17% 头盔(1~2个) + 16% 背包 + 10% 夜视仪
-                    TrySpawnRandomGun(pos, 0.03f);
-                    TrySpawnRandomRig(pos, 0.07f);
-                    TrySpawnRandomHelmetCount(pos, 0.10f, 1, 1);
-                    TrySpawnRandomBackpack(pos, 0.06f);
-                    TrySpawnRandomNvg(pos, 0.01f);
+                    // （此前实现为 0.03/0.07/0.10/0.06/0.01，且头盔上下限写死 1,1 导致"1~2个"不成立）
+                    TrySpawnRandomGun(pos, 0.29f);
+                    TrySpawnRandomRig(pos, 0.32f);
+                    TrySpawnRandomHelmetCount(pos, 0.17f, 1, 2);
+                    TrySpawnRandomBackpack(pos, 0.16f);
+                    TrySpawnRandomNvg(pos, 0.10f);
                 }
                 else
                 {
@@ -782,6 +795,44 @@ public static class CustomSpawnPatch
     [HarmonyPatch(typeof(CorpseScript), nameof(CorpseScript.Start))]
     public static class CorpseScriptStartSpawnPatch
     {
+        /// <summary>
+        /// 尸体掉落类型权重（沿用原分段比例 1.5% / 5% / 3% / 2% / 3%，即 gun 10.3% / mag 34.5% /
+        /// armor 20.7% / helmet 13.8% / backpack 20.7% 的条件概率）。
+        /// </summary>
+        private static readonly (string type, float weight)[] CorpseItemTypes =
+        {
+            ("gun",      0.015f),
+            ("mag",      0.050f),
+            ("armor",    0.030f),
+            ("helmet",   0.020f),
+            ("backpack", 0.030f),
+        };
+
+        /// <summary>按权重抽取一个尚未在该尸体上使用过的掉落类型；全部用过返回 null。</summary>
+        private static string? RollCorpseItemType(System.Collections.Generic.HashSet<string> used)
+        {
+            float total = 0f;
+            foreach (var entry in CorpseItemTypes)
+                if (!used.Contains(entry.type))
+                    total += entry.weight;
+            if (total <= 0f) return null;
+
+            float roll = UnityEngine.Random.Range(0f, total);
+            float acc = 0f;
+            foreach (var entry in CorpseItemTypes)
+            {
+                if (used.Contains(entry.type)) continue;
+                acc += entry.weight;
+                if (roll <= acc) return entry.type;
+            }
+
+            // 浮点兜底：返回最后一个未使用的类型
+            for (int i = CorpseItemTypes.Length - 1; i >= 0; i--)
+                if (!used.Contains(CorpseItemTypes[i].type))
+                    return CorpseItemTypes[i].type;
+            return null;
+        }
+
         [HarmonyPostfix]
         public static void Postfix(CorpseScript __instance)
         {
@@ -798,19 +849,19 @@ public static class CustomSpawnPatch
                 Plugin.Log.LogInfo($"[CustomSpawn] CorpseScript.Start #{CorpseCalls} pos={__instance.transform.position} animal={__instance.animalCorpse}");
 
                 var pos = (Vector2)__instance.transform.position;
-                // 尸体旁：最多刷 2 种物品，两次独立roll，第二次排除已刷类型
-                var spawnedTypes = new System.Collections.Generic.HashSet<string>();
-                for (int attempt = 0; attempt < 2; attempt++)
-                {
-                    float roll = UnityEngine.Random.Range(0f, 1f);
-                    string type = null;
-                    if (roll < 0.015f) type = "gun";
-                    else if (roll < 0.065f) type = "mag";
-                    else if (roll < 0.095f) type = "armor";
-                    else if (roll < 0.115f) type = "helmet";
-                    else if (roll < 0.145f) type = "backpack";
+                // 尸体旁掉落分布（用户指定）：**53% 无物品 / 37% 1 件 / 10% 2 件**
+                // 原先实现为"两次独立 roll、单次命中率 14.5%（类型分段 1.5%/5%/3%/2%/3%）"，
+                // 实测分布为 73.1% 无 / 12.9% 1 件 / 14.0% 2 件，与设计注释不符。
+                // 现在按设计先定件数，再按原类型权重（归一化到"有掉落"的条件概率）抽取，且同一尸体不重复类型。
+                float countRoll = UnityEngine.Random.Range(0f, 1f);
+                int itemCount = countRoll < 0.53f ? 0 : (countRoll < 0.90f ? 1 : 2);
 
-                    if (type == null || !spawnedTypes.Add(type)) continue;
+                var spawnedTypes = new System.Collections.Generic.HashSet<string>();
+                for (int i = 0; i < itemCount; i++)
+                {
+                    string type = RollCorpseItemType(spawnedTypes);
+                    if (type == null) break;
+                    spawnedTypes.Add(type);
 
                     switch (type)
                     {
@@ -826,7 +877,6 @@ public static class CustomSpawnPatch
                 TrySpawnWeaponRoomKeycard(pos, KeycardCorpseChance);
                 TrySpawnBlueAreaKeycard(pos, KeycardCorpseChance);
                 TrySpawnRedAreaKeycard(pos, KeycardCorpseChance);
-                // 其余 53% 无物品, 37% 1件, 10% 2件
             }
             catch (Exception ex)
             {

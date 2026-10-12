@@ -30,7 +30,7 @@ public static class Ac858ItemSystem
     public const float KnockBackMult = 0.77f;   // 后坐力 -23%
     public const float AimTimeDelta = 0.05f;    // 开镜速度 +0.05s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

@@ -18,12 +18,12 @@ public static class GlockUm3ItemSystem
     public const string ItemKey = "um3";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("glock_um3.name");
-    public static string Description => I18n.Tr("glock_um3.desc");
+    public static string DisplayName => I18n.Tr("um3.name");
+    public static string Description => I18n.Tr("um3.desc");
 
     public const float AimTimeDelta = 0.1f;     // 瞄准速度 +0.1s
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

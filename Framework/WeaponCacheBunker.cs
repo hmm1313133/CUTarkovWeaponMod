@@ -531,16 +531,26 @@ public static class WeaponCacheBunker
             if (sr == null || sr.sprite == null) return fallback;
 
             float height = sr.sprite.bounds.size.y * sr.transform.lossyScale.y;
-            float pivotY = sr.sprite.pivot.y;
-            float offset = pivotY * height - 0.5f;
+            // Sprite.pivot 是【像素】，必须除以 rect.height 归一化后再乘世界高度，
+            // 否则像素值会被当成单位值（如 40px 高的图算出 19.5 格偏移）。
+            float pivotNormY = sr.sprite.rect.height > 0f
+                ? sr.sprite.pivot.y / sr.sprite.rect.height
+                : 0.5f;
+            float offset = pivotNormY * height - 0.5f;
 
             // 安全钳：地堡总高才 10 格，超过这个范围的偏移肯定是取错了 sprite。
             if (offset < -5f || offset > 8f)
             {
                 Plugin.Log.LogWarning(
-                    $"[WeaponCacheBunker] GetFloorOffsetY('{prefabId}') suspicious offset {offset:0.###}; using fallback {fallback:0.###}.");
+                    $"[WeaponCacheBunker] GetFloorOffsetY('{prefabId}') suspicious offset {offset:0.###} " +
+                    $"(sprite {sr.sprite.rect.width:0}x{sr.sprite.rect.height:0}px, pivotY={sr.sprite.pivot.y:0.##}, " +
+                    $"ppu={sr.sprite.pixelsPerUnit:0.##}, scaleY={sr.transform.lossyScale.y:0.###}); using fallback {fallback:0.###}.");
                 return fallback;
             }
+
+            Plugin.Log.LogInfo(
+                $"[WeaponCacheBunker] GetFloorOffsetY('{prefabId}') = {offset:0.###} " +
+                $"(sprite {sr.sprite.rect.width:0}x{sr.sprite.rect.height:0}px, pivotNormY={pivotNormY:0.###}, height={height:0.###}).");
 
             return offset;
         }
@@ -604,9 +614,10 @@ public class WeaponCacheBoxDrop : MonoBehaviour
 
         // 多人客户端：仅上报服务器（服务器端销毁箱子+掉落+广播其他客户端），
         // 本地跳过掉落，防止与服务器 Utils.Create 同步的物品重复。
+        // 带上本箱子的建筑 ID（小箱/大箱/可选箱三种不同），否则服务器按小箱 ID 找不到大箱。
         if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
         {
-            WeaponMpSync.ReportBunkerBox(transform.position);
+            WeaponMpSync.ReportBunkerBox(transform.position, _building != null ? _building.id : null);
             return;
         }
 
@@ -675,7 +686,7 @@ public class LargeWeaponCacheBoxDrop : MonoBehaviour
         // 多人客户端：仅上报服务器，本地跳过掉落（同 WeaponCacheBoxDrop）
         if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
         {
-            WeaponMpSync.ReportBunkerBox(transform.position);
+            WeaponMpSync.ReportBunkerBox(transform.position, _building != null ? _building.id : null);
             return;
         }
 

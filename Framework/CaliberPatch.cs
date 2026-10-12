@@ -60,6 +60,11 @@ public static class CaliberRegistry
         { X47MagItemSystem.ItemKey,   Ammo76239SPItemSystem.ItemKey  },
         { DeagleMagItemSystem.ItemKey, Ammo50CopperItemSystem.ItemKey },
         { Glock17MagItemSystem.ItemKey, Ammo919PSOItemSystem.ItemKey },
+    // 格洛克加长弹匣（33 发 / 50 发弹鼓）：同为 9x19，必须登记，
+    // 否则 AmmoLoadRoundPatch 会放行 vanilla 的"仅查 ammoType=Pistol"逻辑 →
+    // 可以把 .45 ACP / .50 AE 压进 9x19 弹匣；退弹时也会走原版硬编码 9mmround（被封禁）而拿不到子弹。
+    { GlockBigStickMagItemSystem.ItemKey, Ammo919PSOItemSystem.ItemKey },
+    { GlockG50MagItemSystem.ItemKey, Ammo919PSOItemSystem.ItemKey },
         { M4A1MagItemSystem.ItemKey,   Ammo55645FMJItemSystem.ItemKey },
         { M4A1Mag560ItemSystem.ItemKey, Ammo55645FMJItemSystem.ItemKey },
         { P90MagItemSystem.ItemKey,     Ammo5728SB193ItemSystem.ItemKey },
@@ -192,6 +197,17 @@ public static class AmmoUnloadRoundPatch
         // 非自定义弹匣，放行原版逻辑
         var expectedAmmoId = CaliberRegistry.GetAmmoForMag(magItem.id);
         if (expectedAmmoId == null) return true;
+
+        // ===== 多人：过滤 KrokMP 重放的"幽灵退弹" =====
+        // KrokMP 会把远程玩家的 useAction 在本机重放（主机执行一次 + 其他客户端再中继一次），
+        // 于是"退一发子弹"会被执行多次：子弹 1 发变 3 发、弹匣 rounds 被多扣一次，稳定可复制。
+        // 只处理"该弹匣确实在本地玩家身上"的调用；远程重放直接吞掉（主机侧由 ur 消息权威处理）。
+        // 单机 / 未装 KrokMP 时 ShouldApplyUseEffect 恒为 true，行为完全不变。
+        if (KrokMpHelper.IsMultiplayer
+            && !KrokMpHelper.ShouldApplyUseEffect(PlayerCamera.main?.body, magItem))
+        {
+            return false;
+        }
 
         // 自定义弹匣：手动退弹生成正确子弹
         if (__instance.rounds > 0)

@@ -30,26 +30,9 @@ public static class RedAreaBunker
     public static float EquipmentCrateFloorOffset = 0f;
     public static float AmmoCrateFloorOffset = 0f;
 
-    private static readonly (string id, int weight)[] ArmorPool =
-    {
-        ("6b45", 1), ("blackrock", 1), ("gzhel_k", 1), ("hgrid", 1), ("hpc", 1), ("lbcr", 1),
-        ("lv119", 1), ("redut_t5", 1), ("sieger", 1), ("6b43", 1), ("slick", 1), ("ttsk", 1),
-    };
-
-    private static readonly (string id, int weight)[] HelmetPool =
-    {
-        ("ryst", 1), ("fastmt", 1), ("exfil", 1), ("fastvisor", 1),
-    };
-
-    private static readonly (string id, int weight)[] NvgHeadsetPool =
-    {
-        ("pvs14", 5), ("pvs31a", 2), ("gpnvg18", 4), ("proflextac", 4), ("tep300", 4),
-    };
-
-    private static readonly (string id, int weight)[] BackpackPool =
-    {
-        ("mysteryranch2day", 1), ("6sh118", 1), ("ssoattack2", 1), ("berkut", 1), ("daypack", 1), ("6lbt2670", 1),
-    };
+    // 注意：原先这里有 ArmorPool / HelmetPool / NvgHeadsetPool / BackpackPool 四个静态池，
+    // 但实战掉落用的是 EquipmentCrateDrop.OnDestroy 里内联的同名表（这四个池全仓无人引用），
+    // 属于"改池子极易改错位置、权重注释与实际脱钩"的死代码，已删除。掉落池请改 EquipmentCrateDrop 内的表。
 
     public static void Register()
     {

@@ -210,6 +210,12 @@ public static class Hhs1ZoomUiPatch
                     tmp.raycastTarget = false;
                     tmp.enableWordWrapping = false;
                     if (gameFont != null) tmp.font = gameFont;
+
+                    // 关键：把新建的 Transform 赋回局部变量。
+                    // 原实现漏了这一步，下一行 zoomLabelTrans.GetComponent<...>() 必然 NRE，
+                    // 被外层 catch 吞掉 → 该帧倍率文字为空，且同一 try 块内后续的
+                    // "检查弹匣按钮 / 弹药量 / 拦截提示" 全部被跳过。
+                    zoomLabelTrans = labelGo.transform;
                 }
                 var zoomTmp = zoomLabelTrans.GetComponent<TextMeshProUGUI>();
                 if (zoomTmp != null)

@@ -35,7 +35,7 @@ public static class Cqr47ItemSystem
     public const float SpreadMult = 0.98f;      // 精准度 +2%（散布 -2%）
 
     // 未指定数值的默认设定
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

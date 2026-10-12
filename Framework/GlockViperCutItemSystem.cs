@@ -18,14 +18,14 @@ public static class GlockViperCutItemSystem
     public const string ItemKey = "vipercut";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("glock_vipercut.name");
-    public static string Description => I18n.Tr("glock_vipercut.desc");
+    public static string DisplayName => I18n.Tr("vipercut.name");
+    public static string Description => I18n.Tr("vipercut.desc");
 
     public const float AimTimeDelta = -0.05f;   // 瞄准时间 -0.05s
     public const float KnockBackMult = 0.98f;   // 后坐力 -2%
     public const float DurabilityMult = 0.95f;  // 每发耐久损耗 -5%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

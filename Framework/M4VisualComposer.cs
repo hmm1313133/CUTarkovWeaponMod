@@ -54,18 +54,19 @@ public static class M4VisualComposer
 
     /// <summary>
     /// 根据当前配件/弹匣状态，重新合成 M4A1 的 4 个状态贴图并刷新渲染。
+    /// 返回 true 表示已由本合成器处理（贴图与背包图标都已更新）。
     /// </summary>
-    public static void Rebuild(Item gunItem)
+    public static bool Rebuild(Item gunItem)
     {
-        if (gunItem == null) return;
+        if (gunItem == null) return false;
         try
         {
             var gun = gunItem.GetComponent<GunScript>();
-            if (gun == null) return;
+            if (gun == null) return false;
 
             // 仅处理 M4A1
             if (!string.Equals(gunItem.id, M4A1ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
-                return;
+                return false;
 
             var holder = gunItem.GetComponent<GunAttachmentHolder>();
 
@@ -104,7 +105,7 @@ public static class M4VisualComposer
                 baseWithMag = M4A1ItemSystem.TryLoadIconPublic();
                 baseNoMag = M4A1ItemSystem.TryLoadNoMagIconPublic() ?? baseWithMag;
             }
-            if (baseWithMag == null) return;
+            if (baseWithMag == null) return false;
 
             // 2. 收集配件叠加层（绘制顺序：先画的在底层，后画的在上层/前方）
             //    枪管先画（底层），护木后画（覆盖在枪管前方），前握把最后画。
@@ -127,9 +128,11 @@ public static class M4VisualComposer
             // 3. 合成两个基础态
             var spriteWithMag = GunVisualComposer.Compose(baseWithMag, overlays);
             var spriteNoMag = baseNoMag != null ? GunVisualComposer.Compose(baseNoMag, overlays) : spriteWithMag;
-            if (spriteWithMag == null) return;
+            if (spriteWithMag == null) return false;
 
-            // 4. 替换 GunScript 状态贴图
+            // 4. 替换 GunScript 状态贴图（先销毁旧合成贴图，避免每次改装/读档泄漏 2 张 Texture2D + 2 个 Sprite）
+            GunVisualComposer.DestroyComposedSprites(gun);
+
             gun.normalSprite = spriteWithMag;
             gun.rackedSprite = spriteWithMag;
             gun.normalSpriteNoMag = spriteNoMag;
@@ -144,11 +147,16 @@ public static class M4VisualComposer
                     : (gun.hasMag ? gun.rackedSprite : gun.rackedSpriteNoMag);
             }
 
+            // 6. 刷新背包预览图标（不写模板，理由见 GunVisualComposer.SyncTemplateAndInventoryIcon）
+            GunVisualComposer.SyncTemplateAndInventoryIcon(gunItem, spriteWithMag, spriteNoMag);
+
             Plugin.Log.LogInfo($"[M4Visual] Rebuilt visual for '{gunItem.id}' (drum={isDrum}, moesl={hasMoeSl}, longbarrel={hasLongBarrel}).");
+            return true;
         }
         catch (Exception ex)
         {
             Plugin.Log.LogWarning($"[M4Visual] Rebuild failed: {ex.Message}");
+            return false;
         }
     }
 

@@ -36,7 +36,7 @@ public static class SpecterDrItemSystem
     public const float SpreadMult = 0.75f;      // 精准度 +25%（散布 -25%）
 
     // 未指定数值的默认设定
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

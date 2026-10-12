@@ -18,15 +18,15 @@ public static class GlockOsprey9ItemSystem
     public const string ItemKey = "osprey9";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("glock_osprey9.name");
-    public static string Description => I18n.Tr("glock_osprey9.desc");
+    public static string DisplayName => I18n.Tr("osprey9.name");
+    public static string Description => I18n.Tr("osprey9.desc");
 
     public const float AimTimeDelta = 0.22f;    // 瞄准速度 +0.22s
     public const float KnockBackMult = 0.93f;   // 后坐力 -7%
     public const float NoiseMult = 0.40f;       // 每发噪音 -60%
     public const float DurabilityMult = 1.068f; // 每发耐久消耗 +6.8%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

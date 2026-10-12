@@ -39,6 +39,9 @@ public static class M4A1ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedNoMagIcon;
     private static AudioClip? _cachedFireSound;
+    // 开/闭栓音效缓存：原先每次生成枪械都重新下载+解码 WAV（阻塞式 WebRequest），既卡顿又泄漏 AudioClip
+    private static AudioClip? _cachedRackOpenSound;
+    private static AudioClip? _cachedRackCloseSound;
 
     public static bool IsM4A1Request(MedicalGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
@@ -71,10 +74,10 @@ public static class M4A1ItemSystem
             if (fireSound != null)
                 gun.fireSound = fireSound;
 
-            var rackSound = TryLoadSound("m4_open", "m4");
+            var rackSound = _cachedRackOpenSound ??= TryLoadSound("m4_open", "m4");
             if (rackSound != null)
                 gun.customRack = rackSound;
-            var unrackSound = TryLoadSound("m4_close", "m4");
+            var unrackSound = _cachedRackCloseSound ??= TryLoadSound("m4_close", "m4");
             if (unrackSound != null)
                 gun.customUnrack = unrackSound;
 

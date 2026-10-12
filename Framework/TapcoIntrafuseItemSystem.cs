@@ -40,7 +40,7 @@ public static class TapcoIntrafuseItemSystem
     public const float AimTimeDeltaWithStock = -0.44f;   // 有后托：瞄准速度 -0.44s（加快）
     public const float AimTimeDeltaNoStock = 0.6f;       // 无后托：瞄准速度 +0.6s（减慢）
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

@@ -2516,8 +2516,8 @@ public sealed class AA12MagItemMarker : MonoBehaviour
 [HarmonyPatch(typeof(GunScript), nameof(GunScript.LoadMag))]
 public static class GunLoadMagPatch
 {
-    /// <summary>枪ID → 允许的弹匣ID 列表（支持一把枪多个弹匣）</summary>
-    private static readonly Dictionary<string, string[]> GunToMagMap = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>枪ID → 允许的弹匣ID 列表（支持一把枪多个弹匣）；卸载补丁复用同一份，避免两处各自维护</summary>
+    internal static readonly Dictionary<string, string[]> GunToMagMap = new(StringComparer.OrdinalIgnoreCase)
     {
         { AXMCItemSystem.ItemKey, new[] { AXMCMagItemSystem.ItemKey } },
         { DVL10ItemSystem.ItemKey, new[] { DVL10MagItemSystem.ItemKey } },
@@ -2533,6 +2533,18 @@ public static class GunLoadMagPatch
         { AA12ItemSystem.ItemKey, new[] { AA12MagItemSystem.ItemKey } },
         { SKSItemSystem.ItemKey, new[] { SksA5MagItemSystem.ItemKey } },
     };
+
+    /// <summary>
+    /// 取该枪的默认弹匣 ID（GunToMagMap 列表第一项）；未登记返回 null。
+    /// 世界生成的枪只设 hasMag 时用它补 currentMagId，
+    /// 否则 GunMagPatch.GetMagCapacity 返回 0 → HHS-1 查弹匣显示"空"、弹匣瞄准惩罚不生效。
+    /// </summary>
+    public static string? GetDefaultMagId(string gunId)
+        => !string.IsNullOrEmpty(gunId)
+           && GunToMagMap.TryGetValue(gunId, out var mags)
+           && mags.Length > 0
+            ? mags[0]
+            : null;
 
     /// <summary>自定义枪ID → magin音效文件名的映射</summary>
     private static readonly Dictionary<string, (string fileName, string gunDir)> MagInSoundMap = new(StringComparer.OrdinalIgnoreCase)
@@ -2634,6 +2646,12 @@ public static class GunLoadMagPatch
                 {
                     Sound.Play("gunloadmag", __instance.transform.position);
                 }
+                // 多人客户端：销毁弹匣前先清掉 KrokMP 的本地槽位快照。
+                // 否则"弹匣从槽位移出/被销毁"会被 KrokMP 误判为"丢到地上"，
+                // 服务器会把镜像弹匣丢在地上 → 枪里一梭子 + 地上多一个同样的弹匣。
+                // （该函数内部自带 MP 判断：单机 / 主机调用是空操作）
+                WeaponMpSync.SuppressLocalInventoryDrop(ammoItem);
+
                 UnityEngine.Object.Destroy(ammo.gameObject);
 
                 Plugin.Log.LogInfo($"[GunMagPatch] Loaded magazine '{ammoItem.id}' into gun '{gunId}', rounds={ammo.rounds}.");
@@ -2671,23 +2689,11 @@ public static class GunLoadMagPatch
 [HarmonyPatch(typeof(GunScript), nameof(GunScript.UnloadMag))]
 public static class GunUnloadMagPatch
 {
-    /// <summary>枪ID → 允许的弹匣ID 列表（卸载时优先用 holder.currentMagId）</summary>
-    private static readonly Dictionary<string, string[]> GunToMagMap = new(StringComparer.OrdinalIgnoreCase)
-    {
-        { AXMCItemSystem.ItemKey, new[] { AXMCMagItemSystem.ItemKey } },
-        { DVL10ItemSystem.ItemKey, new[] { DVL10MagItemSystem.ItemKey } },
-        { AKMItemSystem.ItemKey, new[] { AKMMagItemSystem.ItemKey, X47MagItemSystem.ItemKey } },
-        { DeagleItemSystem.ItemKey, new[] { DeagleMagItemSystem.ItemKey } },
-        { Glock17ItemSystem.ItemKey, new[] { Glock17MagItemSystem.ItemKey, GlockBigStickMagItemSystem.ItemKey, GlockG50MagItemSystem.ItemKey } },
-        { M4A1ItemSystem.ItemKey, new[] { M4A1MagItemSystem.ItemKey, M4A1Mag560ItemSystem.ItemKey } },
-        { P90ItemSystem.ItemKey, new[] { P90MagItemSystem.ItemKey } },
-        { UMP45ItemSystem.ItemKey, new[] { UMP45MagItemSystem.ItemKey } },
-        { RPDItemSystem.ItemKey, new[] { RPDMagItemSystem.ItemKey } },
-        { USPItemSystem.ItemKey, new[] { USPMagItemSystem.ItemKey } },
-        { VSSItemSystem.ItemKey, new[] { VSSMagItemSystem.ItemKey } },
-        { AA12ItemSystem.ItemKey, new[] { AA12MagItemSystem.ItemKey } },
-        { SKSItemSystem.ItemKey, new[] { SksA5MagItemSystem.ItemKey } },
-    };
+    /// <summary>
+    /// 枪ID → 允许的弹匣ID 列表：直接复用 GunLoadMagPatch 的那一份，
+    /// 避免两份完全相同的表各自维护（新增弹匣时曾漏改其中一份 → 格洛克加长弹匣口径映射缺失）。
+    /// </summary>
+    private static Dictionary<string, string[]> GunToMagMap => GunLoadMagPatch.GunToMagMap;
 
     /// <summary>自定义枪ID → magout音效文件名的映射</summary>
     private static readonly Dictionary<string, (string fileName, string gunDir)> MagOutSoundMap = new(StringComparer.OrdinalIgnoreCase)

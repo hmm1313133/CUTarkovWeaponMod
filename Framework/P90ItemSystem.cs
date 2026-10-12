@@ -38,6 +38,9 @@ public static class P90ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedNoMagIcon;
     private static AudioClip? _cachedFireSound;
+    // 开/闭栓音效缓存：原先每次生成枪械都重新下载+解码 WAV（阻塞式 WebRequest），既卡顿又泄漏 AudioClip
+    private static AudioClip? _cachedRackOpenSound;
+    private static AudioClip? _cachedRackCloseSound;
 
     public static bool IsP90Request(MedicalGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
@@ -70,10 +73,10 @@ public static class P90ItemSystem
             if (fireSound != null)
                 gun.fireSound = fireSound;
 
-            var rackSound = TryLoadSound("p90_open", "p90");
+            var rackSound = _cachedRackOpenSound ??= TryLoadSound("p90_open", "p90");
             if (rackSound != null)
                 gun.customRack = rackSound;
-            var unrackSound = TryLoadSound("p90_close", "p90");
+            var unrackSound = _cachedRackCloseSound ??= TryLoadSound("p90_close", "p90");
             if (unrackSound != null)
                 gun.customUnrack = unrackSound;
 

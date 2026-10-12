@@ -27,7 +27,7 @@ public static class B10mB19ItemSystem
     public const float KnockBackMult = 0.997f;      // -0.3%
     public const float ConditionLossMult = 0.95f;   // -5%
 
-    private const float Weight = 0.35f;
+    private const float Weight = 0.1f;
     private const int Value = 0;
     private const int RecognitionMin = 5;
 

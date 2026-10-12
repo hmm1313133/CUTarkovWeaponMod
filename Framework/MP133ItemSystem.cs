@@ -35,6 +35,9 @@ public static class MP133ItemSystem
 
     private static Sprite? _cachedIcon;
     private static AudioClip? _cachedFireSound;
+    // 开/闭栓音效缓存：原先每次生成枪械都重新下载+解码 WAV（阻塞式 WebRequest），既卡顿又泄漏 AudioClip
+    private static AudioClip? _cachedRackOpenSound;
+    private static AudioClip? _cachedRackCloseSound;
 
     public static bool IsMP133Request(MedicalGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
@@ -73,10 +76,10 @@ public static class MP133ItemSystem
                 gun.fireSound = fireSound;
 
             // 设置拉栓/闭栓音效
-            var rackSound = TryLoadSound("mr133_open", "mp133");
+            var rackSound = _cachedRackOpenSound ??= TryLoadSound("mr133_open", "mp133");
             if (rackSound != null)
                 gun.customRack = rackSound;
-            var unrackSound = TryLoadSound("mr133_close", "mp133");
+            var unrackSound = _cachedRackCloseSound ??= TryLoadSound("mr133_close", "mp133");
             if (unrackSound != null)
                 gun.customUnrack = unrackSound;
 
