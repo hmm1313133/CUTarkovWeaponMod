@@ -10,7 +10,7 @@ namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
 /// Glock 9x19 Viper Cut 套筒【Glock Viper Cut】。
-/// 效果：瞄准时间-0.05s，后坐力-2%，每发耐久损耗-5%。
+/// 效果：瞄准时间-0.03s，后坐力-2%，每发耐久损耗-5%。
 /// 视觉：90x82 与格洛克同尺寸，直接覆盖叠加。
 /// </summary>
 public static class GlockViperCutItemSystem
@@ -21,7 +21,7 @@ public static class GlockViperCutItemSystem
     public static string DisplayName => I18n.Tr("vipercut.name");
     public static string Description => I18n.Tr("vipercut.desc");
 
-    public const float AimTimeDelta = -0.05f;   // 瞄准时间 -0.05s
+    public const float AimTimeDelta = -0.03f;   // 瞄准时间 -0.03s
     public const float KnockBackMult = 0.98f;   // 后坐力 -2%
     public const float DurabilityMult = 0.95f;  // 每发耐久损耗 -5%
 

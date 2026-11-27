@@ -132,8 +132,14 @@ public static class VanillaBlockPatch
     public static bool IsHiddenFromLoot(string itemId)
         => (IsBlocked(itemId)
            || HiddenFromLootPoolIds.Contains(itemId)
-           || WeaponItemRegistration.WeaponItemIds.Contains(itemId))
+           // 旧版 CUCoreLib 无法设置注入频率时，退回"从池里隐藏"，
+           // 否则每个物品默认注入 1 个条目会把池淹没（见 LootTuning.PoolInjectionAvailable）。
+           || (!LootTuning.PoolInjectionAvailable && WeaponItemRegistration.WeaponItemIds.Contains(itemId)))
            && !FoodItemIds.Contains(itemId); // 食物使用原版战利池
+
+    // 注意：这里不再排除 WeaponItemIds。武器模组物品现在通过 CUCoreLib 的
+    // FractionalSpawnFrequency 以受控份额进入原版池（见 LootTuning），
+    // 若继续在此剔除，池里永远不会出现它们。
 
     // === 1. 物品战利池拦截 ===
 
@@ -247,12 +253,20 @@ public static class VanillaBlockPatch
                     list == null || list.Count == 0)
                     return true;
 
-                var valid = list.Where(id => !IsHiddenFromLoot(id)).ToArray();
-                if (valid.Length == 0) return true; // 全部被隐藏：回退原版逻辑
+                // 随机起点 + 线性探测，避免每次战利品抽取都 LINQ 分配一个数组。
+                // InitializePool 之后池里通常已无隐藏项，第一次探测就会命中。
+                int count = list.Count;
+                int start = UnityEngine.Random.Range(0, count);
+                for (int i = 0; i < count; i++)
+                {
+                    string id = list[(start + i) % count];
+                    if (IsHiddenFromLoot(id)) continue;
 
-                var picked = valid[UnityEngine.Random.Range(0, valid.Length)];
-                __result = (picked, Item.GetItem(picked));
-                return false;
+                    __result = (id, Item.GetItem(id));
+                    return false;
+                }
+
+                return true; // 全部被隐藏：回退原版逻辑
             }
             catch { return true; }
         }
@@ -377,11 +391,28 @@ public static class VanillaBlockPatch
     public static class UtilsCreateBlockPatch
     {
         [HarmonyPrefix]
-        public static bool Prefix(string id, ref GameObject __result)
+        public static bool Prefix(string id, Vector2 pos, float rot, ref GameObject __result)
         {
             // IsBlocked 内部已处理全局开关与单独覆盖
             if (id != null && IsBlocked(id))
             {
+                // 正式版守卫 GuardScript.Die() 会 Utils.Create("pistol"/"smallmagazine")；
+                // 直接返回 null 会让它 obj.GetComponent<GunScript>() 空引用。
+                // 守卫死亡期间改为生成模组武器（85% 手枪 / 15% 长枪）与匹配弹匣。
+                if (GuardLoadout.InDie)
+                {
+                    if (id == "pistol")
+                    {
+                        __result = GuardLoadout.SpawnGun(pos, rot);
+                        return false;
+                    }
+                    if (id == "smallmagazine")
+                    {
+                        __result = GuardLoadout.SpawnMag(pos, rot);
+                        return false;
+                    }
+                }
+
                 Plugin.Log.LogInfo($"[VanillaBlock] Blocked Utils.Create for '{id}'.");
                 __result = null!;
                 return false;

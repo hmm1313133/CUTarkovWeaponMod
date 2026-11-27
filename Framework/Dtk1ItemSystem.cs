@@ -12,7 +12,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// Zenit DTK-1 7.62x39 &amp; 5.45x39 AK 膛口制退器【DTK-1】。
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -12%（knockBack × 0.88）
-/// - 瞄准速度 +0.1s（变慢，见 AimSystem.AttachmentAimTimeDelta）
+/// - 瞄准速度 +0.03s（变慢，见 AimSystem.AttachmentAimTimeDelta）
 /// - 安装后没有枪口火光（开火时隐藏 muzzleParticle）
 /// 安装：AKM 专属枪口槽（与其他枪口装置互斥）。
 /// </summary>

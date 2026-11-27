@@ -354,15 +354,16 @@ public static class CustomSpawnPatch
         }
     }
 
-    // === 夜视仪+面罩刷新池（PVS-14 41%, FAST护目罩 24%, GPNVG-18 18%, FAST面罩 17%） ===
+    // === 夜视仪+面罩刷新池（T7 价值最高，使用较低权重） ===
     private static readonly (string id, int weight)[] NvgIds =
     {
         (Pvs14ItemSystem.ItemKey,     70),
         (FastVisorItemSystem.ItemKey,  40),
         (Gpnvg18ItemSystem.ItemKey,   30),
         (FastVisor2ItemSystem.ItemKey, 30),
+        (T7ThermalItemSystem.ItemKey, 20),
     };
-    private static readonly int NvgTotalWeight = 170;
+    private static readonly int NvgTotalWeight = SumWeights(NvgIds);
 
     /// <summary>从刷新池中按权重随机选一件</summary>
     private static string GetRandomNvgId()
@@ -485,7 +486,7 @@ public static class CustomSpawnPatch
             if (ammo != null && ammo.itemType == AmmoScript.AmmoItemType.Magazine)
             {
                 ammo.rounds = UnityEngine.Random.Range(0, ammo.maxRounds + 1);
-                Plugin.Log.LogInfo($"[CustomSpawn] Magazine '{itemKey}' ammo randomized to {ammo.rounds}/{ammo.maxRounds}.");
+                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Magazine '{itemKey}' ammo randomized to {ammo.rounds}/{ammo.maxRounds}.");
             }
 
             // 世界生成的弹匣供弹枪械：插入弹匣，弹匣内随机弹药
@@ -505,13 +506,21 @@ public static class CustomSpawnPatch
                 if (!string.IsNullOrEmpty(defaultMagId))
                     holder.currentMagId = defaultMagId;
 
-                Plugin.Log.LogInfo($"[CustomSpawn] Gun '{itemKey}' spawned with magazine '{holder.currentMagId}', rounds={gun.roundsInMag}/{gun.magCapacity}.");
+                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Gun '{itemKey}' spawned with magazine '{holder.currentMagId}', rounds={gun.roundsInMag}/{gun.magCapacity}.");
+            }
+            // 直供弹枪（SKS / MP133 / MP153）：弹仓内随机装填。
+            // 旧实现只处理 MagazineFedGuns，这三把枪世界生成时永远 0 发，
+            // 而自定义弹药又只能合成 → 捡到即废铁（审查报告 4.2）。
+            else if (gun != null && gun.feedType == GunScript.FeedType.Direct && gun.magCapacity > 0)
+            {
+                gun.roundsInMag = UnityEngine.Random.Range(0, gun.magCapacity + 1);
+                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Direct-feed gun '{itemKey}' loaded {gun.roundsInMag}/{gun.magCapacity}.");
             }
 
             // FreshItemDrop：让物品正确落入世界（物理、可见性、拾取注册）
             go.AddComponent<FreshItemDrop>();
 
-            Plugin.Log.LogInfo($"[CustomSpawn] Spawned '{itemKey}' at {pos + offset}.");
+            if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Spawned '{itemKey}' at {pos + offset}.");
         }
         catch (Exception ex)
         {
@@ -715,7 +724,7 @@ public static class CustomSpawnPatch
 
             // 诊断：确认 patch 是否被调用
             if (ContainerCalls == 0 && ContainerSkippedDup == 0)
-                Plugin.Log.LogInfo($"[CustomSpawn] Container.Awake FIRST CALL: name={__instance.gameObject.name} generatingWorld={WorldGeneration.world?.generatingWorld} inTemplate={InTemplateSetup} lifePod={InLifePodGen} dropCapsule={InDropCapsuleGen}");
+                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Container.Awake FIRST CALL: name={__instance.gameObject.name} generatingWorld={WorldGeneration.world?.generatingWorld} inTemplate={InTemplateSetup} lifePod={InLifePodGen} dropCapsule={InDropCapsuleGen}");
 
             if (InTemplateSetup) return; // 模板预创建期间跳过
             if (!KrokMpHelper.ShouldSpawnLoot) return; // 多人模式仅主机生成
@@ -744,43 +753,17 @@ public static class CustomSpawnPatch
                 ContainerCalls++;
 
                 var pos = (Vector2)__instance.transform.position;
-                Plugin.Log.LogInfo($"[CustomSpawn] Container.Awake #{ContainerCalls} pos={pos} lifePod={InLifePodGen} dropCapsule={InDropCapsuleGen} name={__instance.gameObject.name}");
+                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Container.Awake #{ContainerCalls} pos={pos} lifePod={InLifePodGen} dropCapsule={InDropCapsuleGen} name={__instance.gameObject.name}");
 
-                if (InLifePodGen)
+                // 普通战利已改为"参与原版战利池抽取"（CUCoreLib FractionalSpawnFrequency + LootTuning），
+                // 箱子 / 空投舱 / 空投胶囊都由原版逻辑各出固定数量的物品，这里不再追加任何物品。
+                // 旧实现是 7 次独立概率判定（期望 +0.415 件/容器、最多 8 件），属于叠加掉落的来源。
+                if (InLifePodGen || InDropCapsuleGen)
                 {
-                    // 空投舱(LifePod): 20% 枪械 + 25% 弹挂 + 20% 头盔 + 6% 背包 + 8% 夜视仪
-                    // （此前实现为 0.02/0.02/0.02/0.01/0，与注释差约 10 倍，且夜视仪恒不生成）
-                    TrySpawnRandomGun(pos, 0.20f);
-                    TrySpawnRandomRig(pos, 0.25f);
-                    TrySpawnRandomHelmet(pos, 0.20f);
-                    TrySpawnRandomBackpack(pos, 0.06f);
-                    TrySpawnRandomNvg(pos, 0.08f);
-                }
-                else if (InDropCapsuleGen)
-                {
-                    // 空投胶囊(DropCapsule): 29% 枪械 + 32% 弹挂类 + 17% 头盔(1~2个) + 16% 背包 + 10% 夜视仪
-                    // （此前实现为 0.03/0.07/0.10/0.06/0.01，且头盔上下限写死 1,1 导致"1~2个"不成立）
-                    TrySpawnRandomGun(pos, 0.29f);
-                    TrySpawnRandomRig(pos, 0.32f);
-                    TrySpawnRandomHelmetCount(pos, 0.17f, 1, 2);
-                    TrySpawnRandomBackpack(pos, 0.16f);
-                    TrySpawnRandomNvg(pos, 0.10f);
-                }
-                else
-                {
-                    // 物资箱: 5% 枪械 + 10% 弹匣 + 10% 近战武器 + 5% 护甲/胸挂 + 5% 头盔 + 3% 背包(1~2个) + 2% 夜视仪
-                    // 钥匙卡不再从物资箱刷新（改为尸体旁三种各 1%，见下方 CorpseScript 补丁）
-                    TrySpawnRandomGun(pos, 0.05f);
-                    TrySpawnRandomMag(pos, 0.10f);
-                    TrySpawnRandomMelee(pos, 0.10f);
-                    TrySpawnRandomArmor(pos, 0.05f);
-                    TrySpawnRandomHelmet(pos, 0.05f);
-                    TrySpawnRandomBackpackCount(pos, 0.03f, 1, 2);
-                    TrySpawnRandomNvg(pos, 0.02f);
-                    // 食物使用原版战利池生成，不在此处生成
+                    if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Pod/Capsule #{ContainerCalls} uses pooled loot (no extra rolls).");
                 }
 
-                Plugin.Log.LogInfo($"[CustomSpawn] Stats so far: Container={ContainerCalls}(dup={ContainerSkippedDup}) Gun={GunSpawned}/{GunAttempts} Mag={MagSpawned}/{MagAttempts} Armor={ArmorSpawned}/{ArmorAttempts} Rig={RigSpawned}/{RigAttempts} Helmet={HelmetSpawned}/{HelmetAttempts} Backpack={BackpackSpawned}/{BackpackAttempts} Corpse={CorpseCalls}(animal={CorpseSkippedAnimal}) ItemStart={ItemStartCalls}(mag={ItemStartMagReplaced}) Medcrate={MedcrateCalls}(dup={MedcrateSkippedDup})");
+                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Stats so far: Container={ContainerCalls}(dup={ContainerSkippedDup}) Gun={GunSpawned}/{GunAttempts} Mag={MagSpawned}/{MagAttempts} Armor={ArmorSpawned}/{ArmorAttempts} Rig={RigSpawned}/{RigAttempts} Helmet={HelmetSpawned}/{HelmetAttempts} Backpack={BackpackSpawned}/{BackpackAttempts} Corpse={CorpseCalls}(animal={CorpseSkippedAnimal}) ItemStart={ItemStartCalls}(mag={ItemStartMagReplaced}) Medcrate={MedcrateCalls}(dup={MedcrateSkippedDup})");
             }
             catch (Exception ex)
             {
@@ -846,32 +829,12 @@ public static class CustomSpawnPatch
                     return;
                 }
 
-                Plugin.Log.LogInfo($"[CustomSpawn] CorpseScript.Start #{CorpseCalls} pos={__instance.transform.position} animal={__instance.animalCorpse}");
+                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] CorpseScript.Start #{CorpseCalls} pos={__instance.transform.position} animal={__instance.animalCorpse}");
 
                 var pos = (Vector2)__instance.transform.position;
-                // 尸体旁掉落分布（用户指定）：**53% 无物品 / 37% 1 件 / 10% 2 件**
-                // 原先实现为"两次独立 roll、单次命中率 14.5%（类型分段 1.5%/5%/3%/2%/3%）"，
-                // 实测分布为 73.1% 无 / 12.9% 1 件 / 14.0% 2 件，与设计注释不符。
-                // 现在按设计先定件数，再按原类型权重（归一化到"有掉落"的条件概率）抽取，且同一尸体不重复类型。
-                float countRoll = UnityEngine.Random.Range(0f, 1f);
-                int itemCount = countRoll < 0.53f ? 0 : (countRoll < 0.90f ? 1 : 2);
-
-                var spawnedTypes = new System.Collections.Generic.HashSet<string>();
-                for (int i = 0; i < itemCount; i++)
-                {
-                    string type = RollCorpseItemType(spawnedTypes);
-                    if (type == null) break;
-                    spawnedTypes.Add(type);
-
-                    switch (type)
-                    {
-                        case "gun": TrySpawnRandomGun(pos, 1f); break;
-                        case "mag": TrySpawnRandomMag(pos, 1f); break;
-                        case "armor": TrySpawnRandomArmor(pos, 1f); break;
-                        case "helmet": TrySpawnRandomHelmet(pos, 1f); break;
-                        case "backpack": TrySpawnRandomBackpack(pos, 1f); break;
-                    }
-                }
+                // 尸体主战利已交给 CUCoreLib 的原版尸体池（含模组物品的受控份额），
+                // 这里不再追加枪/甲/背包，只保留钥匙卡的独立判定（见下）。
+                // 旧实现是 Postfix 追加 0~2 件高价值装备，导致尸体总量约为原版 1.8 倍。
                 // 钥匙卡：只在尸体旁刷新，三种各自 1% 独立判定
                 // （与上面 2 次物品 roll 无关，可以同时出现；用户指定）
                 TrySpawnWeaponRoomKeycard(pos, KeycardCorpseChance);
@@ -913,7 +876,7 @@ public static class CustomSpawnPatch
                              __instance.id.Equals("smallmagazine", StringComparison.OrdinalIgnoreCase);
                 if (!isMag) return;
 
-                Plugin.Log.LogInfo($"[CustomSpawn] Item.Start mag check id='{__instance.id}' pos={__instance.transform.position}");
+                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Item.Start mag check id='{__instance.id}' pos={__instance.transform.position}");
 
                 // 跳过容器内的弹匣（容器的 Awake 补丁会处理生成）
                 var parent = __instance.transform.parent;
@@ -948,45 +911,7 @@ public static class CustomSpawnPatch
         }
     }
 
-    // 5. BuildingEntity.Update - 医疗箱被破坏时生成护甲
-    // 医疗箱（medcrate）是 BuildingEntity，被破坏时 health < 0.5
-    // 与医疗模组的 MedcrateStimSpawner/WorldContainerLootSpawner 并行运行（Harmony 支持多 Postfix/Prefix）
-    [HarmonyPatch(typeof(BuildingEntity), nameof(BuildingEntity.Update))]
-    public static class MedcrateArmorSpawnPatch
-    {
-        [HarmonyPrefix]
-        public static void Prefix(BuildingEntity __instance)
-        {
-            if (InTemplateSetup) return;
-            if (!KrokMpHelper.ShouldSpawnLoot) return; // 多人模式仅主机生成
-            try
-            {
-                if (__instance.health >= 0.5f) return; // 未破坏
-
-                int instanceId = __instance.GetInstanceID();
-                if (_processedMedcrates.Contains(instanceId))
-                {
-                    MedcrateSkippedDup++;
-                    return;
-                }
-                _processedMedcrates.Add(instanceId);
-                if (_processedMedcrates.Count > MaxProcessedInstanceTrack) _processedMedcrates.Clear();
-
-                string goName = __instance.gameObject.name.ToLowerInvariant();
-                string buildingId = (__instance.id ?? "").ToLowerInvariant();
-                if (!goName.Contains("medcrate") && buildingId != "medcrate") return;
-
-                MedcrateCalls++;
-                Plugin.Log.LogInfo($"[CustomSpawn] Medcrate broken #{MedcrateCalls} id={instanceId} pos={__instance.transform.position}");
-
-                var pos = (Vector2)__instance.transform.position;
-                // 医疗箱: 20% 护甲/胸挂
-                TrySpawnRandomArmor(pos, 0.20f);
-            }
-            catch (Exception ex)
-            {
-                Plugin.Log.LogError($"[CustomSpawn] Medcrate armor spawn patch failed: {ex}");
-            }
-        }
-    }
+    // 5. 医疗箱额外护甲：已移除。
+    // 旧实现给每个被破坏的医疗箱追加 20% 护甲/胸挂，与医疗模组的两份 medcrate Prefix 叠加，
+    // 使一个医疗箱最多掉 6 件物品（原版整箱只有 1 件）。护甲现在通过原版战利池按份额抽取。
 }

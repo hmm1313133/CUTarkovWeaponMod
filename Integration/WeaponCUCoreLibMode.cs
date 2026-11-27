@@ -60,24 +60,7 @@ public sealed class WeaponCUCoreLibMode
     {
         if (Item.GlobalItems == null) return;
 
-        // 获取 CustomInstantiate._templateCache（private static）
-        var templateCacheField = typeof(CustomInstantiate).GetField(
-            "_templateCache", BindingFlags.NonPublic | BindingFlags.Static);
-        var templateCache = templateCacheField?.GetValue(null) as Dictionary<string, GameObject>;
-
-        // 诊断日志：验证反射是否成功
-        if (templateCacheField == null)
-        {
-            Plugin.Log.LogError("[WeaponCUCoreLib] CRITICAL: CustomInstantiate._templateCache field NOT FOUND via reflection! Template injection will fail, items will appear as bandage.");
-        }
-        else if (templateCache == null)
-        {
-            Plugin.Log.LogError("[WeaponCUCoreLib] CRITICAL: _templateCache is null! Template injection will fail.");
-        }
-        else
-        {
-            Plugin.Log.LogInfo($"[WeaponCUCoreLib] _templateCache resolved OK (current entries: {templateCache.Count}).");
-        }
+        WeaponTemplateFactory.Invalidate();
 
         // 构建 itemId -> ItemSystem 类型的映射，用于反射调用 TryLoadIcon()
         var itemTypeMap = BuildItemTypeMap();
@@ -87,6 +70,24 @@ public sealed class WeaponCUCoreLibMode
 
         var registered = 0;
         var templatesInjected = 0;
+        var iconMissing = 0;
+        var iconMissingIds = new List<string>();
+
+        // 战利池预统计：按"归属分类"计数，用于把目标份额反算成每个物品的注入频率。
+        // 旧实现是每个容器 7 次独立追加（叠加）；现在改为参与原版池抽取（替换）。
+        var lootWeights = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in WeaponItemRegistration.WeaponItemIds)
+        {
+            if (!Item.GlobalItems.TryGetValue(id, out var lootInfo) || lootInfo == null) continue;
+            if (LootTuning.IsExcluded(id)) continue;
+
+            float lootWeight = LootTuning.GetWeight(id);
+            if (lootWeight <= 0f) continue;
+
+            var lootCategory = LootTuning.ResolveCategory(id, lootInfo.category);
+            lootWeights[lootCategory] = lootWeights.TryGetValue(lootCategory, out var sum) ? sum + lootWeight : lootWeight;
+        }
+
         foreach (var itemId in WeaponItemRegistration.WeaponItemIds)
         {
             try
@@ -369,6 +370,11 @@ public sealed class WeaponCUCoreLibMode
                 {
                     registerIcon = Pvs31aItemSystem.TryLoadIconPublic();
                     Pvs31aItemSystem.RegisterWithCUCoreLib(customInfo);
+                }
+                else if (itemId == T7ThermalItemSystem.ItemKey)
+                {
+                    registerIcon = T7ThermalItemSystem.TryLoadIconPublic();
+                    T7ThermalItemSystem.RegisterWithCUCoreLib(customInfo);
                 }
                 else if (itemId == Tep300ItemSystem.ItemKey)
                 {
@@ -715,17 +721,39 @@ public sealed class WeaponCUCoreLibMode
                     registerIcon = LBT2670ItemSystem.TryLoadIconPublic();
                     LBT2670ItemSystem.RegisterWithCUCoreLib(customInfo);
                 }
-                ItemRegistry.Register(itemId, customInfo, registerIcon);
+                // 图标统计：用于日志汇总。registerIcon 为 null 时 CUCoreLib 一定会写入 MissingItem 占位图，
+                // 玩家截图里的"图标丢失"就对应这一项 > 0。
+                if (registerIcon == null)
+                {
+                    iconMissing++;
+                    if (iconMissingIds.Count < 12) iconMissingIds.Add(itemId);
+                }
+
+                // --- 战利池归属与注入频率（替代旧的"每个容器额外掉落"）---
+                // category 决定进哪个原版池；FractionalSpawnFrequency 决定每世代注入几个条目。
+                customInfo.category = LootTuning.ResolveCategory(itemId, plainInfo.category);
+                float lootWeightSum = lootWeights.TryGetValue(customInfo.category, out var weightSum) ? weightSum : 0f;
+                float lootFrequency = LootTuning.ResolveFrequency(itemId, customInfo.category, lootWeightSum);
+
+                // CUCoreLib 1.2：优先用公开的 Register(string, ItemInfo, Sprite, float) 重载，
+                // 一次性完成"写分数频率 + 注册"；旧版本没有该重载时再退回反射写字段 + 三参 Register。
+                bool registeredWithFrequency = LootTuning.TryRegisterWithFrequency(
+                    itemId, customInfo, registerIcon, lootFrequency);
+                if (!registeredWithFrequency)
+                {
+                    if (!LootTuning.TrySetSpawnFrequency(customInfo, lootFrequency) && lootFrequency > 0f)
+                    {
+                        Plugin.Log.LogWarning($"[Loot] Cannot set spawn frequency for '{itemId}' (CUCoreLib too old?); pooled loot disabled.");
+                    }
+
+                    ItemRegistry.Register(itemId, customInfo, registerIcon);
+                }
 
                 // --- 5. 注册之后再注入模板（顺序关键，勿调换）---
                 // CUCoreLib 1.0.4+ 在"重复注册同一 ID"时会 ClearTemplateCache(id)，
                 // 先注入会被清掉；注册后注入才能留在缓存里供 GetOrCreateTemplate 使用。
-                if (templateCache != null &&
-                    ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemId, out var basePrefabId))
-                {
-                    if (TryInjectTemplate(itemId, basePrefabId, templateCache))
-                        templatesInjected++;
-                }
+                if (CustomInstantiate.GetOrCreateTemplate(itemId) != null)
+                    templatesInjected++;
 
                 // 注册到 ItemI18nRegistry 并捕获 CustomItemInfo 引用，
                 // 使语言切换时 RefreshAll() 能更新名称和描述
@@ -757,13 +785,21 @@ public sealed class WeaponCUCoreLibMode
 
         CustomSpawnPatch.InTemplateSetup = false;
 
-        // 验证模板缓存注入结果
-        if (templateCache != null)
         {
             var sampleId = AKMItemSystem.ItemKey;
-            var hasSample = templateCache.ContainsKey(sampleId);
+            var sample = CustomInstantiate.GetOrCreateTemplate(sampleId);
+            var hasSample = sample != null && sample.GetComponent<GunScript>() != null;
             Plugin.Log.LogInfo(
-                $"[WeaponCUCoreLib] Registered {registered} items, injected {templatesInjected} templates. Cache now has {templateCache.Count} entries. Sample '{sampleId}' in cache: {hasSample}.");
+                $"[WeaponCUCoreLib] Registered {registered} items, injected {templatesInjected} templates, " +
+                $"icons resolved {registered - iconMissing}/{registered}. Sample '{sampleId}' complete: {hasSample}.");
+            if (iconMissing > 0)
+            {
+                // 这些物品会被 CUCoreLib 换成 MissingItem 占位图（玩家反馈的"图标丢失"）
+                Plugin.Log.LogWarning(
+                    $"[WeaponCUCoreLib] {iconMissing} item(s) registered WITHOUT a valid icon " +
+                    $"(will show MissingItem placeholder): {string.Join(", ", iconMissingIds)}" +
+                    (iconMissing > iconMissingIds.Count ? ", ..." : ""));
+            }
             if (templatesInjected > 0 && !hasSample)
             {
                 // 说明注入的模板被清掉了（例如 CUCoreLib 变更了 ClearTemplateCache 时机）。
@@ -774,11 +810,10 @@ public sealed class WeaponCUCoreLibMode
                     "Custom guns/ammo boxes spawned through CUCoreLib (console/F7 spawn menu/save load/KrokMP) will fall back to the wrong base prefab.");
             }
         }
-        else
-        {
-            Plugin.Log.LogError(
-                $"[WeaponCUCoreLib] Registered {registered} items but templateCache is null - 0 templates injected. ALL weapon items will appear as bandage!");
-        }
+
+        // 原版基础预制体可用性汇总（Wine/模拟器/精简安装排查用）：
+        // 只要这里报告 missing，弹匣/枪械就会被 CUCoreLib 退化成绷带模板。
+        VanillaPrefabFallback.LogSummary();
 
         // 注册武器配件地堡 + 武器物资箱（世界生成）
         try
@@ -836,83 +871,11 @@ public sealed class WeaponCUCoreLibMode
         if (!ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemId, out var basePrefabId))
             return null;
 
-        var prefab = Resources.Load<GameObject>(basePrefabId);
+        var prefab = VanillaPrefabFallback.Load(basePrefabId);
         if (prefab == null) return null;
 
         var sr = prefab.GetComponent<SpriteRenderer>();
         return sr != null ? sr.sprite : null;
-    }
-
-    /// <summary>
-    /// 预创建/刷新指定物品的 CUCoreLib 模板（基于 rifle/pistol/shotgun 等武器基础预制体），
-    /// 并写入 CustomInstantiate._templateCache，使 GetOrCreateTemplate 直接返回正确模板，
-    /// 绕过 CUCoreLib ChooseTemplateId（只认 waterbottle/bandage/smallpack/flashlight）。
-    ///
-    /// 必须在 ItemRegistry.Register 之后调用：CUCoreLib 1.0.4+ 在重复注册同一 ID 时会
-    /// ClearTemplateCache(id)，先注入会被立刻清掉。
-    /// </summary>
-    private static bool TryInjectTemplate(string itemId, string basePrefabId,
-        Dictionary<string, GameObject> templateCache)
-    {
-        var basePrefab = Resources.Load<GameObject>(basePrefabId);
-        if (basePrefab == null)
-        {
-            Plugin.Log.LogWarning($"[WeaponCUCoreLib] Base prefab '{basePrefabId}' not found for '{itemId}'.");
-            return false;
-        }
-
-        // 先销毁上一轮注入的同 ID 模板：
-        // CUCoreLib 的 _templateCache 是永久缓存（模板 DontDestroyOnLoad），
-        // 而游戏每次 Item.SetupItems 都会重跑本方法，不清理会每轮泄漏 218 个模板对象
-        // （连同组件/图标引用），长时间游玩会持续占用内存。
-        // 模板只是 Instantiate 的原型，已生成的物品是独立副本，销毁旧模板不影响它们。
-        if (templateCache.TryGetValue(itemId, out var previousTemplate) && previousTemplate != null)
-        {
-            Object.Destroy(previousTemplate);
-            templateCache.Remove(itemId);
-        }
-
-        var template = Object.Instantiate(basePrefab);
-        template.SetActive(false);
-        template.name = itemId;
-        Object.DontDestroyOnLoad(template);
-
-        var itemComp = template.GetComponent<Item>();
-        if (itemComp != null) itemComp.id = itemId;
-
-        // 调用 ConfigureCustomItem 设置全部武器字段：
-        // - GunScript: normalSprite/rackedSprite/normalSpriteNoMag/rackedSpriteNoMag
-        //   （GunScript.Update 会用这些字段覆盖 sr.sprite，不设置则保持原版贴图）
-        // - GunScript: magCapacity/damage/spread/barrel位置等
-        // - AmmoScript: itemType/maxRounds 等
-        // - SpriteRenderer.sprite + collider
-        // 这样 KrokMP 同步创建的实例从模板继承全部正确配置。
-        try
-        {
-            var request = new MedicalGrantRequest(itemId, itemId, 1, "TemplateSetup", basePrefabId);
-            ConsoleSpawnPatch.ConfigureCustomItem(itemComp, request);
-
-            // 在模板上设置翻译后的名称和描述
-            // CUCoreLib ApplyCustomItemRuntime 不复制 fullName/description，
-            // 物品名称完全依赖模板 Stats.fullName（基础预制体原名如 "Rifle"）
-            if (itemComp.Stats != null)
-            {
-                var trName = I18n.Tr(itemId + ".name");
-                var trDesc = I18n.Tr(itemId + ".desc");
-                if (trName != itemId + ".name")
-                    itemComp.Stats.fullName = trName;
-                if (trDesc != itemId + ".desc")
-                    itemComp.Stats.description = trDesc;
-            }
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.LogWarning(
-                $"[WeaponCUCoreLib] ConfigureCustomItem on template '{itemId}' failed: {ex.Message}");
-        }
-
-        templateCache[itemId] = template;
-        return true;
     }
 
     /// <summary>

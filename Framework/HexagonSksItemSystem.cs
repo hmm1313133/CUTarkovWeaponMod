@@ -15,8 +15,8 @@ namespace CUTarkovWeaponMod.Framework;
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -1.3%（knockBack × 0.987）
 /// - 听力损伤 -65%（loudness × 0.35）
-/// - 精准度 -5%（散布 × 1.05）
-/// - 瞄准速度 +0.62s（AimSystem.AttachmentAimTimeDelta +0.62，减慢）
+/// - 精准度：无影响（2026-11 重平衡，原 -5%）
+/// - 瞄准速度 +0.22s（AimSystem.AttachmentAimTimeDelta +0.62，减慢）
 ///
 /// 消音器：使用消音开火音效 + 取消枪口火光 + 弹道起点后移。
 /// 交互：改枪面板（G 键）安装/卸下。
@@ -31,8 +31,8 @@ public static class HexagonSksItemSystem
 
     public const float KnockBackMult = 0.987f;   // 后坐力 -1.3%
     public const float LoudnessMult = 0.35f;     // 听力损伤 -65%
-    public const float SpreadMult = 1.05f;        // 精准度 -5%（描述已声明，此前误置为 1f）
-    public const float AimTimeDelta = 0.62f;     // 瞄准速度 +0.62s（减慢）
+    public const float SpreadMult = 1.00f;        // 2026-11 重平衡：抑制器不再降低精度（原 1.05）
+    public const float AimTimeDelta = 0.22f;     // 瞄准速度 +0.22s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

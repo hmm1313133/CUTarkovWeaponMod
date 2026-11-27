@@ -105,3 +105,37 @@ public static class JamChancePatch
         }
     }
 }
+
+
+/// <summary>
+/// Together 的 JamChance Postfix 会用 ForceJam/远端状态强制 3f 或 -1f，
+/// 覆盖我们的耐久公式，导致自定义枪频繁卡壳。
+/// 这里用 Last 优先级在最后按实际 condition 覆盖回来。
+/// </summary>
+[HarmonyPatch(typeof(GunScript), nameof(GunScript.JamChance))]
+[HarmonyPriority(Priority.Last)]
+internal static class JamChanceFinalPatch
+{
+    private static void Postfix(GunScript __instance, ref float __result)
+    {
+        try
+        {
+            var item = __instance.GetComponent<Item>();
+            if (item == null || !WeaponItemRegistration.IsWeaponItem(item.id)) return;
+
+            float condition = item.condition;
+            if (condition > 1f) condition *= 0.01f;
+
+            float chance;
+            if (condition > 0.8f) chance = Body.Remap(condition, 0.8f, 1f, 0.005f, 0f);
+            else if (condition > 0.6f) chance = Body.Remap(condition, 0.6f, 0.8f, 0.02f, 0.005f);
+            else if (condition > 0.5f) chance = Body.Remap(condition, 0.5f, 0.6f, 0.1f, 0.02f);
+            else if (condition > 0.2f) chance = Body.Remap(condition, 0.2f, 0.5f, 0.3f, 0.1f);
+            else chance = Body.Remap(condition, 0f, 0.2f, 0.6f, 0.3f);
+
+            __result = Mathf.Clamp01(chance);
+            
+        }
+        catch { }
+    }
+}

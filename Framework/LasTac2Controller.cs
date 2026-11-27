@@ -50,11 +50,22 @@ public sealed class LasTac2Controller : MonoBehaviour
     {
         if (gunItem == null) return null!;
         var ctrl = gunItem.gameObject.GetComponent<LasTac2Controller>();
-        if (ctrl == null) ctrl = gunItem.gameObject.AddComponent<LasTac2Controller>();
+        if (ctrl != null)
+        {
+            // 已存在：只补引用，保留当前档位。
+            // 旧实现每次 Attach 都强制 Off，导致 ClientFullState 每 3 秒把别人的灯关掉。
+            ctrl._gunItem = gunItem;
+            return ctrl;
+        }
+
+        ctrl = gunItem.gameObject.AddComponent<LasTac2Controller>();
         ctrl._gunItem = gunItem;
         ctrl._mode = Mode.Off;
         return ctrl;
     }
+
+    /// <summary>当前档位（供全量状态同步读取）。</summary>
+    public int NetworkState => (int)_mode;
 
     /// <summary>从多人同步消息设置档位。</summary>
     public void SetNetworkMode(int mode)

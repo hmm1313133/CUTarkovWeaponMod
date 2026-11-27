@@ -10,7 +10,7 @@ namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
 /// UM Tactical UM3 瞄具基座【UM3】。
-/// 效果：瞄准速度+0.1s，格洛克即可安装微型速瞄类型瞄准镜。
+/// 效果：瞄准速度+0.03s，格洛克即可安装微型速瞄类型瞄准镜。
 /// 视觉：90x82 与格洛克同尺寸，直接覆盖叠加。
 /// </summary>
 public static class GlockUm3ItemSystem
@@ -21,7 +21,7 @@ public static class GlockUm3ItemSystem
     public static string DisplayName => I18n.Tr("um3.name");
     public static string Description => I18n.Tr("um3.desc");
 
-    public const float AimTimeDelta = 0.1f;     // 瞄准速度 +0.1s
+    public const float AimTimeDelta = 0.03f;     // 瞄准速度 +0.03s
 
     private const float Weight = 0.1f;
     private const int Value = 0;

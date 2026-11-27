@@ -26,9 +26,6 @@ public static class ModOptionSaveRestorePatch
         "cutarkovweapon.nvgkey",
         "cutarkovweapon.tacticaldevicekey",
         "cutarkovweapon.gunsmithkey",
-        "cutarkovweapon.gunhotkey_rack",
-        "cutarkovweapon.gunhotkey_unloadmag",
-        "cutarkovweapon.gunhotkey_safety",
         "cutarkovweapon.gunhotkey_checkammo",
     };
 

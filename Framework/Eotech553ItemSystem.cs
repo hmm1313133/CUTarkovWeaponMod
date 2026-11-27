@@ -10,7 +10,7 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 精准度 +16%（verticalSpread × 0.84），**永久生效，不消耗电量**（用户指定）
-/// - 瞄准时间 -0.2s（AimSystem.AttachmentAimTimeDelta）
+/// - 瞄准时间 -0.1s（AimSystem.AttachmentAimTimeDelta）
 ///
 /// 安装要求：
 /// - 前提：先安装 PDC 导轨防尘盖（瞄准镜槽）

@@ -105,10 +105,8 @@ public static class SKSItemSystem
             }
 
             // 调整枪管和火光位置：向外偏移，使弹道起点和火光更靠外
-            if (gun.barrel != null)
-                gun.barrel.localPosition += new Vector3(1.5f, 0f, 0f);
-            if (gun.muzzleParticle != null)
-                gun.muzzleParticle.transform.localPosition += new Vector3(2f, 0f, 0f);
+            // （幂等：模板注入/读档重复配置不会累加）
+            GunBarrelOffset.Apply(item, gun, new Vector3(1.5f, 0f, 0f), new Vector3(2f, 0f, 0f));
 
             Plugin.Log.LogInfo($"[SKS] Configured GunScript: mag={MagCapacity}, dmg={AnimalDamage}, spread={VerticalSpread}");
         }
@@ -375,16 +373,7 @@ public static class SKSItemSystem
 
     private static AudioClip? LoadWavSync(string path)
     {
-        try
-        {
-            using var uwr = UnityWebRequestMultimedia.GetAudioClip("file:///" + path, AudioType.WAV);
-            uwr.SendWebRequest();
-            while (!uwr.isDone) { }
-            if (uwr.result == UnityWebRequest.Result.Success)
-                return DownloadHandlerAudioClip.GetContent(uwr);
-        }
-        catch { }
-        return null;
+        return AudioClipCache.Get(path);
     }
 }
 

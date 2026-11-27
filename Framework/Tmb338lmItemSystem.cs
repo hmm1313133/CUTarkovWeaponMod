@@ -14,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -20.5%（knockBack × 0.795）
-/// - 开镜速度 +0.06s（AimSystem.AttachmentAimTimeDelta +0.06，减慢）
+/// - 开镜速度 +0.02s（AimSystem.AttachmentAimTimeDelta +0.06，减慢）
 ///
 /// 安装后即可安装配套的消音器（TSM .338LM）。
 /// AXMC 专属枪口槽。
@@ -29,7 +29,7 @@ public static class Tmb338lmItemSystem
     public static string Description => I18n.Tr("tmb338lm.desc");
 
     public const float KnockBackMult = 0.795f;  // 后坐力 -20.5%
-    public const float AimTimeDelta = 0.06f;    // 开镜速度 +0.06s（减慢）
+    public const float AimTimeDelta = 0.02f;    // 开镜速度 +0.02s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

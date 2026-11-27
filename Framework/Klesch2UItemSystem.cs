@@ -168,11 +168,21 @@ public sealed class Klesch2UController : MonoBehaviour
     {
         if (gunItem == null) return null!;
         var ctrl = gunItem.gameObject.GetComponent<Klesch2UController>();
-        if (ctrl == null) ctrl = gunItem.gameObject.AddComponent<Klesch2UController>();
+        if (ctrl != null)
+        {
+            // 已存在：保留当前开关状态，不重置。
+            ctrl._gunItem = gunItem;
+            return ctrl;
+        }
+
+        ctrl = gunItem.gameObject.AddComponent<Klesch2UController>();
         ctrl._gunItem = gunItem;
         ctrl._on = false;
         return ctrl;
     }
+
+    /// <summary>当前开关状态（供全量状态同步读取）。</summary>
+    public int NetworkState => _on ? 1 : 0;
 
     /// <summary>从多人同步消息设置开关状态。</summary>
     public void SetNetworkOn(bool on)

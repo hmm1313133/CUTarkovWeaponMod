@@ -7,25 +7,18 @@ using UnityEngine;
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
-/// 枪械快捷键（拉栓/卸弹匣/切保险/检查弹药）注册到游戏设置界面的 Input 分类。
-/// 使用 CUCoreLib 的 ModOptionsRegistry（自动处理设置菜单注册、本地化、存档/网络同步）。
-/// 复用 NvgKeybindPatch 的延迟注册模式。
+/// 枪械快捷键注册（仅保留"检视弹药"）。
+///
+/// 正式版设计：`PlayerCamera.GunRack()` / `GunEjectMag()` 只由 `charType == 1`（marksman，SAW-03）
+/// 在 `PlayerCamera.Update` 中通过原版 `marksmanrack`（默认 E）/ `marksmanunload`（默认 G）调用；
+/// `GunToggleSafety()` 原版没有任何按键入口。
+///
+/// 因此本模组不再注册拉栓 / 卸弹匣 / 保险三个键位（避免给非 marksman 角色额外能力，
+/// 也避免与原版 E/G 重复）。只保留"检视弹药"——纯信息展示，不改变战斗平衡，默认 C。
 /// </summary>
 public static class GunHotkeysKeybindPatch
 {
-    public const string RackSettingName = "cutarkovweapon.gunhotkey_rack";
-    public const string UnloadMagSettingName = "cutarkovweapon.gunhotkey_unloadmag";
-    public const string SafetySettingName = "cutarkovweapon.gunhotkey_safety";
     public const string CheckAmmoSettingName = "cutarkovweapon.gunhotkey_checkammo";
-
-    /// <summary>当前拉栓键位，每次访问实时从游戏设置读取（默认 R）。</summary>
-    public static KeyCode RackKey => GetKey(RackSettingName, KeyCode.R);
-
-    /// <summary>当前卸弹匣键位（默认 X）。</summary>
-    public static KeyCode UnloadMagKey => GetKey(UnloadMagSettingName, KeyCode.X);
-
-    /// <summary>当前切保险键位（默认 F）。</summary>
-    public static KeyCode SafetyKey => GetKey(SafetySettingName, KeyCode.F);
 
     /// <summary>当前检查弹药键位（默认 C）。</summary>
     public static KeyCode CheckAmmoKey => GetKey(CheckAmmoSettingName, KeyCode.C);
@@ -38,7 +31,7 @@ public static class GunHotkeysKeybindPatch
             if (s is SettingKeybind kb && kb.name == name)
                 return kb.value;
         }
-        return fallback; // 设置项尚未注册时回退到默认
+        return fallback;
     }
 
     private static bool _registered;
@@ -62,25 +55,6 @@ public static class GunHotkeysKeybindPatch
 
         try
         {
-            // 方式1（ModOptionsRegistry 设置菜单显示）+ 方式2（直接加入 Settings.settings 确保持久化）
-            ModOptionKeybindHelper.RegisterKeybind(
-                RackSettingName,
-                "Rack Gun",
-                "Rack/charge the held gun.",
-                KeyCode.R,
-                value => { });
-            ModOptionKeybindHelper.RegisterKeybind(
-                UnloadMagSettingName,
-                "Unload Magazine",
-                "Unload the magazine from the held gun.",
-                KeyCode.X,
-                value => { });
-            ModOptionKeybindHelper.RegisterKeybind(
-                SafetySettingName,
-                "Toggle Safety",
-                "Toggle the safety of the held gun.",
-                KeyCode.F,
-                value => { });
             ModOptionKeybindHelper.RegisterKeybind(
                 CheckAmmoSettingName,
                 "Check Ammo",
@@ -89,8 +63,8 @@ public static class GunHotkeysKeybindPatch
                 value => { });
 
             _registered = true;
-            ModOptionLocaleInjector.Inject(); // 注入设置选项中英文翻译
-            Plugin.Log.LogInfo("[GunHotkeys] Registered gun hotkeys via CUCoreLib (R=rack, X=unload, F=safety, C=check).");
+            ModOptionLocaleInjector.Inject();
+            Plugin.Log.LogInfo("[GunHotkeys] Registered 'Check Ammo' (default C); rack/unload/safety follow vanilla marksman bindings.");
         }
         catch (Exception ex)
         {

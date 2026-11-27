@@ -12,7 +12,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// Spike Tactical Dynacomp 7.62x39 AK 膛口制退器【Dynacomp】。
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -8%（knockBack × 0.92）
-/// - 瞄准速度 +0.05s（变慢，见 AimSystem.AttachmentAimTimeDelta）
+/// - 瞄准速度 +0.02s（变慢，见 AimSystem.AttachmentAimTimeDelta）
 /// 安装：AKM 专属枪口槽（与其他枪口装置互斥）。
 /// </summary>
 public static class DynacompItemSystem

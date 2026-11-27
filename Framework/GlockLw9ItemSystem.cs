@@ -10,7 +10,7 @@ namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
 /// Lone Wolf 9 9x19 补偿器【LW 9】。
-/// 效果：后坐力-12%，瞄准速度+0.08s。
+/// 效果：后坐力-12%，瞄准速度+0.03s。
 /// 视觉：28x13 枪口小贴图，叠加在枪口位置。
 /// </summary>
 public static class GlockLw9ItemSystem
@@ -21,7 +21,7 @@ public static class GlockLw9ItemSystem
     public static string DisplayName => I18n.Tr("lw9.name");
     public static string Description => I18n.Tr("lw9.desc");
 
-    public const float AimTimeDelta = 0.08f;    // 瞄准速度 +0.08s
+    public const float AimTimeDelta = 0.03f;    // 瞄准速度 +0.03s
     public const float KnockBackMult = 0.88f;   // 后坐力 -12%
 
     private const float Weight = 0.1f;

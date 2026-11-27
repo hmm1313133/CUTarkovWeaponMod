@@ -14,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
 /// Tactical Dynamics AR-15 镂空手枪式握把【TD120001】。
-/// 效果：后坐力 -1.5%、瞄准速度 -0.18s。
+/// 效果：后坐力 -1.5%、瞄准速度 -0.09s。
 /// </summary>
 public static class Td120001ItemSystem
 {
@@ -25,7 +25,7 @@ public static class Td120001ItemSystem
     public static string Description => I18n.Tr("td120001.desc");
 
     public const float KnockBackMult = 0.985f;   // 后坐力 -1.5%
-    public const float AimTimeDelta = -0.18f;    // 瞄准速度 -0.18s
+    public const float AimTimeDelta = -0.09f;    // 瞄准速度 -0.09s
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -136,7 +136,7 @@ public static class Td120001ItemSystem
 
 /// <summary>
 /// Stark AR AR-15 手枪式握把 (FDE)【Stark AR RG】。
-/// 效果：后坐力 -2%、瞄准速度 -0.2s。
+/// 效果：后坐力 -2%、瞄准速度 -0.1s。
 /// </summary>
 public static class StarkArrgItemSystem
 {
@@ -147,7 +147,7 @@ public static class StarkArrgItemSystem
     public static string Description => I18n.Tr("starkarrg.desc");
 
     public const float KnockBackMult = 0.98f;    // 后坐力 -2%
-    public const float AimTimeDelta = -0.2f;     // 瞄准速度 -0.2s
+    public const float AimTimeDelta = -0.10f;     // 瞄准速度 -0.1s
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -258,7 +258,7 @@ public static class StarkArrgItemSystem
 
 /// <summary>
 /// Magpul MIAD AR-15 手枪式握把 (FDE)【MIAD手枪式】。
-/// 效果：后坐力 -1%、瞄准速度 -0.12s。
+/// 效果：后坐力 -1%、瞄准速度 -0.06s。
 /// </summary>
 public static class MiadItemSystem
 {
@@ -269,7 +269,7 @@ public static class MiadItemSystem
     public static string Description => I18n.Tr("miad.desc");
 
     public const float KnockBackMult = 0.99f;    // 后坐力 -1%
-    public const float AimTimeDelta = -0.12f;    // 瞄准速度 -0.12s
+    public const float AimTimeDelta = -0.06f;    // 瞄准速度 -0.06s
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -380,7 +380,7 @@ public static class MiadItemSystem
 
 /// <summary>
 /// F1 Firearms 镂空 2 型 AR-15 手枪式握把（缠线版本）【F1 St2 PC】。
-/// 效果：后坐力 -2%、瞄准速度 -0.65s、精准度 +1%。
+/// 效果：后坐力 -2%、瞄准速度 -0.33s、精准度 +1%。
 /// </summary>
 public static class F1st2pcItemSystem
 {
@@ -392,7 +392,7 @@ public static class F1st2pcItemSystem
 
     public const float KnockBackMult = 0.98f;    // 后坐力 -2%
     public const float SpreadMult = 0.99f;       // 精准度 +1%（散布 -1%）
-    public const float AimTimeDelta = -0.65f;    // 瞄准速度 -0.65s
+    public const float AimTimeDelta = -0.33f;    // 瞄准速度 -0.33s
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -503,7 +503,7 @@ public static class F1st2pcItemSystem
 
 /// <summary>
 /// HK Ergo PSG-1 样式 AR-15 手枪式握把【Ergo】。
-/// 效果：后坐力 -2.6%、瞄准速度 -0.3s、精准度 +2%。
+/// 效果：后坐力 -2.6%、瞄准速度 -0.15s、精准度 +2%。
 /// </summary>
 public static class ErgoItemSystem
 {
@@ -515,7 +515,7 @@ public static class ErgoItemSystem
 
     public const float KnockBackMult = 0.974f;   // 后坐力 -2.6%
     public const float SpreadMult = 0.98f;       // 精准度 +2%（散布 -2%）
-    public const float AimTimeDelta = -0.3f;     // 瞄准速度 -0.3s
+    public const float AimTimeDelta = -0.15f;     // 瞄准速度 -0.15s
 
     private const float Weight = 0.1f;
     private const int Value = 0;

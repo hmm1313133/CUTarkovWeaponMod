@@ -14,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -23%（knockBack × 0.77）
-/// - 开镜速度 +0.05s（AimSystem.AttachmentAimTimeDelta +0.05，减慢）
+/// - 开镜速度 +0.02s（AimSystem.AttachmentAimTimeDelta +0.05，减慢）
 ///
 /// AXMC 专属枪口槽。
 /// 交互：改枪面板（G 键）安装/卸下。
@@ -28,7 +28,7 @@ public static class Ac858ItemSystem
     public static string Description => I18n.Tr("ac858.desc");
 
     public const float KnockBackMult = 0.77f;   // 后坐力 -23%
-    public const float AimTimeDelta = 0.05f;    // 开镜速度 +0.05s（减慢）
+    public const float AimTimeDelta = 0.02f;    // 开镜速度 +0.02s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

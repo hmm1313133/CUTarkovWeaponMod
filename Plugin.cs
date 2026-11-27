@@ -14,6 +14,7 @@ namespace CUTarkovWeaponMod;
 [BepInPlugin(ModGuid, ModName, ModVersion)]
 [BepInDependency("com.yourname.cu.tarkovmedicalmod", BepInDependency.DependencyFlags.HardDependency)]
 [BepInDependency("net.cucorelib", BepInDependency.DependencyFlags.HardDependency)]
+[BepInDependency("CasualtiesMP", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class Plugin : BaseUnityPlugin
 {
     public const string ModGuid = "com.yourname.cu.tarkovweaponmod";
@@ -21,6 +22,12 @@ public sealed class Plugin : BaseUnityPlugin
     public const string ModVersion = "2.0.0.2";
 
     internal static ManualLogSource Log = null!;
+
+    /// <summary>
+    /// 详细战利品/生成日志（默认关闭）。
+    /// 世界生成时每个容器/每次生成都会打一条，开启后会有明显 I/O 开销。
+    /// </summary>
+    internal static bool VerboseLootLog = false;
     internal static WeaponCUCoreLibMode IntegrationMode = null!;
 
     private WeaponUpdateNotifier _updateNotifier = null!;
@@ -28,6 +35,10 @@ public sealed class Plugin : BaseUnityPlugin
     private void Awake()
     {
         Log = Logger;
+
+        // 音效预加载：把 Framework/Assets 下的 wav 在主菜单阶段逐帧载入缓存，
+        // 避免首次生成枪械/配件时在主线程自旋解码（审查报告 4.11）。
+        AudioClipCache.BeginPreload(this);
 
         // Register weapon translations with the medical mod's I18n system
         var assemblyDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)
@@ -69,32 +80,19 @@ public sealed class Plugin : BaseUnityPlugin
         {
             harmony.PatchAll();
 
-            // 手动注册 ScopeZoom patch (HandleVariables is private)
-            try
-            {
-                var hvMethod = AccessTools.Method(typeof(PlayerCamera), "HandleVariables");
-                if (hvMethod != null)
-                {
-                    var postfix = new HarmonyMethod(typeof(CUTarkovWeaponMod.Framework.ScopeZoomPatch),
-                        nameof(CUTarkovWeaponMod.Framework.ScopeZoomPatch.PostfixHandleVariables));
-                    harmony.Patch(hvMethod, postfix: postfix);
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.LogError($"[ScopeZoom] Manual patch failed: {ex}");
-            }
+            // ScopeZoomPatch 的 PostfixHandleVariables 已带 [HarmonyPatch] 特性，
+            // PatchAll() 会自动挂载；此处不再手动重复挂载（旧实现会导致 postfix 执行两次）。
 
             // 手动注册双槽位 patch (GetWearableBySlotID may not be public)
             try
             {
-                var gwsMethod = AccessTools.Method(typeof(Body), "GetWearableBySlotID");
+                // 正式版有两个重载（string / string+Limb），必须显式指定参数类型，
+                // 否则 AccessTools.Method 会抛 AmbiguousMatchException，10 个弹挂甲的双槽位 Postfix 全部装不上。
+                var gwsMethod = AccessTools.Method(typeof(Body), "GetWearableBySlotID", new[] { typeof(string) });
                 if (gwsMethod != null)
                 {
-                    // MBSS
-                    var mbssPostfix = new HarmonyMethod(typeof(CUTarkovWeaponMod.Framework.MBSSItemSystem.MBSSDualSlotPatch),
-                        nameof(CUTarkovWeaponMod.Framework.MBSSItemSystem.MBSSDualSlotPatch.Postfix));
-                    harmony.Patch(gwsMethod, postfix: mbssPostfix);
+                    // MBSS 的 MBSSDualSlotPatch 带 [HarmonyPatch] 特性，已由 PatchAll 挂载，
+                    // 这里不再重复挂载（重复会导致 postfix 每次执行两遍）。
 
                     // TV-115
                     var tv115Postfix = new HarmonyMethod(typeof(CUTarkovWeaponMod.Framework.TV115ItemSystem.TV115DualSlotPatch),

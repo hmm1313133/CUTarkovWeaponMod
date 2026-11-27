@@ -10,7 +10,7 @@ namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
 /// Decelerator 3 Port 9x19 补偿器【G 3 Port】。
-/// 效果：后坐力-10%，瞄准速度+0.05s。
+/// 效果：后坐力-10%，瞄准速度+0.02s。
 /// 视觉：28x13 枪口小贴图，叠加在枪口位置。
 /// </summary>
 public static class GlockG3PortItemSystem
@@ -21,7 +21,7 @@ public static class GlockG3PortItemSystem
     public static string DisplayName => I18n.Tr("g3port.name");
     public static string Description => I18n.Tr("g3port.desc");
 
-    public const float AimTimeDelta = 0.05f;    // 瞄准速度 +0.05s
+    public const float AimTimeDelta = 0.02f;    // 瞄准速度 +0.02s
     public const float KnockBackMult = 0.90f;   // 后坐力 -10%
 
     private const float Weight = 0.1f;

@@ -15,7 +15,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -5.5%（knockBack × 0.945）
 /// - 听力损伤 -53%（loudness × 0.47）
-/// - 开镜速度 +0.32s（AimSystem.AttachmentAimTimeDelta +0.32，减慢）
+/// - 开镜速度 +0.11s（AimSystem.AttachmentAimTimeDelta +0.32，减慢）
 /// - 取消枪口火光
 ///
 /// 需要枪口 TMB 338LM 才能安装（类似 SKS 转接器效果）。
@@ -32,7 +32,7 @@ public static class Tsm338lmItemSystem
 
     public const float KnockBackMult = 0.945f;  // 后坐力 -5.5%
     public const float LoudnessMult = 0.47f;    // 听力损伤 -53%
-    public const float AimTimeDelta = 0.32f;    // 开镜速度 +0.32s（减慢）
+    public const float AimTimeDelta = 0.11f;    // 开镜速度 +0.11s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

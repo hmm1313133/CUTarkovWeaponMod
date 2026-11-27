@@ -14,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
 /// Strike Industries Viper Mod 1 AR-15 枪托【Viper Mod.1】。
-/// 效果：后坐力 +10%、瞄准速度 -0.85s。
+/// 效果：后坐力 +10%、瞄准速度 -0.42s。
 /// </summary>
 public static class Vipermod1ItemSystem
 {
@@ -25,7 +25,7 @@ public static class Vipermod1ItemSystem
     public static string Description => I18n.Tr("vipermod1.desc");
 
     public const float KnockBackMult = 1.10f;    // 后坐力 +10%
-    public const float AimTimeDelta = -0.85f;    // 瞄准速度 -0.85s
+    public const float AimTimeDelta = -0.42f;    // 瞄准速度 -0.42s
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -136,7 +136,7 @@ public static class Vipermod1ItemSystem
 
 /// <summary>
 /// Magpul CTR AR-15 卡宾枪托（黑色）【CTR】。
-/// 效果：后坐力 -18%、瞄准速度 -0.5s、精准度 +2.5%。
+/// 效果：后坐力 -18%、瞄准速度 -0.25s、精准度 +2.5%。
 /// </summary>
 public static class CtrItemSystem
 {
@@ -148,7 +148,7 @@ public static class CtrItemSystem
 
     public const float KnockBackMult = 0.82f;    // 后坐力 -18%
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%（散布 -2.5%）
-    public const float AimTimeDelta = -0.5f;     // 瞄准速度 -0.5s
+    public const float AimTimeDelta = -0.25f;     // 瞄准速度 -0.25s
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -259,7 +259,7 @@ public static class CtrItemSystem
 
 /// <summary>
 /// KRISS Defiance DS150 枪托 (FDE)【DS150 FDE】。
-/// 效果：后坐力 -16.5%、瞄准速度 -0.44s、精准度 +3%。
+/// 效果：后坐力 -16.5%、瞄准速度 -0.22s、精准度 +3%。
 /// </summary>
 public static class Ds150fdeItemSystem
 {
@@ -271,7 +271,7 @@ public static class Ds150fdeItemSystem
 
     public const float KnockBackMult = 0.835f;   // 后坐力 -16.5%
     public const float SpreadMult = 0.97f;       // 精准度 +3%（散布 -3%）
-    public const float AimTimeDelta = -0.44f;    // 瞄准速度 -0.44s
+    public const float AimTimeDelta = -0.22f;    // 瞄准速度 -0.22s
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -382,7 +382,7 @@ public static class Ds150fdeItemSystem
 
 /// <summary>
 /// Magpul ACS AR-15 卡宾枪托 (FDE)【ACS】。
-/// 效果：后坐力 -25%、瞄准速度 -0.25s。
+/// 效果：后坐力 -25%、瞄准速度 -0.12s。
 /// </summary>
 public static class AcsItemSystem
 {
@@ -393,7 +393,7 @@ public static class AcsItemSystem
     public static string Description => I18n.Tr("acs.desc");
 
     public const float KnockBackMult = 0.75f;    // 后坐力 -25%
-    public const float AimTimeDelta = -0.25f;    // 瞄准速度 -0.25s
+    public const float AimTimeDelta = -0.12f;    // 瞄准速度 -0.12s
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -504,7 +504,7 @@ public static class AcsItemSystem
 
 /// <summary>
 /// 带托垫的 Magpul MOE AR-15 卡宾枪托（叶绿色）【MOE FG】。
-/// 效果：后坐力 -20%、瞄准速度 -0.45s、精准度 +2.5%。
+/// 效果：后坐力 -20%、瞄准速度 -0.23s、精准度 +2.5%。
 /// </summary>
 public static class MoefgItemSystem
 {
@@ -516,7 +516,7 @@ public static class MoefgItemSystem
 
     public const float KnockBackMult = 0.80f;    // 后坐力 -20%
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%（散布 -2.5%）
-    public const float AimTimeDelta = -0.45f;    // 瞄准速度 -0.45s
+    public const float AimTimeDelta = -0.23f;    // 瞄准速度 -0.23s
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -627,7 +627,7 @@ public static class MoefgItemSystem
 
 /// <summary>
 /// 带托垫的 Magpul MOE AR-15 卡宾枪托 (FDE)【MOE FDE】。
-/// 效果与 MOE FG 相同：后坐力 -20%、瞄准速度 -0.45s、精准度 +2.5%。
+/// 效果与 MOE FG 相同：后坐力 -20%、瞄准速度 -0.23s、精准度 +2.5%。
 /// </summary>
 public static class MoefdeItemSystem
 {
@@ -639,7 +639,7 @@ public static class MoefdeItemSystem
 
     public const float KnockBackMult = 0.80f;    // 后坐力 -20%
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%
-    public const float AimTimeDelta = -0.45f;    // 瞄准速度 -0.45s
+    public const float AimTimeDelta = -0.23f;    // 瞄准速度 -0.23s
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -750,7 +750,7 @@ public static class MoefdeItemSystem
 
 /// <summary>
 /// 带托垫的 Magpul MOE AR-15 卡宾枪托（哑光灰）【MOE SG】。
-/// 效果与 MOE FG 相同：后坐力 -20%、瞄准速度 -0.45s、精准度 +2.5%。
+/// 效果与 MOE FG 相同：后坐力 -20%、瞄准速度 -0.23s、精准度 +2.5%。
 /// </summary>
 public static class MoesgItemSystem
 {
@@ -762,7 +762,7 @@ public static class MoesgItemSystem
 
     public const float KnockBackMult = 0.80f;    // 后坐力 -20%
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%
-    public const float AimTimeDelta = -0.45f;    // 瞄准速度 -0.45s
+    public const float AimTimeDelta = -0.23f;    // 瞄准速度 -0.23s
 
     private const float Weight = 0.1f;
     private const int Value = 0;

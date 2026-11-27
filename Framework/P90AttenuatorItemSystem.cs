@@ -13,7 +13,8 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -10%（knockBack × 0.90）
-/// - 瞄准速度 +0.3s（AimSystem.AttachmentAimTimeDelta）
+/// - 响度 -45%（loudness × 0.55）
+/// - 瞄准速度 +0.1s（AimSystem.AttachmentAimTimeDelta）
 /// - 消音枪声（p90_silenced.wav，P90 专属）
 /// - 取消火光 + 枪管后移（与消音器一致）
 ///
@@ -33,8 +34,9 @@ public static class P90AttenuatorItemSystem
     public static string Description => I18n.Tr("p90attenuator.desc");
 
     // 效果参数（用户指定）
-    public const float AimTimeDelta = 0.3f;     // 瞄准速度 +0.3s
+    public const float AimTimeDelta = 0.10f;     // 瞄准速度 +0.1s
     public const float KnockBackMult = 0.90f;   // 后坐力 -10%
+    public const float LoudnessMult = 0.55f;    // 响度 -45%
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -193,16 +195,7 @@ public static class P90AttenuatorItemSystem
 
     private static AudioClip? LoadWavSync(string path)
     {
-        try
-        {
-            using var uwr = UnityEngine.Networking.UnityWebRequestMultimedia.GetAudioClip("file:///" + path, AudioType.WAV);
-            uwr.SendWebRequest();
-            while (!uwr.isDone) { }
-            if (uwr.result == UnityEngine.Networking.UnityWebRequest.Result.Success)
-                return UnityEngine.Networking.DownloadHandlerAudioClip.GetContent(uwr);
-        }
-        catch { }
-        return null;
+        return AudioClipCache.Get(path);
     }
 
     private static void ResizeColliderToSprite(Item item)

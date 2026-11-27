@@ -13,7 +13,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// 效果：
 /// - 后坐力 -0.3%（knockBack × 0.997）
 /// - 每发耐久损耗 -5%（conditionLossPerShot × 0.95）
-/// - 瞄准速度 -0.12s（AimSystem）
+/// - 瞄准速度 -0.06s（AimSystem）
 /// 安装：AKM 专属护木槽（与其他护木互斥）。
 /// </summary>
 public static class B10mB19ItemSystem

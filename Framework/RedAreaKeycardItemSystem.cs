@@ -67,6 +67,7 @@ public static class RedAreaKeycardItemSystem
                 weight = Weight,
                 value = Value,
                 tags = "keycard",
+                untradeable = true,
                 rec = new Recognition(RecognitionMin),
             };
             info.SetTags();

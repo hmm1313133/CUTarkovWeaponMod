@@ -13,7 +13,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// 可安装于 AXMC 握把的橡胶垫，增加握持舒适度。
 ///
 /// 效果（由 AimSystem.AttachmentAimTimeDelta 应用）：
-/// - 开镜速度 +0.65s（减慢）
+/// - 开镜速度 -0.33s（减慢）
 ///
 /// 该配件安装后不用显示在枪械上（无视觉层）。
 /// 世界贴图使用 ax 文件夹内 grip.png。
@@ -28,7 +28,7 @@ public static class AxmcGripItemSystem
     public static string DisplayName => I18n.Tr("axmc_grip.name");
     public static string Description => I18n.Tr("axmc_grip.desc");
 
-    public const float AimTimeDelta = -0.65f;   // 瞄准时间 -0.65s（加快开镜）
+    public const float AimTimeDelta = -0.33f;   // 瞄准时间 -0.33s（加快开镜）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

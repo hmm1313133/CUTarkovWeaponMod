@@ -55,6 +55,7 @@ public static class WeaponMpSync
     private static MethodInfo _tryGetByItem;
     private static MethodInfo _getSyncInfoByItem;
     private static MethodInfo _tryGetById;
+    private static PropertyInfo _syncIdProperty;
     private static FieldInfo _syncIdField;
     private static FieldInfo _knetidIdField;
     private static PropertyInfo _itemProperty;
@@ -70,32 +71,8 @@ public static class WeaponMpSync
     // CUCoreLib 的 MultiplayerBridge 与当前 KrokMP 4.0.1 反射不兼容时，
     // MultiplayerApi.SendToServer/Broadcast 会返回 false。这里直接在武器模组内
     // 注册/发送 KrokMP 原始消息，避免改动 CUCoreLib。
-    private const ushort RawServerMsgId = 58000; // 客户端 -> 服务器
-    private const ushort RawClientMsgId = 58001; // 服务器 -> 客户端广播
-    private static Type _rawNetType;
-    private static Type _rawMpType;
-    private static Type _rawClientMainType;
-    private static Type _rawServerMainType;
-    private static Type _rawReaderType;
-    private static Type _rawWriterType;
-    private static Type _rawDeliveryMethodType;
-    private static Type _rawReceiverDelegateType;
-    private static MethodInfo _rawCreateWriterMethod;
-    private static MethodInfo _rawClientSendMethod;
-    private static MethodInfo _rawSimpleSendStringMethod;
-    private static MethodInfo _rawServerSendToClientsMethod;
-    private static MethodInfo _rawRegisterServerReceiverMethod;
-    private static MethodInfo _rawRegisterClientReceiverMethod;
-    private static MethodInfo _rawPutStringMethod;
-    private static MethodInfo _rawGetStringMethod;
-    private static PropertyInfo _rawAllClientsExceptHost;
-    private static object _rawReliableOrdered;
-    private static bool _rawResolved;
-    private static bool _rawRegistered;
-    private static int _rawRegisterAttempts;
-    private static float _nextRawRetryTime;
     private static float _lastFullSyncTime = -999f;
-    private const float FullSyncInterval = 3f;
+    private const float FullSyncInterval = 30f;
 
     private static void ResolveReflection()
     {
@@ -115,17 +92,20 @@ public static class WeaponMpSync
 
         try
         {
-            var registryType = AccessTools.TypeByName("KrokoshaCasualtiesMP.NetObjectRegistry");
-            var syncInfoType = AccessTools.TypeByName("KrokoshaCasualtiesMP.SyncInfo");
-            _itemSyncType = AccessTools.TypeByName("KrokoshaCasualtiesMP.ItemSync");
-            _knetidType = AccessTools.TypeByName("KrokoshaCasualtiesMP.knetid");
+            var together = KrokMpHelper.IsTogetherInstalled || AccessTools.TypeByName("Together.NetObjectRegistry") != null;
+            var rootNamespace = together ? "Together" : "KrokoshaCasualtiesMP";
+            var registryType = AccessTools.TypeByName(rootNamespace + ".NetObjectRegistry");
+            var syncInfoType = AccessTools.TypeByName(rootNamespace + ".SyncInfo");
+            _itemSyncType = AccessTools.TypeByName(rootNamespace + ".ItemSync");
+            _knetidType = AccessTools.TypeByName(rootNamespace + ".knetid");
             if (registryType == null || syncInfoType == null || _knetidType == null)
             {
-                Plugin.Log.LogWarning("[WeaponMpSync] KrokMP types not found (KrokMP not installed?). MP sync disabled.");
+                Plugin.Log.LogWarning("[WeaponMpSync] No supported multiplayer registry found. MP sync disabled.");
                 return;
             }
 
             _knetidIdField = AccessTools.Field(_knetidType, "id");
+            _syncIdProperty = AccessTools.Property(syncInfoType, "syncId");
             _syncIdField = AccessTools.Field(syncInfoType, "syncId");
             _itemProperty = AccessTools.Property(syncInfoType, "item");
 
@@ -151,9 +131,9 @@ public static class WeaponMpSync
                     new[] { _knetidType, syncInfoType.MakeByRefType() });
 
             if ((_tryGetByItem == null && _getSyncInfoByItem == null) || _tryGetById == null
-                || _syncIdField == null || _knetidIdField == null || _itemProperty == null)
+                || (_syncIdProperty == null && _syncIdField == null) || _knetidIdField == null || _itemProperty == null)
             {
-                Plugin.Log.LogWarning("[WeaponMpSync] KrokMP sync API signature mismatch. MP sync disabled.");
+                Plugin.Log.LogWarning("[WeaponMpSync] Multiplayer sync API signature mismatch. MP sync disabled.");
                 _tryGetByItem = null;
                 _tryGetById = null;
                 // 签名不匹配属于"同一个 DLL"的稳定状态，重试无意义：直接视为已解析（不再重试）。
@@ -190,8 +170,10 @@ public static class WeaponMpSync
             }
             if (syncInfo == null) return null;
 
-            // SyncInfo.syncId 是 knetid（struct 包装 ushort），取其 .id 字段
-            var knetidObj = _syncIdField.GetValue(syncInfo);
+            // Together 5.x 使用属性，旧版 KrokMP 使用同名字段。
+            var knetidObj = _syncIdProperty != null
+                ? _syncIdProperty.GetValue(syncInfo, null)
+                : _syncIdField.GetValue(syncInfo);
             if (knetidObj == null) return null;
             var idObj = _knetidIdField.GetValue(knetidObj);
             return idObj != null ? (ushort?)Convert.ToUInt16(idObj) : null;
@@ -218,327 +200,58 @@ public static class WeaponMpSync
 
     // === 直连 KrokMP 原始消息实现 ===
 
-    private static Type NormalizeRawType(Type type)
-    {
-        return type != null && type.IsByRef ? type.GetElementType() : type;
-    }
-
-    private static bool IsUnsignedIntegerRaw(Type type)
-    {
-        return type == typeof(byte) || type == typeof(ushort) || type == typeof(uint) || type == typeof(ulong);
-    }
-
-    private static bool RawParamMatches(Type expected, Type actual)
-    {
-        if (expected == null) return true;
-        var e = NormalizeRawType(expected);
-        var a = NormalizeRawType(actual);
-        if (e == a) return true;
-        if (e == typeof(System.Collections.IEnumerable) &&
-            typeof(System.Collections.IEnumerable).IsAssignableFrom(a)) return true;
-        if (e.IsAssignableFrom(a)) return true;
-        return IsUnsignedIntegerRaw(e) && IsUnsignedIntegerRaw(a);
-    }
-
-    private static MethodInfo ResolveRawServerSendToClients(Type netType, Type deliveryType, Type writerType,
-        Type knetidType)
-    {
-        if (netType == null || deliveryType == null || writerType == null) return null;
-        foreach (var method in netType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic |
-                                                  BindingFlags.Static))
-        {
-            if (method.Name != "Server_SendToClients") continue;
-            var parameters = method.GetParameters();
-            if (parameters.Length != 3) continue;
-            if (!RawParamMatches(deliveryType, parameters[0].ParameterType)) continue;
-            if (!RawParamMatches(writerType, parameters[1].ParameterType)) continue;
-            var third = NormalizeRawType(parameters[2].ParameterType);
-            if (third == null) continue;
-            if (third.IsGenericType && third.GetGenericTypeDefinition() == typeof(IEnumerable<>))
-            {
-                var arg = third.GetGenericArguments()[0];
-                if ((knetidType != null && arg == knetidType) || IsUnsignedIntegerRaw(arg))
-                    return method;
-            }
-            if (third == typeof(System.Collections.IEnumerable)) return method;
-        }
-        return null;
-    }
-
-    private static void ResolveRawMessaging()
-    {
-        if (_rawResolved) return;
-        // 只有**全部解析成功**时才置位 _rawResolved：失败时留给 Tick() 里的有限次重试
-        // （KrokMP 或 LiteNetLib 可能比本模组晚加载）。置位过早会让原始通道永久失效。
-        try
-        {
-            _rawNetType = AccessTools.TypeByName("KrokoshaCasualtiesMP.Net");
-            _rawMpType = AccessTools.TypeByName("KrokoshaCasualtiesMP.KrokoshaScavMultiplayer");
-            _rawClientMainType = AccessTools.TypeByName("KrokoshaCasualtiesMP.ClientMain");
-            _rawServerMainType = AccessTools.TypeByName("KrokoshaCasualtiesMP.ServerMain");
-            if (_rawNetType == null || _rawMpType == null || _rawClientMainType == null ||
-                _rawServerMainType == null) return;
-
-            var lite = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a =>
-                string.Equals(a.GetName().Name, "LiteNetLib", StringComparison.OrdinalIgnoreCase));
-            if (lite == null) return;
-            _rawReaderType = lite.GetType("LiteNetLib.Utils.NetDataReader", false);
-            _rawWriterType = lite.GetType("LiteNetLib.Utils.NetDataWriter", false);
-            if (_rawReaderType == null || _rawWriterType == null) return;
-
-            _rawCreateWriterMethod = AccessTools.Method(_rawNetType, "CreateWriter", new[] { typeof(ushort) });
-            _rawClientSendMethod = _rawNetType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic |
-                                                          BindingFlags.Static)
-                .FirstOrDefault(m => m.Name == "Client_Send");
-            _rawSimpleSendStringMethod = _rawMpType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic |
-                                                               BindingFlags.Static)
-                .FirstOrDefault(m => m.Name == "Client_SendSimpleMessageToServer" &&
-                                     m.GetParameters().Length == 3 &&
-                                     NormalizeRawType(m.GetParameters()[0].ParameterType) == typeof(ushort) &&
-                                     m.GetParameters()[1].ParameterType == typeof(string) &&
-                                     m.GetParameters()[2].ParameterType == typeof(bool));
-            if (_rawCreateWriterMethod == null || _rawClientSendMethod == null ||
-                _rawSimpleSendStringMethod == null) return;
-
-            _rawDeliveryMethodType = NormalizeRawType(_rawClientSendMethod.GetParameters()[0].ParameterType);
-            var knetidType = AccessTools.TypeByName("KrokoshaCasualtiesMP.knetid");
-            _rawServerSendToClientsMethod = ResolveRawServerSendToClients(
-                _rawNetType, _rawDeliveryMethodType, _rawWriterType, knetidType);
-            // KrokMP 的公开注册入口在 ServerMain / ClientMain 上，和 Skin Sync 等模组一致；
-            // 它们会在后续 _RegisterServerReceivers/_RegisterClientReceivers 时统一包装。
-            _rawRegisterServerReceiverMethod = _rawServerMainType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic |
-                                                                             BindingFlags.Static)
-                .FirstOrDefault(m => m.Name == "RegisterServerReceiver");
-            _rawRegisterClientReceiverMethod = _rawClientMainType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic |
-                                                                             BindingFlags.Static)
-                .FirstOrDefault(m => m.Name == "RegisterClientReceiver");
-            if (_rawServerSendToClientsMethod == null || _rawRegisterServerReceiverMethod == null ||
-                _rawRegisterClientReceiverMethod == null) return;
-
-            _rawReceiverDelegateType = _rawRegisterServerReceiverMethod.GetParameters()[1].ParameterType;
-            var extType = AccessTools.TypeByName("KrokoshaCasualtiesMP.MyLiteNetLibExtensions");
-            if (extType != null)
-            {
-                foreach (var method in extType.GetMethods(BindingFlags.Public | BindingFlags.Static))
-                {
-                    var ps = method.GetParameters();
-                    if (method.Name == "Put" && ps.Length == 3 &&
-                        ps[0].ParameterType == _rawWriterType &&
-                        ps[1].ParameterType == typeof(string) &&
-                        ps[2].ParameterType == typeof(bool))
-                        _rawPutStringMethod = method;
-                    if (method.Name == "Get" && ps.Length == 3 &&
-                        ps[0].ParameterType == _rawReaderType &&
-                        ps[1].IsOut &&
-                        ps[1].ParameterType == typeof(string).MakeByRefType() &&
-                        ps[2].ParameterType == typeof(bool))
-                        _rawGetStringMethod = method;
-                }
-            }
-            if (_rawPutStringMethod == null || _rawGetStringMethod == null) return;
-
-            _rawAllClientsExceptHost = _rawServerMainType.GetProperty("AllClientIdsExceptHost",
-                BindingFlags.Public | BindingFlags.Static);
-            _rawReliableOrdered = _rawDeliveryMethodType != null
-                ? Enum.Parse(_rawDeliveryMethodType, "ReliableOrdered")
-                : null;
-            if (_rawAllClientsExceptHost == null || _rawReliableOrdered == null) return;
-
-            _rawResolved = true;
-            Plugin.Log.LogInfo("[WeaponMpSync] Raw KrokMP messaging resolved.");
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.LogWarning($"[WeaponMpSync] Raw KrokMP resolve failed: {ex.Message}");
-        }
-    }
-
-    private static Delegate CreateRawReceiverDelegate(MethodInfo registerMethod, MethodInfo targetHelper)
-    {
-        if (registerMethod == null || targetHelper == null) return null;
-        var delegateType = registerMethod.GetParameters()[1].ParameterType;
-        var invoke = delegateType.GetMethod("Invoke");
-        if (invoke == null) return null;
-        var invokeParams = invoke.GetParameters();
-        if (invokeParams.Length < 2) return null;
-
-        var method = new DynamicMethod(
-            "CUTarkovWeapon_RawReceiver",
-            typeof(void),
-            new[] { invokeParams[0].ParameterType, invokeParams[1].ParameterType },
-            typeof(WeaponMpSync).Module,
-            true);
-        var il = method.GetILGenerator();
-        il.Emit(System.Reflection.Emit.OpCodes.Ldarg_1);
-        il.Emit(System.Reflection.Emit.OpCodes.Ldind_Ref);
-        il.Emit(System.Reflection.Emit.OpCodes.Call, targetHelper);
-        il.Emit(System.Reflection.Emit.OpCodes.Ret);
-        return method.CreateDelegate(delegateType);
-    }
-
-    private static void RegisterRawMessaging()
-    {
-        if (_rawRegistered) return;
-        _rawRegisterAttempts++;
-        ResolveRawMessaging();
-        if (_rawNetType == null || _rawRegisterServerReceiverMethod == null ||
-            _rawRegisterClientReceiverMethod == null) return;
-        try
-        {
-            var serverHelper = AccessTools.Method(typeof(WeaponMpSync), "RawServerHandle",
-                new[] { typeof(object) });
-            var clientHelper = AccessTools.Method(typeof(WeaponMpSync), "RawClientHandle",
-                new[] { typeof(object) });
-            var serverDelegate = CreateRawReceiverDelegate(_rawRegisterServerReceiverMethod, serverHelper);
-            var clientDelegate = CreateRawReceiverDelegate(_rawRegisterClientReceiverMethod, clientHelper);
-            if (serverDelegate == null || clientDelegate == null) return;
-
-            // 注意：在真正注册之前就置位 _rawRegistered。
-            // KrokMP 的接收器注册表用 Dictionary.Add，重复注册同一 msgid 会抛异常并
-            // **打断 KrokMP 自己那轮接收器注册**；宁可注册失败后不再重试，也不能重复注册。
-            _rawRegistered = true;
-
-            _rawRegisterServerReceiverMethod.Invoke(null,
-                new object[] { RawServerMsgId, serverDelegate });
-            if (_rawRegisterClientReceiverMethod.GetParameters().Length >= 3)
-                _rawRegisterClientReceiverMethod.Invoke(null,
-                    new object[] { RawClientMsgId, clientDelegate, false });
-            else
-                _rawRegisterClientReceiverMethod.Invoke(null,
-                    new object[] { RawClientMsgId, clientDelegate });
-
-            _rawRegistered = true;
-            _rawRegistered = true;
-            Plugin.Log.LogInfo("[WeaponMpSync] Registered raw KrokMP message handlers.");
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.LogWarning($"[WeaponMpSync] Register raw handlers failed: {ex.Message}");
-        }
-    }
-
-    private static void RawServerHandle(object reader)
-    {
-        Plugin.Log.LogInfo("[WeaponMpSync] RawServerHandle invoked.");
-        var token = ReadRawJson(reader);
-        if (token != null) HandleServerMessage(token);
-    }
-
-    private static void RawClientHandle(object reader)
-    {
-        Plugin.Log.LogInfo("[WeaponMpSync] RawClientHandle invoked.");
-        var token = ReadRawJson(reader);
-        if (token != null) HandleClientBroadcast(token);
-    }
-
-    private static JToken ReadRawJson(object reader)
-    {
-        if (reader == null || _rawGetStringMethod == null) return null;
-        try
-        {
-            var args = new object[] { reader, null, true };
-            _rawGetStringMethod.Invoke(null, args);
-            var json = args[1] as string;
-            if (string.IsNullOrEmpty(json)) return null;
-            return JObject.Parse(json);
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.LogWarning($"[WeaponMpSync] Read raw message failed: {ex.Message}");
-            return null;
-        }
-    }
-
-    private static bool WriteRawJson(object writer, JObject msg)
-    {
-        if (writer == null || msg == null || _rawPutStringMethod == null) return false;
-        try
-        {
-            var json = msg.ToString(Newtonsoft.Json.Formatting.None);
-            _rawPutStringMethod.Invoke(null, new object[] { writer, json, true });
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.LogWarning($"[WeaponMpSync] Write raw message failed: {ex.Message}");
-            return false;
-        }
-    }
-
-    private static bool SendToServerRaw(JObject msg)
-    {
-        ResolveRawMessaging();
-        if (_rawSimpleSendStringMethod == null || _rawReliableOrdered == null) return false;
-        try
-        {
-            var json = msg.ToString(Newtonsoft.Json.Formatting.None);
-            // 使用 KrokMP 自带公开发送方法，内部使用它验证过的写入/投递方式。
-            _rawSimpleSendStringMethod.Invoke(null, new object[] { RawServerMsgId, json, true });
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.LogWarning($"[WeaponMpSync] Raw SendToServer failed: {ex.Message}");
-            return false;
-        }
-    }
-
-    private static bool BroadcastRaw(JObject msg)
-    {
-        ResolveRawMessaging();
-        if (_rawCreateWriterMethod == null || _rawServerSendToClientsMethod == null ||
-            _rawAllClientsExceptHost == null || _rawReliableOrdered == null) return false;
-        try
-        {
-            var targets = _rawAllClientsExceptHost.GetValue(null, null);
-            if (targets == null) return false;
-            var writer = _rawCreateWriterMethod.Invoke(null, new object[] { RawClientMsgId });
-            if (writer == null || !WriteRawJson(writer, msg)) return false;
-            _rawServerSendToClientsMethod.Invoke(null,
-                new object[] { _rawReliableOrdered, writer, targets });
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.LogWarning($"[WeaponMpSync] Raw Broadcast failed: {ex.Message}");
-            return false;
-        }
-    }
-
     // === 注册（插件初始化时调用） ===
 
     public static void Register()
     {
+        if (KrokMpHelper.IsTogetherInstalled)
+        {
+            TogetherMpTransport.Register(HandleServerMessage, HandleClientBroadcast);
+            return;
+        }
+
         try
         {
             MultiplayerApi.RegisterServerHandler(Channel, HandleServerMessage);
             MultiplayerApi.RegisterClientHandler(Channel, HandleClientBroadcast);
-            Plugin.Log.LogInfo("[WeaponMpSync] Registered MP sync channel.");
+            Plugin.Log.LogInfo("[WeaponMpSync] Registered legacy MP sync channel.");
         }
         catch (Exception ex)
         {
             Plugin.Log.LogWarning($"[WeaponMpSync] Register failed: {ex.Message}");
         }
 
-        // CUCoreLib MultiplayerBridge 在当前 KrokMP 版本可能不可用，
-        // 额外注册一套不经过 CUCoreLib 的原始 KrokMP 消息通道。
-        RegisterRawMessaging();
     }
 
     /// <summary>主机/服务器端周期广播全量枪械自定义状态，用于重连/后加入客户端补状态。</summary>
     public static void Tick()
     {
-        // KrokMP 的专用服务器（NetType.DedicatedServer）is_server=true 但 is_host=false，
+        TogetherMpTransport.Tick();
+        if (!KrokMpHelper.IsMultiplayer)
+        {
+            PendingEntityState.Clear();
+            GunRevisions.Clear();
+            LastVisualSignature.Clear();
+            LastFullStateJson.Clear();
+            LastFullStateSent.Clear();
+            FullStateBroadcasted.Clear();
+            return;
+        }
+        if (PendingEntityState.Count > 0 && Time.unscaledTime >= _nextPendingRetry)
+        {
+            _nextPendingRetry = Time.unscaledTime + 0.25f;
+            foreach (var id in PendingEntityState.Keys.ToArray())
+                if (FindItemBySyncId(id) != null)
+                {
+                    var pending = PendingEntityState[id];
+                    PendingEntityState.Remove(id);
+                    HandleClientBroadcast(pending);
+                }
+        }
+
+        // 专用服务器 is_server=true 但 is_host=false，不能只判断 IsHost。
         // 旧写法只认 IsHost 会导致专用服务器永不广播，晚加入/重连的客户端拿不到配件/弹匣状态。
         if (!KrokMpHelper.IsMultiplayer || !(KrokMpHelper.IsHost || KrokMpHelper.IsServer)) return;
-
-        // 反射解析可能在插件 Awake 时失败（KrokMP 尚未加载）；会话内做有限次、限频的重试
-        // （每 5 秒一次，最多 5 次，避免无 KrokMP 时反复尝试或刷日志）。
-        if (!_rawRegistered && _rawRegisterAttempts < 5 && Time.unscaledTime >= _nextRawRetryTime)
-        {
-            _nextRawRetryTime = Time.unscaledTime + 5f;
-            RegisterRawMessaging();
-        }
 
         if (Time.time - _lastFullSyncTime < FullSyncInterval) return;
         _lastFullSyncTime = Time.time;
@@ -552,9 +265,51 @@ public static class WeaponMpSync
         }
     }
 
-    private static void BroadcastFullState()
+    /// <summary>已广播过全量状态的枪（用于"状态回到默认值时补发一次"）。</summary>
+    private static readonly HashSet<ushort> FullStateBroadcasted = new();
+    private static readonly Dictionary<ushort, string> LastFullStateJson = new();
+    private static readonly Dictionary<ushort, JObject> PendingEntityState = new();
+    private static float _nextPendingRetry;
+    private static readonly Dictionary<ushort, long> GunRevisions = new();
+    private static readonly Dictionary<ushort, float> LastFullStateSent = new();
+    private static readonly Dictionary<ushort, string> LastVisualSignature = new();
+    private const float FullStateResendInterval = 20f;
+
+    /// <summary>是否有任意战术设备处于开启/非关闭档位。</summary>
+    private static void RefreshVisualIfChanged(Item gun)
     {
-        var holders = UnityEngine.Object.FindObjectsOfType<GunAttachmentHolder>();
+        if (gun == null) return;
+        var holder = gun.GetComponent<GunAttachmentHolder>();
+        var gs = gun.GetComponent<GunScript>();
+        var signature = string.Join("|", holder?.attachmentIds ?? new List<string>()) + ":" +
+                        (holder?.currentMagId ?? "") + ":" + (gs?.feedType.ToString() ?? "") + ":" + (gs?.hasMag == true ? "1" : "0");
+        if (LastVisualSignature.TryGetValue(GetSyncId(gun) ?? 0, out var old) && old == signature) return;
+        LastVisualSignature[GetSyncId(gun) ?? 0] = signature;
+        try { SuppressorSystem.UpdateSuppressorVisual(gun); }
+        catch (Exception ex) { Plugin.Log.LogWarning($"[WeaponMpSync] Refresh visual failed: {ex.Message}"); }
+    }
+
+    private static bool IsAnyTacticalOn(Item gun)
+    {
+        try
+        {
+            var las = gun.GetComponent<LasTac2Controller>();
+            if (las != null && las.NetworkState != 0) return true;
+            var k2 = gun.GetComponent<Klesch2UController>();
+            if (k2 != null && k2.NetworkState != 0) return true;
+            var baldr = gun.GetComponent<BaldrProController>();
+            if (baldr != null && baldr.NetworkState != 0) return true;
+            var tbl = gun.GetComponent<TblController>();
+            if (tbl != null && tbl.NetworkState != 0) return true;
+        }
+        catch { }
+        return false;
+    }
+
+    private static void BroadcastFullState(Item onlyGun = null)
+    {
+        var holderForGun = onlyGun != null ? onlyGun.GetComponent<GunAttachmentHolder>() : null;
+        var holders = onlyGun != null ? new[] { holderForGun } : UnityEngine.Object.FindObjectsOfType<GunAttachmentHolder>();
         foreach (var holder in holders)
         {
             if (holder == null) continue;
@@ -571,19 +326,29 @@ public static class WeaponMpSync
                 ["gs"] = gsid.Value,
                 ["att"] = new JArray(holder.attachmentIds ?? new List<string>()),
                 ["mag"] = holder.currentMagId ?? "",
-                ["hm"] = gs.hasMag,
-                ["rm"] = gs.roundsInMag,
                 ["ft"] = (int)gs.feedType,
                 ["mc"] = gs.magCapacity,
+                // 全字段下发（不再只在非默认值时发送）：
+                // 否则电量充满、noBattery 清空、配件全卸之后，远端会永远保留旧状态。
+                ["nb"] = new JArray(holder.noBatteryAttachments ?? new HashSet<string>()),
+                ["lc"] = holder.lasTacCharge,
+                ["kc"] = holder.kleschCharge,
+                ["bc"] = holder.baldrCharge,
+                ["tc"] = holder.tblCharge,
             };
-            if (holder.noBatteryAttachments != null && holder.noBatteryAttachments.Count > 0)
-                msg["nb"] = new JArray(holder.noBatteryAttachments);
-            if (holder.lasTacCharge < 1f) msg["lc"] = holder.lasTacCharge;
-            if (holder.kleschCharge < 1f) msg["kc"] = holder.kleschCharge;
-            if (holder.baldrCharge < 1f) msg["bc"] = holder.baldrCharge;
-            if (holder.tblCharge < 1f) msg["tc"] = holder.tblCharge;
 
-            // 只广播真正有自定义状态的枪，减少流量。
+            // 战术设备开关/档位：随全量状态一起下发，后加入的客户端才能看到灯是开着的。
+            var tl = new JArray();
+            var lasCtrl = item.GetComponent<LasTac2Controller>();
+            if (lasCtrl != null) tl.Add(new JObject { ["a"] = LasTac2ItemSystem.ItemKey, ["m"] = lasCtrl.NetworkState });
+            var k2Ctrl = item.GetComponent<Klesch2UController>();
+            if (k2Ctrl != null) tl.Add(new JObject { ["a"] = Klesch2UItemSystem.ItemKey, ["m"] = k2Ctrl.NetworkState });
+            var baldrCtrl = item.GetComponent<BaldrProController>();
+            if (baldrCtrl != null) tl.Add(new JObject { ["a"] = BaldrProItemSystem.ItemKey, ["m"] = baldrCtrl.NetworkState });
+            var tblCtrl = item.GetComponent<TblController>();
+            if (tblCtrl != null) tl.Add(new JObject { ["a"] = TblItemSystem.ItemKey, ["m"] = tblCtrl.NetworkState });
+            if (tl.Count > 0) msg["tl"] = tl;
+
             bool hasState = (holder.attachmentIds != null && holder.attachmentIds.Count > 0)
                 || !string.IsNullOrEmpty(holder.currentMagId)
                 || gs.hasMag
@@ -591,8 +356,17 @@ public static class WeaponMpSync
                 || holder.lasTacCharge < 1f
                 || holder.kleschCharge < 1f
                 || holder.baldrCharge < 1f
-                || holder.tblCharge < 1f;
-            if (hasState) Broadcast(msg);
+                || holder.tblCharge < 1f
+                || IsAnyTacticalOn(item);
+
+            // 曾经广播过、现在回到默认状态的枪要补发一次，远端才会清空。
+            bool wasBroadcasted = FullStateBroadcasted.Contains(gsid.Value);
+            if (hasState || wasBroadcasted)
+            {
+                Broadcast(msg);
+                if (hasState) FullStateBroadcasted.Add(gsid.Value);
+                else FullStateBroadcasted.Remove(gsid.Value);
+            }
         }
     }
 
@@ -664,6 +438,7 @@ public static class WeaponMpSync
     /// </summary>
     public static void SuppressLocalInventoryDrop(Item item)
     {
+        if (KrokMpHelper.IsTogetherInstalled) return;
         if (item == null || !KrokMpHelper.IsMultiplayer || KrokMpHelper.IsHost) return;
 
         var syncId = GetSyncId(item);
@@ -672,7 +447,10 @@ public static class WeaponMpSync
         try
         {
             if (_itemSyncType == null)
-                _itemSyncType = AccessTools.TypeByName("KrokoshaCasualtiesMP.ItemSync");
+            {
+                var rootNamespace = KrokMpHelper.IsTogetherInstalled ? "Together" : "KrokoshaCasualtiesMP";
+                _itemSyncType = AccessTools.TypeByName(rootNamespace + ".ItemSync");
+            }
             if (_itemSyncType == null) return;
             if (_clientLastInventoryStateField == null)
                 _clientLastInventoryStateField = AccessTools.Field(_itemSyncType, "Client_last_inventory_state");
@@ -684,7 +462,9 @@ public static class WeaponMpSync
             {
                 var syncInfo = arr.GetValue(i);
                 if (syncInfo == null) continue;
-                var knetidObj = _syncIdField.GetValue(syncInfo);
+                var knetidObj = _syncIdProperty != null
+                    ? _syncIdProperty.GetValue(syncInfo, null)
+                    : _syncIdField.GetValue(syncInfo);
                 if (knetidObj == null) continue;
                 var idObj = _knetidIdField.GetValue(knetidObj);
                 if (idObj != null && Convert.ToUInt16(idObj) == syncId.Value)
@@ -780,10 +560,44 @@ public static class WeaponMpSync
             ["mc"] = gs != null ? gs.magCapacity : 0,
         };
 
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
-            SendToServer(msg);
-        else if (KrokMpHelper.IsMultiplayer && KrokMpHelper.IsHost)
+        if (KrokMpHelper.IsMultiplayer && (KrokMpHelper.IsHost || KrokMpHelper.IsServer))
             Broadcast(msg);
+    }
+
+    internal static bool RequestLoadMagazine(Item gun, Item magazine)
+    {
+        var gunId = GetSyncId(gun);
+        var magazineId = GetSyncId(magazine);
+        return gunId != null && magazineId != null && SendToServer(new JObject
+        {
+            ["t"] = "lm", ["gs"] = gunId.Value, ["is"] = magazineId.Value
+        });
+    }
+
+    private static void ServerLoadMagazine(JObject msg)
+    {
+        var item = FindItemBySyncId(msg.Value<ushort>("gs"));
+        var magazine = FindItemBySyncId(msg.Value<ushort>("is"));
+        var gun = item != null ? item.GetComponent<GunScript>() : null;
+        var ammo = magazine != null ? magazine.GetComponent<AmmoScript>() : null;
+        if (gun == null || ammo == null || gun.hasMag || ammo.itemType != AmmoScript.AmmoItemType.Magazine) return;
+        if (!GunLoadMagPatch.GunToMagMap.TryGetValue(item.id, out var allowed) || !allowed.Contains(magazine.id)) return;
+        gun.LoadMag(ammo);
+    }
+
+    internal static bool RequestEjectMagazine(Item gun)
+    {
+        var sid = GetSyncId(gun);
+        return sid != null && SendToServer(new JObject { ["t"] = "em", ["gs"] = sid.Value });
+    }
+
+    private static void ServerEjectMagazine(JObject msg)
+    {
+        var item = FindItemBySyncId(msg.Value<ushort>("gs"));
+        var gun = item != null ? item.GetComponent<GunScript>() : null;
+        if (gun == null || !gun.hasMag || gun.feedType != GunScript.FeedType.Mag ||
+            !GunLoadMagPatch.GunToMagMap.ContainsKey(item!.id)) return;
+        gun.UnloadMag();
     }
 
     /// <summary>同步战术设备（手电/激光）档位状态。</summary>
@@ -831,6 +645,7 @@ public static class WeaponMpSync
             ["mc"] = magCapacity,
             ["rm"] = roundsInMag,
         });
+        BroadcastFullState(gun);
         Plugin.Log.LogInfo($"[WeaponMpSync] Broadcasted attach '{attachmentId}' for gun syncId={gsid.Value}.");
     }
 
@@ -876,6 +691,16 @@ public static class WeaponMpSync
     /// <summary>发送消息到服务器。返回是否成功（失败时调用方应退回本地行为，避免物品丢失）。</summary>
     private static bool SendToServer(JObject msg)
     {
+        if (KrokMpHelper.IsTogetherInstalled)
+        {
+            if (msg["gs"] != null)
+            {
+                GunRevisions.TryGetValue(msg.Value<ushort>("gs"), out var revision);
+                msg["expectedRevision"] = revision;
+            }
+            return TogetherMpTransport.SendToServer(msg);
+        }
+
         try
         {
             if (MultiplayerApi.SendToServer(Channel, msg)) return true;
@@ -885,11 +710,19 @@ public static class WeaponMpSync
             Plugin.Log.LogWarning($"[WeaponMpSync] SendToServer failed: {ex.Message}");
         }
 
-        // CUCoreLib 通道不可用时，走本模组自带的原始 KrokMP 消息通道。
-        return SendToServerRaw(msg);
+        return false;
     }
 
     // === 服务器 handler（处理客户端上报） ===
+
+    private static bool CanOperateItem(Body sender, Item item)
+    {
+        var owner = item.GetComponentInParent<Body>();
+        if (owner != null) return owner == sender;
+        var ownerLimb = item.GetComponentInParent<Limb>();
+        if (ownerLimb != null) return sender.limbs != null && sender.limbs.Contains(ownerLimb);
+        return Vector2.Distance(sender.transform.position, item.transform.position) <= 3f;
+    }
 
     private static JToken HandleServerMessage(JToken payload)
     {
@@ -897,6 +730,32 @@ public static class WeaponMpSync
         {
             if (payload is not JObject msg) return null;
             var type = msg.Value<string>("t");
+            if (KrokMpHelper.IsTogetherInstalled)
+            {
+                var sender = TogetherMpTransport.CurrentSenderBody;
+                if (sender == null || !sender.conscious) return null;
+                foreach (var field in new[] { "gs", "sid", "is" })
+                {
+                    if (msg[field] == null) continue;
+                    var target = FindItemBySyncId(msg.Value<ushort>(field));
+                    if (target == null || !CanOperateItem(sender, target)) return null;
+                }
+            }
+            if (KrokMpHelper.IsTogetherInstalled && msg["gs"] != null)
+            {
+                var id = msg.Value<ushort>("gs");
+                GunRevisions.TryGetValue(id, out var current);
+                if (msg.Value<long>("expectedRevision") != current)
+                {
+                    var staleGun = FindItemBySyncId(id);
+                    if (staleGun != null) BroadcastFullState(staleGun);
+                    return new JObject { ["accepted"] = false, ["reason"] = "stale gun revision" };
+                }
+                GunRevisions[id] = current + 1;
+            }
+            var transactionGun = msg["gs"] != null ? FindItemBySyncId(msg.Value<ushort>("gs")) : null;
+            var transactionAmmo = msg["sid"] != null ? FindItemBySyncId(msg.Value<ushort>("sid"))?.GetComponent<AmmoScript>() : null;
+            int beforeRounds = transactionAmmo != null ? transactionAmmo.rounds : -1;
             switch (type)
             {
                 case "ur": ServerUnloadRound(msg); break;
@@ -905,8 +764,20 @@ public static class WeaponMpSync
                 case "ai": ServerAttachInstall(msg); break;
                 case "ad": ServerAttachDetach(msg); break;
                 case "tl": ServerTacticalState(msg); break;
-                case "mg": ServerMagState(msg); break;
+                case "em": ServerEjectMagazine(msg); break;
+                case "lm": ServerLoadMagazine(msg); break;
             }
+            bool accepted = type switch
+            {
+                "lm" => transactionGun != null && transactionGun.GetComponent<GunScript>()?.hasMag == true,
+                "em" => transactionGun != null && transactionGun.GetComponent<GunScript>()?.hasMag == false,
+                "ai" => transactionGun != null && transactionGun.GetComponent<GunAttachmentHolder>()?.attachmentIds.Contains(msg.Value<string>("a")) == true,
+                "ad" => transactionGun != null && transactionGun.GetComponent<GunAttachmentHolder>()?.attachmentIds.Contains(msg.Value<string>("a")) == false,
+                "ur" => transactionAmmo != null && transactionAmmo.rounds == beforeRounds - 1,
+                "tl" => transactionGun != null,
+                _ => false
+            };
+            return new JObject { ["accepted"] = accepted, ["reason"] = accepted ? "committed" : "validation failed or unsupported transaction" };
         }
         catch (Exception ex)
         {
@@ -923,18 +794,56 @@ public static class WeaponMpSync
         var newRounds = msg.Value<int>("r");
         var pos = new Vector2(msg.Value<float>("x"), msg.Value<float>("y"));
 
-        if (mag != null)
+        if (mag == null)
         {
-            var ammo = mag.GetComponent<AmmoScript>();
-            if (ammo != null) ammo.rounds = newRounds;
+            Plugin.Log.LogWarning($"[WeaponMpSync] ServerUnloadRound: mag not found (sid={msg.Value<ushort>("sid")}).");
+            return;
         }
 
-        if (string.IsNullOrEmpty(ammoId)) return;
+        var ammo = mag.GetComponent<AmmoScript>();
+        if (ammo == null || ammo.maxRounds <= 0)
+        {
+            Plugin.Log.LogWarning($"[WeaponMpSync] ServerUnloadRound rejected: mag '{mag.id}' has no AmmoScript capacity.");
+            return;
+        }
+
+        // 口径/弹种校验：只允许该弹匣"应该装"的子弹，杜绝客户端用任意物品 id 造物。
+        var expectedAmmoId = CaliberRegistry.GetAmmoForMag(mag.id)
+                             ?? AmmoScript.AmmoTypeToItem(ammo.ammoType);
+        if (string.IsNullOrEmpty(ammoId) || !string.Equals(ammoId, expectedAmmoId, StringComparison.OrdinalIgnoreCase))
+        {
+            Plugin.Log.LogWarning($"[WeaponMpSync] ServerUnloadRound rejected ammo '{ammoId}' for mag '{mag.id}' (expected '{expectedAmmoId}').");
+            return;
+        }
+
+        // 回放防护：必须是"比服务器镜像更少"的一次真实退弹。
+        // - newRounds < 0 或 > maxRounds：非法；
+        // - 镜像已有数据且 newRounds >= 当前 rounds：重复投递/回放，直接拒绝。
+        if (newRounds < 0 || newRounds > ammo.maxRounds)
+        {
+            Plugin.Log.LogWarning($"[WeaponMpSync] ServerUnloadRound rejected rounds={newRounds}/{ammo.maxRounds} for mag '{mag.id}'.");
+            return;
+        }
+        if (ammo.rounds <= 0 || newRounds != ammo.rounds - 1)
+        {
+            Plugin.Log.LogWarning($"[WeaponMpSync] ServerUnloadRound rejected: rounds={newRounds}, mirror={ammo.rounds}, mag '{mag.id}'.");
+            return;
+        }
+
+        ammo.rounds = newRounds;
+
+        pos = mag.transform.position;
+
         var go = Utils.Create(ammoId, pos, 0f);
         if (go != null)
         {
             go.AddComponent<FreshItemDrop>();
-            Plugin.Log.LogInfo($"[WeaponMpSync] Server spawned round '{ammoId}' for client unload.");
+            Plugin.Log.LogInfo($"[WeaponMpSync] Server spawned round '{ammoId}' for client unload (rounds={newRounds}/{ammo.maxRounds}).");
+        }
+        else
+        {
+            ammo.rounds++;
+            Plugin.Log.LogWarning($"[WeaponMpSync] Round creation failed; ammo restored for '{mag.id}'.");
         }
     }
 
@@ -969,14 +878,15 @@ public static class WeaponMpSync
         var gun = FindItemBySyncId(msg.Value<ushort>("gs"));
         var attachmentId = msg.Value<string>("a");
         var attachmentItem = FindItemBySyncId(msg.Value<ushort>("is"));
-        if (gun == null || attachmentId == null)
+        if (gun == null || attachmentItem == null || !IsKnownAttachmentId(attachmentId))
         {
-            Plugin.Log.LogWarning($"[WeaponMpSync] ServerAttachInstall: gun={(gun == null ? "null" : gun.id)}, attachment={attachmentId ?? "null"}.");
+            Plugin.Log.LogWarning($"[WeaponMpSync] ServerAttachInstall rejected: gun={(gun == null ? "null" : gun.id)}, attachment={attachmentId ?? "null"} (not a known attachment).");
             return;
         }
 
         // 服务器镜像枪可能还没有 GunAttachmentHolder（只有客户端本地在安装时才会
         // AddComponent）。如果不在这里补建，服务端就永远无法记录客户端安装的配件。
+        // 注意：以下校验必须放在修改 holder / 销毁镜像之前，避免拒绝后留下半完成状态。
         var holder = gun.GetComponent<GunAttachmentHolder>();
 
         // 霰弹枪（MP133/MP153/AA12）：暂时不支持安装任何配件。
@@ -988,10 +898,40 @@ public static class WeaponMpSync
             return;
         }
 
+        // 待安装的配件镜像必须与上报 id 一致、且确实在枪附近（防止凭 syncId 销毁他人物品）。
+        if (attachmentItem != null)
+        {
+            if (!string.Equals(attachmentItem.id, attachmentId, StringComparison.OrdinalIgnoreCase))
+            {
+                Plugin.Log.LogWarning($"[WeaponMpSync] ServerAttachInstall rejected: mirror id '{attachmentItem.id}' != '{attachmentId}'.");
+                return;
+            }
+            if (!IsNearGun(attachmentItem, gun))
+            {
+                Plugin.Log.LogWarning($"[WeaponMpSync] ServerAttachInstall rejected: attachment '{attachmentId}' too far from gun '{gun.id}'.");
+                return;
+            }
+        }
+
+        if (KrokMpHelper.IsTogetherInstalled)
+        {
+            SuppressorSystem.AttachToGun(gun, attachmentItem);
+            return;
+        }
         if (holder == null)
             holder = gun.gameObject.AddComponent<GunAttachmentHolder>();
         if (!holder.attachmentIds.Contains(attachmentId))
             holder.attachmentIds.Add(attachmentId);
+        if (attachmentItem != null && IsTacticalLightId(attachmentId))
+        {
+            float charge = attachmentItem.battery == null ? 0f : Mathf.Clamp01(attachmentItem.condition);
+            if (attachmentItem.battery == null) holder.noBatteryAttachments.Add(attachmentId);
+            else holder.noBatteryAttachments.Remove(attachmentId);
+            if (attachmentId == LasTac2ItemSystem.ItemKey) holder.lasTacCharge = charge;
+            else if (attachmentId == Klesch2UItemSystem.ItemKey) holder.kleschCharge = charge;
+            else if (attachmentId == BaldrProItemSystem.ItemKey) holder.baldrCharge = charge;
+            else if (attachmentId == TblItemSystem.ItemKey) holder.tblCharge = charge;
+        }
 
         // 镜像客户端本地安装时的 SKS 供弹方式切换，保证主机上的 SKS 也是正确的
         // Direct/Mag 状态（否则主机后续开枪/装弹会按旧模式处理）。
@@ -1013,8 +953,7 @@ public static class WeaponMpSync
         }
 
         // 刷新主机端枪械合成贴图，让主机上看到的枪也有配件外观。
-        try { SuppressorSystem.UpdateSuppressorVisual(gun); }
-        catch (Exception ex) { Plugin.Log.LogWarning($"[WeaponMpSync] Refresh visual after attach failed: {ex.Message}"); }
+        RefreshVisualIfChanged(gun);
 
         if (attachmentItem != null)
         {
@@ -1046,25 +985,42 @@ public static class WeaponMpSync
         }
 
         var id = msg.Value<string>("a");
+        if (!IsKnownAttachmentId(id))
+        {
+            Plugin.Log.LogWarning($"[WeaponMpSync] ServerAttachDetach rejected: '{id ?? "null"}' is not a known attachment.");
+            return;
+        }
+
         var holder = gun.GetComponent<GunAttachmentHolder>();
         if (holder == null)
             holder = gun.gameObject.AddComponent<GunAttachmentHolder>();
-        if (id != null)
-            holder.attachmentIds.Remove(id);
+
+        if (KrokMpHelper.IsTogetherInstalled)
+        {
+            SuppressorSystem.DetachCascade(gun, id);
+            return;
+        }
+
+        // 只有服务器镜像里确实装着这个配件才允许卸下并造物：
+        // Remove 返回 false 说明是重复投递/伪造请求（旧实现忽略返回值 → 可无限刷配件）。
+        if (!holder.attachmentIds.Remove(id!))
+        {
+            Plugin.Log.LogWarning($"[WeaponMpSync] ServerAttachDetach ignored: '{id}' not attached to gun '{gun.id}' (replay?).");
+            return;
+        }
 
         // SKS 卸下 SKS-A5 弹匣：恢复默认 10 发弹仓改件（与客户端本地逻辑一致）
-        if (id != null && string.Equals(id, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
+        if (string.Equals(id, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
             && !holder.attachmentIds.Contains(SksIntegralMagItemSystem.ItemKey))
         {
             holder.attachmentIds.Add(SksIntegralMagItemSystem.ItemKey);
         }
 
-        if (string.IsNullOrEmpty(id)) return;
-
         // 服务器端创建卸下的配件物品（Utils.Create 自动同步到所有客户端，包括发起客户端）
-        // 位置必须使用客户端上报的位置，而不是主机 PlayerCamera 的位置。
-        var spawnPos = new Vector2(msg.Value<float>("x"), msg.Value<float>("y"));
-        var spawned = Utils.Create(id, spawnPos, 0f);
+        // 位置必须使用客户端上报的位置，而不是主机 PlayerCamera 的位置；
+        // NaN / 超远坐标（> MaxAttachmentSpawnDistance）回落到枪的位置，避免把物品扔到地图外。
+        var spawnPos = ResolveAttachmentSpawnPos(msg, gun);
+        var spawned = Utils.Create(id!, spawnPos, 0f);
         if (spawned != null && IsTacticalLightId(id))
         {
             // 战术手电电量写回（延迟写回，Utils.Create 内部流程会覆盖 condition）。
@@ -1076,18 +1032,25 @@ public static class WeaponMpSync
             setter.hadBattery = msg["hb"] != null;
         }
 
-        // 应用枪械供弹状态（SKS 弹匣切换等）
+        // 应用枪械供弹状态（SKS 弹匣切换等）。
+        // 这些字段来自客户端，必须夹取到合法范围：否则可把主机镜像枪的
+        // magCapacity 改成任意值（旧实现直接赋值）。
         var gunScript = gun.GetComponent<GunScript>();
         if (gunScript != null)
         {
-            gunScript.feedType = (GunScript.FeedType)msg.Value<int>("ft");
-            gunScript.magCapacity = msg.Value<int>("mc");
-            gunScript.roundsInMag = msg.Value<int>("rm");
+            int feedType = msg.Value<int>("ft");
+            int magCapacity = Mathf.Clamp(msg.Value<int>("mc"), 0, MaxAllowedMagCapacity);
+            int roundsInMag = Mathf.Clamp(msg.Value<int>("rm"), 0, magCapacity);
+
+            gunScript.feedType = feedType == (int)GunScript.FeedType.Direct
+                ? GunScript.FeedType.Direct
+                : GunScript.FeedType.Mag;
+            gunScript.magCapacity = magCapacity;
+            gunScript.roundsInMag = roundsInMag;
         }
 
         // 刷新主机端枪械合成贴图，让主机端显示的卸下状态与客户端一致。
-        try { SuppressorSystem.UpdateSuppressorVisual(gun); }
-        catch (Exception ex) { Plugin.Log.LogWarning($"[WeaponMpSync] Refresh visual after detach failed: {ex.Message}"); }
+        RefreshVisualIfChanged(gun);
 
         // 客户端上报卸下后，把状态广播给其他非主机客户端。
         try
@@ -1108,6 +1071,97 @@ public static class WeaponMpSync
             || string.Equals(id, Klesch2UItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
             || string.Equals(id, BaldrProItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
             || string.Equals(id, TblItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>配件/被卸下物品允许距离枪械的最大距离（世界单位）。</summary>
+    private const float MaxAttachmentSpawnDistance = 12f;
+
+    /// <summary>客户端上报的弹匣容量上限（RPD 100 发 / X-47 50 发，留余量）。</summary>
+    private const int MaxAllowedMagCapacity = 150;
+
+    /// <summary>
+    /// 是否为"已知的可安装配件 id"。
+    ///
+    /// 目的：客户端上报的 `a` 字段是任意字符串，旧实现直接 `Utils.Create(id)`，
+    /// 等于允许客户端生成任意已注册物品（枪、护甲、食物……）。
+    /// 这里用两层白名单收口：
+    ///   1) `WeaponCacheBunker.WeaponPartIds`（配件掉落池，显式列表）；
+    ///   2) `GunAttachmentSlots.GetSlotType` 能识别出具体槽位的 id。
+    /// 工具类（多功能钳/维修套件）虽在掉落池里，但不是配件，单独排除。
+    /// 枪械/护甲/食物等会落到 None / Other，被拒绝。
+    /// </summary>
+    private static bool IsKnownAttachmentId(string? id)
+    {
+        if (string.IsNullOrEmpty(id)) return false;
+
+        // 工具不是配件：不允许通过"卸下配件"消息生成
+        if (string.Equals(id, LeathermanItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(id, WeaponRepairKitItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        foreach (var partId in WeaponCacheBunker.WeaponPartIds)
+            if (string.Equals(partId, id, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+        return GunAttachmentSlots.GetSlotType(id) switch
+        {
+            AttachmentSlotType.None => false,
+            AttachmentSlotType.Other => false,
+            _ => true,
+        };
+    }
+
+    /// <summary>物品是否在枪械附近（用于拦截"凭 syncId 销毁他人物品"）。</summary>
+    private static bool IsNearGun(Item? item, Item? gun)
+    {
+        if (item == null || gun == null) return false;
+        try
+        {
+            return Vector2.Distance(item.transform.position, gun.transform.position) <= MaxAttachmentSpawnDistance;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// 解析客户端上报的掉落位置；NaN/Infinity/超远坐标回落到枪的位置，
+    /// 避免把物品生成到地图外或跨图生成。
+    /// </summary>
+    private static Vector2 ResolveAttachmentSpawnPos(JObject msg, Item gun)
+    {
+        var pos = new Vector2(msg.Value<float>("x"), msg.Value<float>("y"));
+        if (float.IsNaN(pos.x) || float.IsNaN(pos.y) || float.IsInfinity(pos.x) || float.IsInfinity(pos.y))
+            return gun.transform.position;
+
+        try
+        {
+            if (Vector2.Distance(pos, gun.transform.position) > MaxAttachmentSpawnDistance)
+                return gun.transform.position;
+        }
+        catch { return gun.transform.position; }
+
+        return pos;
+    }
+
+    /// <summary>客机装弹匣后请求服务器销毁该弹匣镜像，避免背包/地上多出重复弹匣。</summary>
+    public static void ReportConsumeItem(Item item)
+    {
+        if (!KrokMpHelper.IsMultiplayer || KrokMpHelper.IsHost || KrokMpHelper.IsServer) return;
+        var sid = GetSyncId(item);
+        if (sid == null) return;
+        SendToServer(new JObject { ["t"] = "ci", ["sid"] = sid.Value });
+    }
+
+    private static void ServerConsumeItem(JObject msg)
+    {
+        var item = FindItemBySyncId(msg.Value<ushort>("sid"));
+        if (item == null)
+        {
+            Plugin.Log.LogWarning($"[WeaponMpSync] ServerConsumeItem: item not found (sid={msg.Value<ushort>("sid")}).");
+            return;
+        }
+        Plugin.Log.LogInfo($"[WeaponMpSync] Server consumed item '{item.id}' (sid={msg.Value<ushort>("sid")}).");
+        try { UnityEngine.Object.Destroy(item.gameObject); }
+        catch (Exception ex) { Plugin.Log.LogWarning($"[WeaponMpSync] ServerConsumeItem destroy failed: {ex.Message}"); }
     }
 
     private static void ServerMagState(JObject msg)
@@ -1134,6 +1188,7 @@ public static class WeaponMpSync
             var holder = gun.GetComponent<GunAttachmentHolder>();
             if (holder == null)
                 holder = gun.gameObject.AddComponent<GunAttachmentHolder>();
+            string oldVisual = string.Join("|", holder.attachmentIds) + ":" + holder.currentMagId;
             if (msg["att"] is JArray arr)
                 holder.attachmentIds = arr.OfType<JValue>()
                     .Select(v => v.Value<string>())
@@ -1141,6 +1196,7 @@ public static class WeaponMpSync
                     .ToList();
             holder.currentMagId = msg.Value<string>("mag") ?? "";
 
+            // nb 现在总是下发（可能是空数组）：空数组代表"远端也应清空"。
             if (msg["nb"] is JArray nbArr)
             {
                 holder.noBatteryAttachments.Clear();
@@ -1150,21 +1206,26 @@ public static class WeaponMpSync
                     if (!string.IsNullOrEmpty(id)) holder.noBatteryAttachments.Add(id);
                 }
             }
-            if (msg["lc"] != null) holder.lasTacCharge = msg.Value<float>("lc");
-            if (msg["kc"] != null) holder.kleschCharge = msg.Value<float>("kc");
-            if (msg["bc"] != null) holder.baldrCharge = msg.Value<float>("bc");
-            if (msg["tc"] != null) holder.tblCharge = msg.Value<float>("tc");
+
+            // 电量也总是下发，并夹取到 0~1（旧实现只在非默认值时发，充满电后远端永远是旧值）。
+            // 注意：字段缺失时保持原值，兼容"旧版主机 + 新版客户端"的混装场景。
+            if (msg["lc"] != null) holder.lasTacCharge = Mathf.Clamp(msg.Value<float>("lc"), 0f, 1f);
+            if (msg["kc"] != null) holder.kleschCharge = Mathf.Clamp(msg.Value<float>("kc"), 0f, 1f);
+            if (msg["bc"] != null) holder.baldrCharge = Mathf.Clamp(msg.Value<float>("bc"), 0f, 1f);
+            if (msg["tc"] != null) holder.tblCharge = Mathf.Clamp(msg.Value<float>("tc"), 0f, 1f);
 
             var gs = gun.GetComponent<GunScript>();
             if (gs != null)
             {
-                gs.hasMag = msg.Value<bool>("hm");
-                gs.roundsInMag = msg.Value<int>("rm");
-                gs.feedType = (GunScript.FeedType)msg.Value<int>("ft");
-                gs.magCapacity = msg.Value<int>("mc");
+                int ft = msg.Value<int>("ft");
+                int mc = Mathf.Clamp(msg.Value<int>("mc"), 0, MaxAllowedMagCapacity);
+                gs.feedType = ft == (int)GunScript.FeedType.Direct
+                    ? GunScript.FeedType.Direct
+                    : GunScript.FeedType.Mag;
+                gs.magCapacity = mc;
             }
 
-            // 恢复战术灯控制器，保证其他客户端有灯光组件。
+            // 恢复战术灯控制器（Attach 现在会保留已有状态），随后再按消息里的档位覆盖。
             if (holder.attachmentIds != null)
             {
                 if (holder.attachmentIds.Contains(LasTac2ItemSystem.ItemKey))
@@ -1176,9 +1237,18 @@ public static class WeaponMpSync
                 if (holder.attachmentIds.Contains(TblItemSystem.ItemKey))
                     TblController.Attach(gun);
             }
+            if (msg["tl"] is JArray tlArr)
+            {
+                foreach (var tok in tlArr.OfType<JObject>())
+                {
+                    var tid = tok.Value<string>("a");
+                    if (!string.IsNullOrEmpty(tid))
+                        ApplyTacticalState(gun, tid!, tok.Value<int>("m"));
+                }
+            }
 
-            SuppressorSystem.UpdateSuppressorVisual(gun);
-            SuppressorSystem.UpdateMagVisual(gun);
+            string newVisual = string.Join("|", holder.attachmentIds) + ":" + holder.currentMagId;
+            RefreshVisualIfChanged(gun);
         }
         catch (Exception ex)
         {
@@ -1195,13 +1265,16 @@ public static class WeaponMpSync
         var gs = gun.GetComponent<GunScript>();
         if (gs != null)
         {
+            int ft = msg.Value<int>("ft");
+            int mc = Mathf.Clamp(msg.Value<int>("mc"), 0, MaxAllowedMagCapacity);
             gs.hasMag = msg.Value<bool>("hm");
-            gs.roundsInMag = msg.Value<int>("rm");
-            gs.feedType = (GunScript.FeedType)msg.Value<int>("ft");
-            gs.magCapacity = msg.Value<int>("mc");
+            gs.feedType = ft == (int)GunScript.FeedType.Direct
+                ? GunScript.FeedType.Direct
+                : GunScript.FeedType.Mag;
+            gs.magCapacity = mc;
+            gs.roundsInMag = Mathf.Clamp(msg.Value<int>("rm"), 0, mc);
         }
-        try { SuppressorSystem.UpdateMagVisual(gun); }
-        catch (Exception ex) { Plugin.Log.LogWarning($"[WeaponMpSync] Mag visual refresh failed: {ex.Message}"); }
+        RefreshVisualIfChanged(gun);
     }
 
     private static void ServerTacticalState(JObject msg)
@@ -1285,8 +1358,7 @@ public static class WeaponMpSync
 
         Plugin.Log.LogInfo($"[WeaponMpSync] Client applied broadcast attach '{id}' to gun syncId={msg.Value<ushort>("gs")}.");
 
-        try { SuppressorSystem.UpdateSuppressorVisual(gun); }
-        catch (Exception ex) { Plugin.Log.LogWarning($"[WeaponMpSync] Client visual refresh after attach failed: {ex.Message}"); }
+        RefreshVisualIfChanged(gun);
     }
 
     private static void ClientAttachDetach(JObject msg)
@@ -1321,8 +1393,7 @@ public static class WeaponMpSync
 
         Plugin.Log.LogInfo($"[WeaponMpSync] Client applied broadcast detach '{id}' from gun syncId={msg.Value<ushort>("gs")}.");
 
-        try { SuppressorSystem.UpdateSuppressorVisual(gun); }
-        catch (Exception ex) { Plugin.Log.LogWarning($"[WeaponMpSync] Client visual refresh after detach failed: {ex.Message}"); }
+        RefreshVisualIfChanged(gun);
     }
 
     // === 客户端广播 handler（接收服务器广播的建筑操作） ===
@@ -1335,6 +1406,19 @@ public static class WeaponMpSync
             // 且主机端已在服务器 handler 中直接执行过。此检查是冗余安全网。
             if (KrokMpHelper.IsHost) return;
             if (payload is not JObject msg) return;
+            if (msg["gs"] != null)
+            {
+                var id = msg.Value<ushort>("gs");
+                long revision = msg.Value<long>("gunRevision");
+                if (GunRevisions.TryGetValue(id, out var current) && revision < current) return;
+                GunRevisions[id] = revision;
+                if (FindItemBySyncId(id) == null)
+                {
+                    if (PendingEntityState.Count < 256 || PendingEntityState.ContainsKey(id))
+                        PendingEntityState[id] = (JObject)msg.DeepClone();
+                    return;
+                }
+            }
 
             switch (msg.Value<string>("t"))
             {
@@ -1374,6 +1458,17 @@ public static class WeaponMpSync
     /// <summary>广播给所有非主机客户端（includeHost=false）。主机端由服务器 handler 直接执行。</summary>
     private static void Broadcast(JObject msg)
     {
+        if (msg["gs"] != null)
+        {
+            GunRevisions.TryGetValue(msg.Value<ushort>("gs"), out var revision);
+            msg["gunRevision"] = revision;
+        }
+        if (KrokMpHelper.IsTogetherInstalled)
+        {
+            TogetherMpTransport.Broadcast(msg);
+            return;
+        }
+
         try
         {
             if (MultiplayerApi.Broadcast(Channel, msg, includeHost: false)) return;
@@ -1383,8 +1478,7 @@ public static class WeaponMpSync
             Plugin.Log.LogWarning($"[WeaponMpSync] Broadcast failed: {ex.Message}");
         }
 
-        // CUCoreLib 通道不可用时，走本模组自带的原始 KrokMP 消息广播。
-        BroadcastRaw(msg);
+
     }
 
     // === 建筑定位辅助（两端世界种子一致，位置可定位） ===

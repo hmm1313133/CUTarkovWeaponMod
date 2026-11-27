@@ -15,7 +15,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -5%（knockBack × 0.95）
 /// - 听力损伤 -65%（loudness × 0.35）
-/// - 开镜速度 +0.35s（AimSystem.AttachmentAimTimeDelta +0.35，减慢）
+/// - 开镜速度 +0.12s（AimSystem.AttachmentAimTimeDelta +0.35，减慢）
 /// - 取消枪口火光
 ///
 /// AXMC 专属枪口槽。
@@ -31,7 +31,7 @@ public static class HekateDt338ItemSystem
 
     public const float KnockBackMult = 0.95f;   // 后坐力 -5%
     public const float LoudnessMult = 0.35f;    // 听力损伤 -65%
-    public const float AimTimeDelta = 0.35f;    // 开镜速度 +0.35s（减慢）
+    public const float AimTimeDelta = 0.12f;    // 开镜速度 +0.12s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

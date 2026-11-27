@@ -11,7 +11,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// <summary>
 /// B&T OEM .45 ACP UMP 消音器【UMP OEM】。
 /// 效果：噪音 -60%（loudness × 0.40）、后坐力 -7%（knockBack × 0.93）、
-/// 瞄准速度 +0.15s。仅 UMP45 可安装，占用枪口槽。
+/// 瞄准速度 +0.05s。仅 UMP45 可安装，占用枪口槽。
 /// 视觉：11x4 枪口小贴图；音效：ump_silenced.wav。
 /// </summary>
 public static class UmpOemItemSystem
@@ -20,9 +20,9 @@ public static class UmpOemItemSystem
     public const string BaseGameItemId = "bruisekit";
 
     public static string DisplayName => WModLoc.Tr("ump_oem.name", "B&T OEM .45 ACP UMP 消音器【UMP OEM】");
-    public static string Description => WModLoc.Tr("ump_oem.desc", "一款专为 UMP45 冲锋枪设计的消音器，具备带锁止机构的快拆接口，便于快速安装和拆卸。由 HK 公司从瑞士 Brugger & Thomet 进口，相当少见。\n\n<color=#4fc3f7>安装后噪音损伤 -60%，后坐力 -7%，瞄准速度 +0.15s</color>");
+    public static string Description => WModLoc.Tr("ump_oem.desc", "一款专为 UMP45 冲锋枪设计的消音器，具备带锁止机构的快拆接口，便于快速安装和拆卸。由 HK 公司从瑞士 Brugger & Thomet 进口，相当少见。\n\n<color=#4fc3f7>安装后噪音损伤 -60%，后坐力 -7%，瞄准速度 +0.05s</color>");
 
-    public const float AimTimeDelta = 0.15f;
+    public const float AimTimeDelta = 0.05f;
     public const float KnockBackMult = 0.93f;
     public const float LoudnessMult = 0.40f;
 
@@ -180,16 +180,7 @@ public static class UmpOemItemSystem
 
     private static AudioClip? LoadWavSync(string path)
     {
-        try
-        {
-            using var uwr = UnityEngine.Networking.UnityWebRequestMultimedia.GetAudioClip("file:///" + path, AudioType.WAV);
-            uwr.SendWebRequest();
-            while (!uwr.isDone) { }
-            if (uwr.result == UnityEngine.Networking.UnityWebRequest.Result.Success)
-                return UnityEngine.Networking.DownloadHandlerAudioClip.GetContent(uwr);
-        }
-        catch { }
-        return null;
+        return AudioClipCache.Get(path);
     }
 
     private static void ResizeColliderToSprite(Item item)

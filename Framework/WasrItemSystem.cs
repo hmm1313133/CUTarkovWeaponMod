@@ -13,7 +13,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// 效果：
 /// - 后坐力 -2.3%（knockBack × 0.977）
 /// - 每发耐久损耗 +0.5%（conditionLossPerShot × 1.005）
-/// - 瞄准速度 -0.17s（AimSystem）
+/// - 瞄准速度 -0.09s（AimSystem）
 /// 特殊：安装后不可再装战术设备和前握把（SuppressorSystem 处理互斥）。
 /// 贴图尺寸略大，合成时上方对齐。
 /// </summary>

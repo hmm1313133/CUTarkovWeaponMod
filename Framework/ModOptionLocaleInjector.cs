@@ -23,12 +23,6 @@ public static class ModOptionLocaleInjector
         { "cutarkovweapon.tacticaldevicekeydsc", ("切换战术设备（手电/激光）的开关状态。", "Toggle the tactical device (light/laser) on/off.") },
         { "cutarkovweapon.gunsmithkey", ("改枪面板", "Gunsmith Panel") },
         { "cutarkovweapon.gunsmithkeydsc", ("打开/关闭改枪面板。", "Open/close the gunsmith panel.") },
-        { "cutarkovweapon.gunhotkey_rack", ("拉栓", "Rack Gun") },
-        { "cutarkovweapon.gunhotkey_rackdsc", ("拉栓/上膛当前手持枪械。", "Rack/charge the held gun.") },
-        { "cutarkovweapon.gunhotkey_unloadmag", ("卸下弹匣", "Unload Magazine") },
-        { "cutarkovweapon.gunhotkey_unloadmagdsc", ("从当前手持枪械卸下弹匣。", "Unload the magazine from the held gun.") },
-        { "cutarkovweapon.gunhotkey_safety", ("切换保险", "Toggle Safety") },
-        { "cutarkovweapon.gunhotkey_safetydsc", ("切换当前手持枪械的保险状态。", "Toggle the safety of the held gun.") },
         { "cutarkovweapon.gunhotkey_checkammo", ("检查弹药", "Check Ammo") },
         { "cutarkovweapon.gunhotkey_checkammodsc", ("检查当前手持枪械的弹药余量。", "Check the ammo count of the held gun.") },
     };

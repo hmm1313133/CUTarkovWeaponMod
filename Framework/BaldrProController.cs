@@ -38,11 +38,21 @@ public sealed class BaldrProController : MonoBehaviour
     {
         if (gunItem == null) return null!;
         var ctrl = gunItem.gameObject.GetComponent<BaldrProController>();
-        if (ctrl == null) ctrl = gunItem.gameObject.AddComponent<BaldrProController>();
+        if (ctrl != null)
+        {
+            // 已存在：保留当前档位，不重置（避免全量状态同步周期性关灯）。
+            ctrl._gunItem = gunItem;
+            return ctrl;
+        }
+
+        ctrl = gunItem.gameObject.AddComponent<BaldrProController>();
         ctrl._gunItem = gunItem;
         ctrl._mode = Mode.Off;
         return ctrl;
     }
+
+    /// <summary>当前档位（供全量状态同步读取）。</summary>
+    public int NetworkState => (int)_mode;
 
     /// <summary>从多人同步消息设置档位。</summary>
     public void SetNetworkMode(int mode)

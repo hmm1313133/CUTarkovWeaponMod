@@ -14,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -11%（knockBack × 0.89）
-/// - 瞄准速度 +0.12s（AimSystem.AttachmentAimTimeDelta +0.12，减慢）
+/// - 瞄准速度 +0.04s（AimSystem.AttachmentAimTimeDelta +0.12，减慢）
 ///
 /// AKM 专属枪口槽；SKS 可通过 WT0032-1 转接器安装。
 /// 交互：改枪面板（G 键）安装/卸下。
@@ -28,7 +28,7 @@ public static class SrvvAkmItemSystem
     public static string Description => I18n.Tr("srvvakm.desc");
 
     public const float KnockBackMult = 0.89f;   // 后坐力 -11%
-    public const float AimTimeDelta = 0.12f;    // 瞄准速度 +0.12s（减慢）
+    public const float AimTimeDelta = 0.04f;    // 瞄准速度 +0.04s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

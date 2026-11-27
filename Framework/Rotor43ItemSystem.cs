@@ -14,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -2.5%（knockBack × 0.975）
 /// - 听力损伤 -40%（loudness × 0.6）
-/// - 开镜速度 +0.6s（AimSystem.AttachmentAimTimeDelta +0.6，减慢）
+/// - 开镜速度 +0.21s（AimSystem.AttachmentAimTimeDelta +0.6，减慢）
 ///
 /// 安装要求：
 /// - 需要 Leatherman 工具钳（ToolSystem.AttachmentRequiresLeatherman）
@@ -36,7 +36,7 @@ public static class Rotor43ItemSystem
     public const float KnockBackMult = 0.975f;   // 后坐力 -2.5%
     public const float LoudnessMult = 0.6f;      // 听力损伤 -40%
     public const float ConditionLossMult = 1.12f; // 每发耐久损耗 +12%
-    public const float AimTimeDelta = 0.6f;      // 开镜速度 +0.6s（减慢）
+    public const float AimTimeDelta = 0.21f;      // 开镜速度 +0.21s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

@@ -30,7 +30,7 @@ public static class SuppressorSystem
     private const float LoudnessMult = 0.35f;          // -65%
     private const float KnockBackMult = 0.985f;        // -1.5%
     private const float ConditionLossMult = 1.10f;     // +10%
-    private const float SuppressorSpreadMult = 1.05f;   // 精准度 -5%（描述与面板均已声明，此前误置为 1f）
+    private const float SuppressorSpreadMult = 1.00f;   // 2026-11 重平衡：消音器不再降低精度（原 1.05）
     private const float SuppressorBarrelRetreat = 0.35f; // 装消音器时弹道起点往后挪（单位，≈5px PPI14）
     private const float LongBarrelMuzzleOffset = 1.14f; // 加长枪管时火光/弹道起点往右挪（单位，≈16px PPI14）
 
@@ -172,7 +172,7 @@ public static class SuppressorSystem
             else if (id == HekateDt338ItemSystem.ItemKey) { kb *= HekateDt338ItemSystem.KnockBackMult; ld *= HekateDt338ItemSystem.LoudnessMult; }
             else if (id == Tmb338lmItemSystem.ItemKey) { kb *= Tmb338lmItemSystem.KnockBackMult; }
             else if (id == Tsm338lmItemSystem.ItemKey) { kb *= Tsm338lmItemSystem.KnockBackMult; ld *= Tsm338lmItemSystem.LoudnessMult; }
-            else if (id == Dvl10SilencedItemSystem.ItemKey) { kb *= Dvl10SilencedItemSystem.KnockBackMult; sp *= Dvl10SilencedItemSystem.SpreadMult; }
+            else if (id == Dvl10SilencedItemSystem.ItemKey) { kb *= Dvl10SilencedItemSystem.KnockBackMult; ld *= Dvl10SilencedItemSystem.LoudnessMult; sp *= Dvl10SilencedItemSystem.SpreadMult; }
             else if (id == UmpOemItemSystem.ItemKey) { kb *= UmpOemItemSystem.KnockBackMult; ld *= UmpOemItemSystem.LoudnessMult; }
             else if (id == AkmLItemSystem.ItemKey) { cd *= AkmLItemSystem.ConditionLossMult; }
             else if (id == PdcItemSystem.ItemKey) { cd *= PdcItemSystem.ConditionLossMult; }
@@ -192,7 +192,7 @@ public static class SuppressorSystem
             else if (id == GlockLw9ItemSystem.ItemKey) { kb *= GlockLw9ItemSystem.KnockBackMult; }
             else if (id == GlockOsprey9ItemSystem.ItemKey) { kb *= GlockOsprey9ItemSystem.KnockBackMult; ld *= GlockOsprey9ItemSystem.NoiseMult; cd *= GlockOsprey9ItemSystem.DurabilityMult; }
             else if (id == GlockSrd9ItemSystem.ItemKey) { kb *= GlockSrd9ItemSystem.KnockBackMult; ld *= GlockSrd9ItemSystem.NoiseMult; cd *= GlockSrd9ItemSystem.DurabilityMult; }
-            else if (id == P90AttenuatorItemSystem.ItemKey) { kb *= P90AttenuatorItemSystem.KnockBackMult; }
+            else if (id == P90AttenuatorItemSystem.ItemKey) { kb *= P90AttenuatorItemSystem.KnockBackMult; ld *= P90AttenuatorItemSystem.LoudnessMult; }
             else if (id == M4LongBarrelItemSystem.ItemKey) { kb *= M4LongBarrelItemSystem.KnockBackMult; sp *= M4LongBarrelItemSystem.SpreadMult; }
     }
 
@@ -1512,7 +1512,7 @@ public static class SuppressorSystem
                         if (IsMuzzleItem(id))
                             toDetach.Add(id);
                     }
-                    if (!dryRun)
+                    if (!dryRun && (!KrokMpHelper.IsMultiplayer || KrokMpHelper.IsHost || KrokMpHelper.IsServer))
                     {
                         foreach (var id in toDetach)
                             DetachCascade(gun, id);
@@ -1603,7 +1603,14 @@ public static class SuppressorSystem
                 return false;
             }
             if (dryRun) return true;
-
+            if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+            {
+                var script = gun.GetComponent<GunScript>();
+                return WeaponMpSync.ReportAttachInstall(gun, attachment.id, attachment,
+                    script != null ? (int)script.feedType : 0,
+                    script != null ? script.magCapacity : 0,
+                    script != null ? script.roundsInMag : 0);
+            }
 
             var holder = gun.GetComponent<GunAttachmentHolder>();
             if (holder == null) holder = gun.gameObject.AddComponent<GunAttachmentHolder>();
@@ -1742,7 +1749,7 @@ public static class SuppressorSystem
 
             // 多人客户端：上报服务器（服务器端枪镜像 attachmentIds.Add + 销毁配件物品镜像）。
             // attachmentIds 是自定义组件字段，KrokMP 不同步，必须显式上报。
-            if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
+            if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
             {
                 // 先清除 KrokMP 的本地槽位快照，否则把配件从槽位移出/销毁会被 KrokMP
                 // 误判为“丢到地上”，服务器端会多生成一个配件在地上。
@@ -1750,7 +1757,7 @@ public static class SuppressorSystem
                 WeaponMpSync.ReportAttachInstall(gun, attachment.id, attachment, syncFt, syncMc, syncRm);
             }
             // 多人主机：本地就是权威，但要主动把自定义 attachmentIds 广播给客户端。
-            else if (KrokMpHelper.IsMultiplayer && KrokMpHelper.IsHost)
+            else if (KrokMpHelper.IsMultiplayer && (KrokMpHelper.IsHost || KrokMpHelper.IsServer))
             {
                 WeaponMpSync.BroadcastAttachInstall(gun, attachment.id, syncFt, syncMc, syncRm);
             }
@@ -1918,9 +1925,19 @@ public static class SuppressorSystem
         {
             InvalidateSightZoomCache(gun);
             var holder = gun.GetComponent<GunAttachmentHolder>();
-            if (holder == null || !holder.attachmentIds.Remove(id)) return;
+            if (holder == null || !holder.attachmentIds.Contains(id)) return;
+            if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+            {
+                var script = gun.GetComponent<GunScript>();
+                WeaponMpSync.ReportAttachDetach(gun, id, 0f, false,
+                    script != null ? (int)script.feedType : 0,
+                    script != null ? script.magCapacity : 0,
+                    script != null ? script.roundsInMag : 0, gun.transform.position);
+                return;
+            }
+            holder.attachmentIds.Remove(id);
 
-            var body = PlayerCamera.main?.body;
+            var body = gun.GetComponentInParent<Body>() ?? PlayerCamera.main?.body;
             var spawnPos = body != null
                 ? (Vector2)body.transform.position + UnityEngine.Random.insideUnitCircle * 1.2f
                 : (Vector2)gun.transform.position;
@@ -1944,7 +1961,7 @@ public static class SuppressorSystem
             // 多人客户端：物品由服务器创建后同步回来，本地跳过创建（避免重复）。
             // 仅当枪已注册网络对象（有 syncId）时才走上报路径；否则退回本地创建，
             // 避免上报失败导致配件从 attachmentIds 移除后永久丢失。
-            bool mpClient = KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost
+            bool mpClient = KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer
                             && WeaponMpSync.CanSync(gun);
             bool skipCreate = mpClient;
 
@@ -2110,7 +2127,7 @@ public static class SuppressorSystem
                     spawnPos);
             }
             // 多人主机：本地就是权威，把自定义 attachmentIds 变更广播给客户端。
-            else if (KrokMpHelper.IsMultiplayer && KrokMpHelper.IsHost)
+            else if (KrokMpHelper.IsMultiplayer && (KrokMpHelper.IsHost || KrokMpHelper.IsServer))
             {
                 var gsForSync = gun.GetComponent<GunScript>();
                 WeaponMpSync.BroadcastAttachDetach(
@@ -2915,13 +2932,15 @@ public static class SuppressorSystem
                     }
                 }
 
-                // ===== DVL-10 消音枪管枪口组合效果：后坐力 -15%、精准度 +5% + 消音枪声 =====
+                // ===== DVL-10 消音枪管枪口组合效果：后坐力 -15%、响度 -65%、精准度 +5% + 消音枪声 =====
                 if (HasAttachment(Dvl10SilencedItemSystem.ItemKey))
                 {
                     __state.active = true;
                     if (!__state.knockBackChanged) { __state.knockBack = __instance.knockBack; __state.knockBackChanged = true; }
+                    if (!__state.loudnessChanged) { __state.loudness = __instance.loudness; __state.loudnessChanged = true; }
                     if (!__state.spreadChanged) { __state.verticalSpread = __instance.verticalSpread; __state.spreadChanged = true; }
                     __instance.knockBack *= Dvl10SilencedItemSystem.KnockBackMult;
+                    __instance.loudness *= Dvl10SilencedItemSystem.LoudnessMult;
                     if (!shotgun) __instance.verticalSpread *= Dvl10SilencedItemSystem.SpreadMult;
 
                     // 更换枪声为消音版
@@ -3025,12 +3044,14 @@ public static class SuppressorSystem
                     }
                 }
 
-                // ===== P90 Attenuator 消音器：后坐力 -10% + 消音音效 + 取消火光 =====
+                // ===== P90 Attenuator 消音器：后坐力 -10%、响度 -45% + 消音音效 + 取消火光 =====
                 if (HasAttachment(P90AttenuatorItemSystem.ItemKey))
                 {
                     __state.active = true;
                     if (!__state.knockBackChanged) { __state.knockBack = __instance.knockBack; __state.knockBackChanged = true; }
+                    if (!__state.loudnessChanged) { __state.loudness = __instance.loudness; __state.loudnessChanged = true; }
                     __instance.knockBack *= P90AttenuatorItemSystem.KnockBackMult;
+                    __instance.loudness *= P90AttenuatorItemSystem.LoudnessMult;
 
                     if (!__state.fireSoundChanged) { __state.fireSound = __instance.fireSound; __state.fireSoundChanged = true; }
                     var p90Silenced = P90AttenuatorItemSystem.TryLoadSilencedSound();
@@ -3348,8 +3369,8 @@ public static class SuppressorSystem
             return true;
         }
 
-        [HarmonyPostfix]
-        public static void Postfix(GunScript __instance, State __state)
+        [HarmonyFinalizer]
+        public static void RestoreAfterFire(GunScript __instance, State __state)
         {
             // 清除 Fire 时机标志（必须在 early return 之前，确保每次 Fire 后都复位）
             InFire = false;
@@ -3605,15 +3626,6 @@ public static class SuppressorSystem
 
     private static AudioClip? LoadWavSync(string path)
     {
-        try
-        {
-            using var uwr = UnityWebRequestMultimedia.GetAudioClip("file:///" + path, AudioType.WAV);
-            uwr.SendWebRequest();
-            while (!uwr.isDone) { }
-            if (uwr.result == UnityWebRequest.Result.Success)
-                return DownloadHandlerAudioClip.GetContent(uwr);
-        }
-        catch { }
-        return null;
+        return AudioClipCache.Get(path);
     }
 }

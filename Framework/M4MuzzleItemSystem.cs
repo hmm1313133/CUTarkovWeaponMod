@@ -18,7 +18,7 @@ namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
 /// KAC QDSS NT-4 5.56x45 消音器 (FDE)【NT-4】。
-/// 效果：后坐力 -6%、听力损伤 -50%、精准度 -1%、瞄准速度 +1s、每发耐久损耗 +9%。
+/// 效果：后坐力 -6%、听力损伤 -50%、瞄准速度 +0.35s、每发耐久损耗 +9%。
 /// </summary>
 public static class Nt4ItemSystem
 {
@@ -30,8 +30,8 @@ public static class Nt4ItemSystem
 
     public const float KnockBackMult = 0.94f;    // 后坐力 -6%
     public const float LoudnessMult = 0.5f;      // 听力损伤 -50%
-    public const float SpreadMult = 1.01f;        // 精准度 -1%（描述已声明，此前误置为 1f）
-    public const float AimTimeDelta = 1.0f;      // 瞄准速度 +1s（减慢）
+    public const float SpreadMult = 1.00f;        // 2026-11 重平衡：消音器不再降低精度（原 1.01）
+    public const float AimTimeDelta = 0.35f;      // 瞄准速度 +0.35s（减慢）
     public const float ConditionLossMult = 1.09f; // 每发耐久损耗 +9%
 
     private const float Weight = 0.1f;
@@ -173,7 +173,7 @@ public static class Nt4ItemSystem
 
 /// <summary>
 /// SilencerCo SAKER ASR 556 5.56x45 消音器【SAKER ASR 556】。
-/// 效果：后坐力 -8.5%、听力损伤 -48%、精准度 -2.2%、每发耐久损耗 +7.5%、瞄准速度 +0.65s。
+/// 效果：后坐力 -8.5%、听力损伤 -48%、每发耐久损耗 +7.5%、瞄准速度 +0.23s。
 /// </summary>
 public static class SakerItemSystem
 {
@@ -185,9 +185,9 @@ public static class SakerItemSystem
 
     public const float KnockBackMult = 0.915f;   // 后坐力 -8.5%
     public const float LoudnessMult = 0.52f;     // 听力损伤 -48%
-    public const float SpreadMult = 1.022f;       // 精准度 -2.2%（描述已声明，此前误置为 1f）
+    public const float SpreadMult = 1.00f;       // 2026-11 重平衡：消音器不再降低精度（原 1.022）
     public const float ConditionLossMult = 1.075f; // 每发耐久损耗 +7.5%
-    public const float AimTimeDelta = 0.65f;     // 瞄准速度 +0.65s（减慢）
+    public const float AimTimeDelta = 0.23f;     // 瞄准速度 +0.23s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -328,7 +328,7 @@ public static class SakerItemSystem
 
 /// <summary>
 /// Noveske KX3 5.56x45 AR-15 消焰器【KX3】。
-/// 效果：瞄准速度 +0.15s、后坐力 -5%、每发耐久损耗 -5%。
+/// 效果：瞄准速度 +0.05s、后坐力 -5%、每发耐久损耗 -5%。
 /// </summary>
 public static class Kx3ItemSystem
 {
@@ -340,7 +340,7 @@ public static class Kx3ItemSystem
 
     public const float KnockBackMult = 0.95f;    // 后坐力 -5%
     public const float ConditionLossMult = 0.95f; // 每发耐久损耗 -5%
-    public const float AimTimeDelta = 0.15f;     // 瞄准速度 +0.15s（减慢）
+    public const float AimTimeDelta = 0.05f;     // 瞄准速度 +0.05s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -481,7 +481,7 @@ public static class Kx3ItemSystem
 
 /// <summary>
 /// Vendetta Precision VP-09 Interceptor 5.56x45 AR-15 膛口制退器【VP-09】。
-/// 效果：后坐力 -7.5%、瞄准速度 +0.12s。
+/// 效果：后坐力 -7.5%、瞄准速度 +0.04s。
 /// </summary>
 public static class Vp09ItemSystem
 {
@@ -492,7 +492,7 @@ public static class Vp09ItemSystem
     public static string Description => I18n.Tr("vp09.desc");
 
     public const float KnockBackMult = 0.925f;   // 后坐力 -7.5%
-    public const float AimTimeDelta = 0.12f;     // 瞄准速度 +0.12s（减慢）
+    public const float AimTimeDelta = 0.04f;     // 瞄准速度 +0.04s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

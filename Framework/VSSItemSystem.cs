@@ -101,8 +101,8 @@ public static class VSSItemSystem
             }
 
             // 调整枪管位置：VSS有整体式消音器，枪管较长
-            if (gun.barrel != null)
-                gun.barrel.localPosition += new Vector3(3f, 0f, 0f);
+            // （幂等：模板注入/读档重复配置不会累加）
+            GunBarrelOffset.Apply(item, gun, new Vector3(3f, 0f, 0f), Vector3.zero);
             // 禁用枪口火光：VSS整体式消音器不产生可见火光
             if (gun.muzzleParticle != null)
             {
@@ -312,16 +312,7 @@ public static class VSSItemSystem
 
     private static AudioClip? LoadWavSync(string path)
     {
-        try
-        {
-            using var uwr = UnityWebRequestMultimedia.GetAudioClip("file:///" + path, AudioType.WAV);
-            uwr.SendWebRequest();
-            while (!uwr.isDone) { }
-            if (uwr.result == UnityWebRequest.Result.Success)
-                return DownloadHandlerAudioClip.GetContent(uwr);
-        }
-        catch { }
-        return null;
+        return AudioClipCache.Get(path);
     }
 }
 

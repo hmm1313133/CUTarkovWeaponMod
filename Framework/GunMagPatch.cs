@@ -2618,8 +2618,14 @@ public static class GunLoadMagPatch
             // （AA-12 基于 shotgun prefab，原生 feedType=Direct，需跳过此检查）
             if (!__instance.hasMag)
             {
+                if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+                {
+                    WeaponMpSync.RequestLoadMagazine(item, ammoItem);
+                    return false;
+                }
                 __instance.hasMag = true;
-                __instance.roundsInMag = ammo.rounds;
+                __instance.magCapacity = ammo.maxRounds;
+                __instance.roundsInMag = Mathf.Clamp(ammo.rounds, 0, ammo.maxRounds);
 
                 // 记录当前弹匣ID（多弹匣：卸载时生成正确弹匣）
                 var holder = __instance.GetComponent<GunAttachmentHolder>();
@@ -2650,7 +2656,6 @@ public static class GunLoadMagPatch
                 // 否则"弹匣从槽位移出/被销毁"会被 KrokMP 误判为"丢到地上"，
                 // 服务器会把镜像弹匣丢在地上 → 枪里一梭子 + 地上多一个同样的弹匣。
                 // （该函数内部自带 MP 判断：单机 / 主机调用是空操作）
-                WeaponMpSync.SuppressLocalInventoryDrop(ammoItem);
 
                 UnityEngine.Object.Destroy(ammo.gameObject);
 
@@ -2726,6 +2731,13 @@ public static class GunUnloadMagPatch
         if (!GunToMagMap.ContainsKey(item.id))
             return true;
 
+        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+        {
+            if (!WeaponMpSync.RequestEjectMagazine(item))
+                Plugin.Log.LogWarning($"[GunMagPatch] Failed to request magazine eject for '{item.id}'.");
+            return false;
+        }
+
         // 播放自定义 magout 音效
         if (MagOutSoundMap.TryGetValue(item.id, out var soundInfo))
         {
@@ -2753,7 +2765,15 @@ public static class GunUnloadMagPatch
         }
 
         AimSystem.InvalidateAimTimeCache(__instance.GetComponent<Item>());
-        SpawnCustomMagazine(__instance, magId, __instance.roundsInMag);
+        // 客机本地生成弹匣没有 SyncInfo，会掉地变成错误物品；交给主机权威生成。
+        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+        {
+            Plugin.Log.LogInfo($"[GunMagPatch] Client skipped local magazine spawn for '{magId}' (server-authoritative).");
+        }
+        else
+        {
+            SpawnCustomMagazine(__instance, magId, __instance.roundsInMag);
+        }
         SuppressorSystem.UpdateMagVisual(__instance.GetComponent<Item>());
 
         // SKS 卸下弹匣：切换为无弹匣贴图（sks_magout.png）
@@ -2780,14 +2800,25 @@ public static class GunUnloadMagPatch
         try
         {
             var body = gun.body;
-            if (body == null)
+            if (body == null && !KrokMpHelper.IsMultiplayer)
             {
                 Plugin.Log.LogWarning($"[GunMagPatch] No body found for magazine spawn.");
                 return;
             }
 
+            if (KrokMpHelper.IsMultiplayer)
+            {
+                if (!KrokMpHelper.IsHost && !KrokMpHelper.IsServer) return;
+                var networkGo = Utils.Create(magId, gun.transform.position, 0f);
+                var networkAmmo = networkGo != null ? networkGo.GetComponent<AmmoScript>() : null;
+                if (networkAmmo != null) networkAmmo.rounds = Mathf.Clamp(rounds, 0, networkAmmo.maxRounds);
+                if (networkGo != null) networkGo.AddComponent<FreshItemDrop>();
+                return;
+            }
+
             // 基于原版 riflemagazine prefab 创建弹匣实例
-            var prefab = Resources.Load<GameObject>("riflemagazine");
+            // （缺失时按回退链换用 smallmagazine；两者都缺才放弃，避免弹匣静默消失）
+            var prefab = VanillaPrefabFallback.Load("riflemagazine", out var usedMagPrefabId);
             if (prefab == null)
             {
                 Plugin.Log.LogWarning($"[GunMagPatch] riflemagazine prefab not found, cannot spawn '{magId}'.");
@@ -2803,7 +2834,7 @@ public static class GunUnloadMagPatch
             }
 
             // 配置自定义弹匣
-            var request = new MedicalGrantRequest(magId, magId, 1, "MagUnload", "riflemagazine");
+            var request = new MedicalGrantRequest(magId, magId, 1, "MagUnload", usedMagPrefabId);
             if (magId == AXMCMagItemSystem.ItemKey)
                 AXMCMagItemSystem.ConfigureSpawnedItem(newItem, request);
             else if (magId == DVL10MagItemSystem.ItemKey)
@@ -2972,15 +3003,6 @@ public static class GunMagSoundHelper
 
     private static AudioClip? LoadWavSync(string path)
     {
-        try
-        {
-            using var uwr = UnityWebRequestMultimedia.GetAudioClip("file:///" + path, AudioType.WAV);
-            uwr.SendWebRequest();
-            while (!uwr.isDone) { }
-            if (uwr.result == UnityWebRequest.Result.Success)
-                return DownloadHandlerAudioClip.GetContent(uwr);
-        }
-        catch { }
-        return null;
+        return AudioClipCache.Get(path);
     }
 }

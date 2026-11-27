@@ -15,8 +15,8 @@ namespace CUTarkovWeaponMod.Framework;
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -7.6%（knockBack × 0.924）
 /// - 听力损伤 -45%（loudness × 0.55）
-/// - 精准度 -2%（散布 × 1.02）
-/// - 瞄准速度 +0.62s（AimSystem.AttachmentAimTimeDelta +0.62，减慢）
+/// - 精准度：无影响（2026-11 重平衡，原 -2%）
+/// - 瞄准速度 +0.22s（AimSystem.AttachmentAimTimeDelta +0.62，减慢）
 /// - 无枪口火光
 ///
 /// AKM 专属枪口槽；SKS 可通过 WT0032-1 转接器安装。
@@ -32,8 +32,8 @@ public static class Dtk4mItemSystem
 
     public const float KnockBackMult = 0.924f;  // 后坐力 -7.6%
     public const float LoudnessMult = 0.55f;    // 听力损伤 -45%
-    public const float SpreadMult = 1.02f;        // 精准度 -2%（描述已声明，此前误置为 1f）
-    public const float AimTimeDelta = 0.62f;    // 瞄准速度 +0.62s（减慢）
+    public const float SpreadMult = 1.00f;        // 2026-11 重平衡：制退器不再降低精度（原 1.02）
+    public const float AimTimeDelta = 0.22f;    // 瞄准速度 +0.22s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

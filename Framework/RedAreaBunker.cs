@@ -241,7 +241,7 @@ public static class RedAreaBunker
             metadata = new
             {
                 schemaVersion = 4,
-                spawnCounts = new[] { 0, 0, 1, 1, 1 },
+                spawnCounts = new[] { 0, 1, 2, 2, 1, 2, 3, 2, 2, 0, 0, 0 },
                 avoidOverlap = true,
             },
             width = 35,
@@ -396,7 +396,6 @@ public class EquipmentCrateDrop : MonoBehaviour
 public class AmmoCrateDrop : MonoBehaviour
 {
     private BuildingEntity _building;
-    private bool _isQuitting;
     private bool _opened;
 
     private void Awake()
@@ -404,17 +403,13 @@ public class AmmoCrateDrop : MonoBehaviour
         _building = GetComponent<BuildingEntity>();
     }
 
-    private void OnApplicationQuit() { _isQuitting = true; }
-
-    private void OnDestroy()
-    {
-        if (_isQuitting) return;
-        if (_opened) return;
-        OnUse();
-    }
-
+    // 注意：此箱子只有玩家主动交互（UsableObject.OnUse）才会掉落。
+    // 旧实现在 OnDestroy 里自动调用 OnUse()，换层/退场销毁世界时
+    // 会把未开启的箱子变成 2 个满弹弹药盒（审查报告 4.3）。
     public void OnUse()
     {
+        if (_opened) return;
+
         try
         {
             if (_building == null) return;

@@ -8,21 +8,23 @@ namespace CUTarkovWeaponMod.Framework;
 /// 瞄准系统（长按右键瞄准）。
 ///
 /// 机制：
-/// - 长按右键（iteminteract）→ aimProgress 从 0 累积到 1（每把枪不同恢复时间）
+/// - 长按右键（iteminteract）→ aimProgress 从 0 累积到 1（每把枪不同开镜时间）
 /// - 松开右键 → aimProgress 逐渐下降
 /// - 开火时 FireEffectsPatch 根据 aimProgress 计算有效散布：
-///     未瞄准(0)：spread = baseSpread × 2.5
-///     瞄准满(1)：spread = baseSpread × 瞄准加成（各瞄具额外降低）
-/// - 各配件加快/减慢瞄准速度
+///     未瞄准(0)：spread = baseSpread × 腰射倍率（按枪械类型 / 每枪腰射表）
+///     瞄准满(1)：spread = baseSpread × 开镜精度倍率（各瞄具/枪托额外降低）
+/// - 散布收敛使用 ease-out 曲线：前 50% 瞄准时间即可获得约 75% 的精度提升，
+///   避免"读条 1 秒多还在飘"的迟滞感。
+/// - 各配件对开镜时间做加减，最终被 AimTimeMin/AimTimeMax 夹紧（0.3~1.0 秒）。
 /// - 瞄准时玩家眼睛半闭（eyeCloseTime）+ 准星十字从远到近汇拢
-///
-/// 每把枪的瞄准恢复时间通过 AimTimeMap 配置（AKM 默认 1.5 秒）。
 /// </summary>
 public static class AimSystem
 {
     // ===== 参数 =====
-    public const float AimedSpreadMult = 1.0f;     // 瞄准满：回到武器原版精准度
-    public const float AimDecayPerSecond = 3.33f;  // 松开右键后 aimProgress 下降速度（0.3 秒从 1 降到 0）
+    private const float AimedSpreadMultDefault = 0.60f; // 无专属配置的枪：开镜满精度 = 基础散布 ×0.6
+    private const float AimTimeMin = 0.30f;             // 开镜时间下限（再快的配装也不会低于此值）
+    private const float AimTimeMax = 1.00f;             // 开镜时间上限（避免多配件叠加出 3~4 秒开镜）
+    public const float AimDecayPerSecond = 3.33f;       // 松开右键后 aimProgress 下降速度（0.3 秒从 1 降到 0）
 
     // ===== 腰射散布分级（未瞄准惩罚）=====
     // 按枪械类型分级，让不同枪械的腰射精度差异明显：
@@ -38,188 +40,191 @@ public static class AimSystem
     // ===== 每把枪的瞄准恢复时间（秒）=====
     private static readonly Dictionary<string, float> AimTimeMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        { "axmc", 2.0f },
-        { "dvl10", 1.3f },
-        { "vss", 1.2f },
-        { "sks", 1.6f },
-        { "m4a1", 1.6f },
-        { "akm", 1.6f },
-        { "usp", 0.5f },
-        { "glock17", 0.5f },
-        { "rpd", 2.5f },
-        { "ump45", 1.1f },
-        { "p90", 1.0f },
-        { "mp133", 1.6f },
-        { "mp153", 1.6f },
-        { "aa12", 2.0f },
-        { "deagle", 0.8f },
+        { "axmc", 0.90f },
+        { "dvl10", 0.75f },
+        { "vss", 0.60f },
+        { "sks", 0.55f },
+        { "m4a1", 0.55f },
+        { "akm", 0.55f },
+        { "usp", 0.35f },
+        { "glock17", 0.35f },
+        { "rpd", 0.85f },
+        { "ump45", 0.45f },
+        { "p90", 0.40f },
+        { "mp133", 0.60f },
+        { "mp153", 0.60f },
+        { "aa12", 0.65f },
+        { "deagle", 0.45f },
     };
 
     // ===== 每把枪的腰射散布（用户指定：0=最准，0.8=最宽） =====
     private static readonly Dictionary<string, float> HipFireSpreadMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        { AA12ItemSystem.ItemKey, 0.40f },
-        { AKMItemSystem.ItemKey, 0.50f },
-        { AXMCItemSystem.ItemKey, 0.75f },
-        { DeagleItemSystem.ItemKey, 0.25f },
-        { DVL10ItemSystem.ItemKey, 0.65f },
-        { Glock17ItemSystem.ItemKey, 0.35f },
-        { M4A1ItemSystem.ItemKey, 0.45f },
-        { MP133ItemSystem.ItemKey, 0.37f },
-        { MP153ItemSystem.ItemKey, 0.38f },
-        { P90ItemSystem.ItemKey, 0.36f },
-        { RPDItemSystem.ItemKey, 0.66f },
-        { SKSItemSystem.ItemKey, 0.42f },
-        { UMP45ItemSystem.ItemKey, 0.40f },
-        { USPItemSystem.ItemKey, 0.20f },
-        { VSSItemSystem.ItemKey, 0.42f },
+        { AA12ItemSystem.ItemKey, 0.30f },
+        { AKMItemSystem.ItemKey, 0.24f },
+        { AXMCItemSystem.ItemKey, 0.42f },
+        { DeagleItemSystem.ItemKey, 0.24f },
+        { DVL10ItemSystem.ItemKey, 0.38f },
+        { Glock17ItemSystem.ItemKey, 0.20f },
+        { M4A1ItemSystem.ItemKey, 0.22f },
+        { MP133ItemSystem.ItemKey, 0.26f },
+        { MP153ItemSystem.ItemKey, 0.27f },
+        { P90ItemSystem.ItemKey, 0.17f },
+        { RPDItemSystem.ItemKey, 0.30f },
+        { SKSItemSystem.ItemKey, 0.23f },
+        { UMP45ItemSystem.ItemKey, 0.17f },
+        { USPItemSystem.ItemKey, 0.19f },
+        { VSSItemSystem.ItemKey, 0.25f },
+    };
+
+    // ===== 开镜满精度倍率（×基础 spread；越小越准）=====
+    // 旧版为 1.0（开镜只取消腰射惩罚，不提供任何精度收益），玩家反馈"开镜也打不中"。
+    // 现在开镜本身提供 30%~50% 的精度提升，瞄具/枪托/握把再在此基础上乘算。
+    private static readonly Dictionary<string, float> AimedSpreadMultMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // 狙击 / 精确射手：开镜收益最大
+        { AXMCItemSystem.ItemKey, 0.50f },
+        { DVL10ItemSystem.ItemKey, 0.50f },
+        { VSSItemSystem.ItemKey, 0.55f },
+        { SKSItemSystem.ItemKey, 0.55f },
+        // 步枪 / 机枪
+        { M4A1ItemSystem.ItemKey, 0.55f },
+        { AKMItemSystem.ItemKey, 0.55f },
+        { RPDItemSystem.ItemKey, 0.55f },
+        // 冲锋枪
+        { UMP45ItemSystem.ItemKey, 0.65f },
+        { P90ItemSystem.ItemKey, 0.65f },
+        // 手枪 / 霰弹枪：本身基础散布较大，开镜收益略低
+        { USPItemSystem.ItemKey, 0.70f },
+        { Glock17ItemSystem.ItemKey, 0.70f },
+        { DeagleItemSystem.ItemKey, 0.70f },
+        { MP133ItemSystem.ItemKey, 0.70f },
+        { MP153ItemSystem.ItemKey, 0.70f },
+        { AA12ItemSystem.ItemKey, 0.70f },
     };
 
     // ===== 各配件对瞄准速度的影响（秒，正=减慢，负=加快）=====
+    // 2026-11 重平衡：所有配件影响按"正向 ×0.35、负向 ×0.50"压缩，
+    // 避免单件消音器 +1.0s / 单件枪托 -1.2s 让配装差距过大。
     private static readonly Dictionary<string, float> AttachmentAimTimeDelta = new(StringComparer.OrdinalIgnoreCase)
     {
-        { HexagonAKMSuppressorItemSystem.ItemKey, 0.5f },    // hexagonakm 减慢0.5
-        { Rotor43ItemSystem.ItemKey, 0.6f },                 // rotor43 减慢0.6（开镜速度+0.6s）
-        { Nt4ItemSystem.ItemKey, 1.0f },                     // nt4 减慢1.0
-        { SakerItemSystem.ItemKey, 0.65f },                  // saker 减慢0.65
-        { Kx3ItemSystem.ItemKey, 0.15f },                    // kx3 减慢0.15
-        { Vp09ItemSystem.ItemKey, 0.12f },                   // vp09 减慢0.12
-        { Rotor43762ItemSystem.ItemKey, 0.9f },              // rotor43762 减慢0.9
-        { HexagonSksItemSystem.ItemKey, 0.62f },             // hexagon_sks 减慢0.62
-        { SksMcItemSystem.ItemKey, -0.45f },                 // sks_mc 加快0.45（开镜速度-0.45s）
-        { SrvvAkmItemSystem.ItemKey, 0.12f },                // srvvakm 减慢0.12
-        { Dtk4mItemSystem.ItemKey, 0.62f },                  // dtk4m 减慢0.62
-        { DtkpItemSystem.ItemKey, 0.32f },                   // dtkp 减慢0.32
-        { Ac858ItemSystem.ItemKey, 0.05f },                  // ac858 减慢0.05
-        { HekateDt338ItemSystem.ItemKey, 0.35f },            // hekate_dt338 减慢0.35
-        { Tmb338lmItemSystem.ItemKey, 0.06f },               // tmb338lm 减慢0.06
-        { Tsm338lmItemSystem.ItemKey, 0.32f },               // tsm338lm 减慢0.32
-        { AxmcGripItemSystem.ItemKey, -0.65f },              // axmc_grip 加快0.65（瞄准时间-0.65s）
-        { Dvl10SilencedItemSystem.ItemKey, -0.25f },         // dvl10_silenced 加快0.25（瞄准时间-0.25s）
-        { MoeAkmItemSystem.ItemKey, -0.2f },                 // moeakm 加快0.2
-        { UasSksItemSystem.ItemKey, -1.0f },                 // uas_sks 加快1.0（瞄准速度-1s）
-        { HexagonAkHandguardItemSystem.ItemKey, -0.3f },     // hexagonak_hg 加快0.3
-        { Rk3ItemSystem.ItemKey, -0.5f },                    // rk3 加快0.5
-        { Ags74ItemSystem.ItemKey, -0.3f },                  // ags74 加快0.3
-        { Td120001ItemSystem.ItemKey, -0.18f },              // td120001 加快0.18
-        { StarkArrgItemSystem.ItemKey, -0.2f },              // starkarrg 加快0.2
-        { MiadItemSystem.ItemKey, -0.12f },                  // miad 加快0.12
-        { F1st2pcItemSystem.ItemKey, -0.65f },               // f1st2pc 加快0.65
-        { ErgoItemSystem.ItemKey, -0.3f },                   // ergo 加快0.3
-        { Vipermod1ItemSystem.ItemKey, -0.85f },             // vipermod1 加快0.85
-        { CtrItemSystem.ItemKey, -0.5f },                    // ctr 加快0.5
-        { Ds150fdeItemSystem.ItemKey, -0.44f },              // ds150fde 加快0.44
-        { AcsItemSystem.ItemKey, -0.25f },                   // acs 加快0.25
-        { MoefgItemSystem.ItemKey, -0.45f },                 // moefg 加快0.45
-        { MoefdeItemSystem.ItemKey, -0.45f },                // moefde 加快0.45
-        { MoesgItemSystem.ItemKey, -0.45f },                 // moesg 加快0.45
-        { MrsItemSystem.ItemKey, -0.1f },                    // mrs 加快0.1（瞄准时间-0.1s）
-        { Eotech553ItemSystem.ItemKey, -0.2f },              // 553 加快0.2（瞄准时间-0.2s）
-        { DeltaPointItemSystem.ItemKey, -0.15f },            // dp 加快0.15（瞄准时间-0.15s）
-        { AcroP1ItemSystem.ItemKey, -0.15f },                // acrop1 加快0.15（瞄准时间-0.15s）
-        { Hhs1ItemSystem.ItemKey, 0.4f },                    // hhs1 减慢0.4
-        { SpecterDrItemSystem.ItemKey, 0.5f },               // specterdr 减慢0.5
-        { Monstr2x32ItemSystem.ItemKey, 0.2f },              // monstr2x32 减慢0.2
-        { Ta01nsnItemSystem.ItemKey, 0.3f },                 // ta01nsn 减慢0.3
-        { RazorHdItemSystem.ItemKey, 0.5f },                 // razorhd 减慢0.5
-        { Pm2ItemSystem.ItemKey, 0.7f },                     // pm2 减慢0.7
-        { OpforAak7ItemSystem.ItemKey, -0.7f },              // opforaa47 加快0.7
-        { KochergaItemSystem.ItemKey, -0.5f },               // kocherga 加快0.5
-        { ZhukovSItemSystem.ItemKey, -1.0f },                // zhukovs 加快1
-        { Cqr47ItemSystem.ItemKey, -1.2f },                  // cqr47 加快1.2
-        // 前握把（垂直握把）
-        { ShiftForegripItemSystem.ItemKey, -0.12f },         // shift 加快0.12
-        { Se5ForegripItemSystem.ItemKey, -0.22f },           // se5 加快0.22
-        { Rk0ForegripItemSystem.ItemKey, -0.08f },           // rk0 加快0.08
-        { Rk2ForegripItemSystem.ItemKey, 0.1f },             // rk2 减慢0.1
-        { B25ur1ForegripItemSystem.ItemKey, -0.15f },        // b25ur1 加快0.15
-        { CobraForegripItemSystem.ItemKey, -0.27f },         // cobra 加快0.27
-        { P2ForegripItemSystem.ItemKey, -0.08f },            // p2 加快0.08
-        { AfgForegripItemSystem.ItemKey, -0.1f },            // afg 加快0.1
-        // 护木（AKM 专属）
-        { B10mB19ItemSystem.ItemKey, -0.12f },               // b10mb19 加快0.12
-        { WasrItemSystem.ItemKey, -0.17f },                  // wasr 加快0.17
-        // 护木（M4 专属）
-        { MoeSlItemSystem.ItemKey, -0.14f },                 // moesl 加快0.14
-        { ViperItemSystem.ItemKey, -0.1f },                  // viper 加快0.1
-        { KacRisItemSystem.ItemKey, -0.15f },                // kacris 加快0.15
-        { SmrMk16ItemSystem.ItemKey, -0.52f },               // smrmk16 加快0.52
-        { AdarWoodItemSystem.ItemKey, -0.25f },              // adarwood 加快0.25
-        { LvoaItemSystem.ItemKey, -0.5f },                   // lvoa 加快0.5
-        // 枪管（M4 专属）
-        { M4LongBarrelItemSystem.ItemKey, 0.6f },            // m4longbarrel 减慢0.6
-        // 战术设备（手电/激光）
-        { TblItemSystem.ItemKey, 0.1f },                     // tbl 减慢0.1
-        { Klesch2UItemSystem.ItemKey, 0.25f },               // klesch2u 减慢0.25
-        { BaldrProItemSystem.ItemKey, 0.18f },               // baldrpro 减慢0.18
-        { LasTac2ItemSystem.ItemKey, 0.15f },                // lastac2 减慢0.15
-        // 枪口装置（膛口制退器）
-        { DynacompItemSystem.ItemKey, 0.05f },               // dynacomp 减慢0.05
-        { Dtk1ItemSystem.ItemKey, 0.1f },                    // dtk1 减慢0.1
-        // 护木
-        { AkmLItemSystem.ItemKey, -0.35f },                  // akml 加快0.35
-        // 格洛克套筒
-        { GlockViperCutItemSystem.ItemKey, -0.05f },         // glock_vipercut 加快0.05（瞄准时间-0.05s）
-        { GlockPs9ItemSystem.ItemKey, -0.02f },              // glock_ps9 加快0.02（瞄准时间-0.02s）
-        // 格洛克基座
-        { GlockUm3ItemSystem.ItemKey, 0.1f },                // glock_um3 减慢0.1（瞄准速度+0.1s）
-        // 格洛克枪口配件
-        { GlockG3PortItemSystem.ItemKey, 0.05f },            // glock_g3port 减慢0.05（瞄准速度+0.05s）
-        { GlockLw9ItemSystem.ItemKey, 0.08f },               // glock_lw9 减慢0.08（瞄准速度+0.08s）
-        { GlockOsprey9ItemSystem.ItemKey, 0.22f },           // glock_osprey9 减慢0.22（瞄准速度+0.22s）
-        { GlockSrd9ItemSystem.ItemKey, 0.42f },              // glock_srd9 减慢0.42（瞄准速度+0.42s）
-        // P90 枪口消音器
-        { P90AttenuatorItemSystem.ItemKey, 0.3f },           // p90attenuator 减慢0.3（瞄准速度+0.3s）
-        { UmpOemItemSystem.ItemKey, 0.15f },                 // ump_oem 减慢0.15（瞄准速度+0.15s）
+        { HexagonAKMSuppressorItemSystem.ItemKey, 0.17f },   // 重平衡：原 +0.50s → +0.17s
+        { Rotor43ItemSystem.ItemKey, 0.21f },   // 重平衡：原 +0.60s → +0.21s
+        { Nt4ItemSystem.ItemKey, 0.35f },   // 重平衡：原 +1.00s → +0.35s
+        { SakerItemSystem.ItemKey, 0.23f },   // 重平衡：原 +0.65s → +0.23s
+        { Kx3ItemSystem.ItemKey, 0.05f },   // 重平衡：原 +0.15s → +0.05s
+        { Vp09ItemSystem.ItemKey, 0.04f },   // 重平衡：原 +0.12s → +0.04s
+        { Rotor43762ItemSystem.ItemKey, 0.32f },   // 重平衡：原 +0.90s → +0.32s
+        { HexagonSksItemSystem.ItemKey, 0.22f },   // 重平衡：原 +0.62s → +0.22s
+        { SksMcItemSystem.ItemKey, -0.23f },   // 重平衡：原 -0.45s → -0.23s
+        { SrvvAkmItemSystem.ItemKey, 0.04f },   // 重平衡：原 +0.12s → +0.04s
+        { Dtk4mItemSystem.ItemKey, 0.22f },   // 重平衡：原 +0.62s → +0.22s
+        { DtkpItemSystem.ItemKey, 0.11f },   // 重平衡：原 +0.32s → +0.11s
+        { Ac858ItemSystem.ItemKey, 0.02f },   // 重平衡：原 +0.05s → +0.02s
+        { HekateDt338ItemSystem.ItemKey, 0.12f },   // 重平衡：原 +0.35s → +0.12s
+        { Tmb338lmItemSystem.ItemKey, 0.02f },   // 重平衡：原 +0.06s → +0.02s
+        { Tsm338lmItemSystem.ItemKey, 0.11f },   // 重平衡：原 +0.32s → +0.11s
+        { AxmcGripItemSystem.ItemKey, -0.33f },   // 重平衡：原 -0.65s → -0.33s
+        { Dvl10SilencedItemSystem.ItemKey, -0.12f },   // 重平衡：原 -0.25s → -0.12s
+        { MoeAkmItemSystem.ItemKey, -0.10f },   // 重平衡：原 -0.20s → -0.10s
+        { UasSksItemSystem.ItemKey, -0.50f },   // 重平衡：原 -1.00s → -0.50s
+        { HexagonAkHandguardItemSystem.ItemKey, -0.15f },   // 重平衡：原 -0.30s → -0.15s
+        { Rk3ItemSystem.ItemKey, -0.25f },   // 重平衡：原 -0.50s → -0.25s
+        { Ags74ItemSystem.ItemKey, -0.15f },   // 重平衡：原 -0.30s → -0.15s
+        { Td120001ItemSystem.ItemKey, -0.09f },   // 重平衡：原 -0.18s → -0.09s
+        { StarkArrgItemSystem.ItemKey, -0.10f },   // 重平衡：原 -0.20s → -0.10s
+        { MiadItemSystem.ItemKey, -0.06f },   // 重平衡：原 -0.12s → -0.06s
+        { F1st2pcItemSystem.ItemKey, -0.33f },   // 重平衡：原 -0.65s → -0.33s
+        { ErgoItemSystem.ItemKey, -0.15f },   // 重平衡：原 -0.30s → -0.15s
+        { Vipermod1ItemSystem.ItemKey, -0.42f },   // 重平衡：原 -0.85s → -0.42s
+        { CtrItemSystem.ItemKey, -0.25f },   // 重平衡：原 -0.50s → -0.25s
+        { Ds150fdeItemSystem.ItemKey, -0.22f },   // 重平衡：原 -0.44s → -0.22s
+        { AcsItemSystem.ItemKey, -0.12f },   // 重平衡：原 -0.25s → -0.12s
+        { MoefgItemSystem.ItemKey, -0.23f },   // 重平衡：原 -0.45s → -0.23s
+        { MoefdeItemSystem.ItemKey, -0.23f },   // 重平衡：原 -0.45s → -0.23s
+        { MoesgItemSystem.ItemKey, -0.23f },   // 重平衡：原 -0.45s → -0.23s
+        { MrsItemSystem.ItemKey, -0.05f },   // 重平衡：原 -0.10s → -0.05s
+        { Eotech553ItemSystem.ItemKey, -0.10f },   // 重平衡：原 -0.20s → -0.10s
+        { DeltaPointItemSystem.ItemKey, -0.07f },   // 重平衡：原 -0.15s → -0.07s
+        { AcroP1ItemSystem.ItemKey, -0.07f },   // 重平衡：原 -0.15s → -0.07s
+        { Hhs1ItemSystem.ItemKey, 0.14f },   // 重平衡：原 +0.40s → +0.14s
+        { SpecterDrItemSystem.ItemKey, 0.17f },   // 重平衡：原 +0.50s → +0.17s
+        { Monstr2x32ItemSystem.ItemKey, 0.07f },   // 重平衡：原 +0.20s → +0.07s
+        { Ta01nsnItemSystem.ItemKey, 0.10f },   // 重平衡：原 +0.30s → +0.10s
+        { RazorHdItemSystem.ItemKey, 0.17f },   // 重平衡：原 +0.50s → +0.17s
+        { Pm2ItemSystem.ItemKey, 0.24f },   // 重平衡：原 +0.70s → +0.24s
+        { OpforAak7ItemSystem.ItemKey, -0.35f },   // 重平衡：原 -0.70s → -0.35s
+        { KochergaItemSystem.ItemKey, -0.25f },   // 重平衡：原 -0.50s → -0.25s
+        { ZhukovSItemSystem.ItemKey, -0.50f },   // 重平衡：原 -1.00s → -0.50s
+        { Cqr47ItemSystem.ItemKey, -0.60f },   // 重平衡：原 -1.20s → -0.60s
+        { ShiftForegripItemSystem.ItemKey, -0.06f },   // 重平衡：原 -0.12s → -0.06s
+        { Se5ForegripItemSystem.ItemKey, -0.11f },   // 重平衡：原 -0.22s → -0.11s
+        { Rk0ForegripItemSystem.ItemKey, -0.04f },   // 重平衡：原 -0.08s → -0.04s
+        { Rk2ForegripItemSystem.ItemKey, 0.03f },   // 重平衡：原 +0.10s → +0.03s
+        { B25ur1ForegripItemSystem.ItemKey, -0.07f },   // 重平衡：原 -0.15s → -0.07s
+        { CobraForegripItemSystem.ItemKey, -0.14f },   // 重平衡：原 -0.27s → -0.14s
+        { P2ForegripItemSystem.ItemKey, -0.04f },   // 重平衡：原 -0.08s → -0.04s
+        { AfgForegripItemSystem.ItemKey, -0.05f },   // 重平衡：原 -0.10s → -0.05s
+        { B10mB19ItemSystem.ItemKey, -0.06f },   // 重平衡：原 -0.12s → -0.06s
+        { WasrItemSystem.ItemKey, -0.09f },   // 重平衡：原 -0.17s → -0.09s
+        { MoeSlItemSystem.ItemKey, -0.07f },   // 重平衡：原 -0.14s → -0.07s
+        { ViperItemSystem.ItemKey, -0.05f },   // 重平衡：原 -0.10s → -0.05s
+        { KacRisItemSystem.ItemKey, -0.07f },   // 重平衡：原 -0.15s → -0.07s
+        { SmrMk16ItemSystem.ItemKey, -0.26f },   // 重平衡：原 -0.52s → -0.26s
+        { AdarWoodItemSystem.ItemKey, -0.12f },   // 重平衡：原 -0.25s → -0.12s
+        { LvoaItemSystem.ItemKey, -0.25f },   // 重平衡：原 -0.50s → -0.25s
+        { M4LongBarrelItemSystem.ItemKey, 0.21f },   // 重平衡：原 +0.60s → +0.21s
+        { TblItemSystem.ItemKey, 0.03f },   // 重平衡：原 +0.10s → +0.03s
+        { Klesch2UItemSystem.ItemKey, 0.09f },   // 重平衡：原 +0.25s → +0.09s
+        { BaldrProItemSystem.ItemKey, 0.06f },   // 重平衡：原 +0.18s → +0.06s
+        { LasTac2ItemSystem.ItemKey, 0.05f },   // 重平衡：原 +0.15s → +0.05s
+        { DynacompItemSystem.ItemKey, 0.02f },   // 重平衡：原 +0.05s → +0.02s
+        { Dtk1ItemSystem.ItemKey, 0.03f },   // 重平衡：原 +0.10s → +0.03s
+        { AkmLItemSystem.ItemKey, -0.17f },   // 重平衡：原 -0.35s → -0.17s
+        { GlockViperCutItemSystem.ItemKey, -0.03f },   // 重平衡：原 -0.05s → -0.03s
+        { GlockPs9ItemSystem.ItemKey, -0.01f },   // 重平衡：原 -0.02s → -0.01s
+        { GlockUm3ItemSystem.ItemKey, 0.03f },   // 重平衡：原 +0.10s → +0.03s
+        { GlockG3PortItemSystem.ItemKey, 0.02f },   // 重平衡：原 +0.05s → +0.02s
+        { GlockLw9ItemSystem.ItemKey, 0.03f },   // 重平衡：原 +0.08s → +0.03s
+        { GlockOsprey9ItemSystem.ItemKey, 0.08f },   // 重平衡：原 +0.22s → +0.08s
+        { GlockSrd9ItemSystem.ItemKey, 0.15f },   // 重平衡：原 +0.42s → +0.15s
+        { P90AttenuatorItemSystem.ItemKey, 0.10f },   // 重平衡：原 +0.30s → +0.10s
+        { UmpOemItemSystem.ItemKey, 0.05f },   // 重平衡：原 +0.15s → +0.05s
     };
 
     // ===== 弹匣对瞄准速度的影响（秒，正=减慢，负=加快）=====
     // 弹匣通过 GunAttachmentHolder.currentMagId 追踪（不在 attachmentIds 中）
     private static readonly Dictionary<string, float> MagazineAimTimeDelta = new(StringComparer.OrdinalIgnoreCase)
     {
-        { AKMMagItemSystem.ItemKey, 0.2f },                  // akm_mag 30发标准弹匣 减慢0.2（描述已声明）
-        { M4A1MagItemSystem.ItemKey, 0.2f },                 // m4a1_mag 30发标准弹匣 减慢0.2（描述已声明）
-        { X47MagItemSystem.ItemKey, 0.5f },                  // x47mag 50发弹鼓 减慢0.5
-        { M4A1Mag560ItemSystem.ItemKey, 0.65f },             // mag560 60发弹鼓 减慢0.65
-        { GlockBigStickMagItemSystem.ItemKey, 0.2f },        // glock_bigstick_mag 33发 减慢0.2（瞄准速度+0.2s）
-        { GlockG50MagItemSystem.ItemKey, 1.0f },             // glock_g50_mag 50发弹鼓 减慢1.0（瞄准速度+1s）
+        { AKMMagItemSystem.ItemKey, 0.00f },
+        { M4A1MagItemSystem.ItemKey, 0.00f },
+        { X47MagItemSystem.ItemKey, 0.15f },
+        { M4A1Mag560ItemSystem.ItemKey, 0.18f },
+        { GlockBigStickMagItemSystem.ItemKey, 0.05f },
+        { GlockG50MagItemSystem.ItemKey, 0.25f },
     };
 
     // ===== 运行时状态 =====
-    private static readonly Dictionary<Item, float> AimProgressMap = new();
-    private static readonly Dictionary<Item, float> AimTimeCache = new();
+    // 以 Item.GetInstanceID() 为键：避免 Dictionary 强引用 Item（长局/大量掉落物时无法回收）。
+    private static readonly Dictionary<int, float> AimProgressMap = new();
+    private static readonly Dictionary<int, float> AimTimeCache = new();
+
+    /// <summary>缓存容量上限；超过后整体清空（瞄准进度是瞬态数据，清空无副作用）。</summary>
+    private const int MaxAimCacheEntries = 256;
 
     // 缓存瞄准键位（KeyBinds.GetBind 是字典查找，每帧调用有开销）
     private static KeyCode _cachedAimBind;
     private static bool _cachedAimBindSet;
-    private static int _aimMapPruneCounter;
     private static int _cachedAimGunId = int.MinValue;
     private static GunScript? _cachedAimGun;
 
-    /// <summary>清理已销毁枪械的瞄准进度/瞄准时间缓存，避免 Item 引用泄漏。</summary>
-    private static void PruneDeadAimEntries()
-    {
-        if (AimProgressMap.Count > 0)
-        {
-            var dead = new List<Item>();
-            foreach (var kv in AimProgressMap)
-                if (kv.Key == null) dead.Add(kv.Key);
-            foreach (var key in dead) AimProgressMap.Remove(key);
-        }
-        if (AimTimeCache.Count > 0)
-        {
-            var dead = new List<Item>();
-            foreach (var kv in AimTimeCache)
-                if (kv.Key == null) dead.Add(kv.Key);
-            foreach (var key in dead) AimTimeCache.Remove(key);
-        }
-    }
+    private static int KeyOf(Item item) => item.GetInstanceID();
 
     /// <summary>获取枪械原厂瞄准恢复时间（不含配件影响）。</summary>
     public static float GetBaseAimTime(string gunId)
     {
-        if (string.IsNullOrEmpty(gunId)) return 1.5f;
-        return AimTimeMap.TryGetValue(gunId, out var t) ? t : 1.5f;
+        if (string.IsNullOrEmpty(gunId)) return 0.60f;
+        return AimTimeMap.TryGetValue(gunId, out var t) ? t : 0.60f;
     }
 
     /// <summary>获取单个配件对瞄准时间的影响（秒，正=减慢，负=加快）。</summary>
@@ -237,35 +242,30 @@ public static class AimSystem
         return AttachmentAimTimeDelta.TryGetValue(attachmentId, out var delta) ? delta : 0f;
     }
 
-    /// <summary>获取枪械的瞄准恢复时间（基础 + 配件影响，最低 0.3 秒）。</summary>
+    /// <summary>获取枪械的开镜时间（基础 + 配件影响，夹在 0.3~1.0 秒）。</summary>
     public static float GetAimTime(Item gunItem)
     {
-        if (gunItem == null) return 1.5f;
-        if (AimTimeCache.TryGetValue(gunItem, out var cached)) return cached;
+        if (gunItem == null) return 0.60f;
+        int key = KeyOf(gunItem);
+        if (AimTimeCache.TryGetValue(key, out var cached)) return cached;
 
-        float time = AimTimeMap.TryGetValue(gunItem.id, out var baseTime) ? baseTime : 1.5f;
+        float time = AimTimeMap.TryGetValue(gunItem.id, out var baseTime) ? baseTime : 0.60f;
         var holder = gunItem.GetComponent<GunAttachmentHolder>();
         if (holder != null && holder.attachmentIds != null)
         {
+            // 统一走 GetAttachmentAimTimeDelta：Tapco 的动态值也只在这里计算一次，
+            // 避免旧版"表中查不到 Tapco，再额外补一次"的重复维护。
             foreach (var id in holder.attachmentIds)
-            {
-                if (AttachmentAimTimeDelta.TryGetValue(id, out var delta))
-                    time += delta;
-            }
-            // Tapco INTRAFUSE 动态瞄准速度：有后托 -0.44s，无后托 +0.6s
-            if (holder.attachmentIds.Contains(TapcoIntrafuseItemSystem.ItemKey))
-            {
-                time += SuppressorSystem.HasAnyStock(gunItem)
-                    ? TapcoIntrafuseItemSystem.AimTimeDeltaWithStock
-                    : TapcoIntrafuseItemSystem.AimTimeDeltaNoStock;
-            }
-            // 弹匣影响（通过 currentMagId 追踪）
+                time += GetAttachmentAimTimeDelta(id, gunItem);
+
+            // 弹匣影响（通过 currentMagId 追踪；标准弹匣为 0，只有弹鼓/加长弹匣有惩罚）
             if (!string.IsNullOrEmpty(holder.currentMagId)
                 && MagazineAimTimeDelta.TryGetValue(holder.currentMagId, out var magDelta))
                 time += magDelta;
         }
-        time = Mathf.Max(0.3f, time);
-        AimTimeCache[gunItem] = time;
+        time = Mathf.Clamp(time, AimTimeMin, AimTimeMax);
+        if (AimTimeCache.Count >= MaxAimCacheEntries) AimTimeCache.Clear();
+        AimTimeCache[key] = time;
         return time;
     }
 
@@ -273,13 +273,13 @@ public static class AimSystem
     public static float GetAimProgress(Item gunItem)
     {
         if (gunItem == null) return 0f;
-        return AimProgressMap.TryGetValue(gunItem, out var p) ? p : 0f;
+        return AimProgressMap.TryGetValue(KeyOf(gunItem), out var p) ? p : 0f;
     }
 
     /// <summary>清空瞄准进度缓存（安装/卸下配件后调用）。</summary>
     public static void InvalidateAimTimeCache(Item gunItem)
     {
-        if (gunItem != null) AimTimeCache.Remove(gunItem);
+        if (gunItem != null) AimTimeCache.Remove(KeyOf(gunItem));
     }
 
     /// <summary>每帧更新瞄准进度（由 AimController 调用）。</summary>
@@ -287,7 +287,8 @@ public static class AimSystem
     {
         if (gunItem == null) return;
 
-        if (!AimProgressMap.TryGetValue(gunItem, out var progress))
+        int key = KeyOf(gunItem);
+        if (!AimProgressMap.TryGetValue(key, out var progress))
             progress = 0f;
 
         if (aiming)
@@ -300,16 +301,52 @@ public static class AimSystem
             progress = Mathf.MoveTowards(progress, 0f, Time.deltaTime * AimDecayPerSecond);
         }
 
-        AimProgressMap[gunItem] = progress;
+        if (AimProgressMap.Count >= MaxAimCacheEntries) AimProgressMap.Clear();
+        AimProgressMap[key] = progress;
+    }
+
+    /// <summary>
+    /// 瞄准进度 → 散布收敛权重（ease-out）。
+    /// 线性收敛会让玩家在 1.6s 读条的大半程都处于"很飘"的状态；
+    /// ease-out 让前 50% 时间拿到约 75% 的精度，手感更跟手。
+    /// </summary>
+    public static float GetAimEase(float progress)
+    {
+        progress = Mathf.Clamp01(progress);
+        return 1f - (1f - progress) * (1f - progress);
+    }
+
+    /// <summary>获取枪械开镜满精度倍率（×基础 spread）。</summary>
+    public static float GetAimedSpreadMult(Item gunItem)
+    {
+        if (gunItem != null && AimedSpreadMultMap.TryGetValue(gunItem.id, out var m))
+            return m;
+        return AimedSpreadMultDefault;
+    }
+
+    /// <summary>按瞄准进度获取当前散布倍率（不含配件散布乘算，供开火补丁使用）。</summary>
+    public static float GetSpreadMultAt(Item gunItem, float progress)
+    {
+        float unaimed = GetUnaimedSpreadMult(gunItem);
+        float aimed = GetAimedSpreadMult(gunItem);
+        return Mathf.Lerp(unaimed, aimed, GetAimEase(progress));
     }
 
     /// <summary>计算开火时的有效散布倍率（供 FireEffectsPatch 使用）。</summary>
     public static float GetEffectiveSpreadMult(Item gunItem)
+        => GetSpreadMultAt(gunItem, GetAimProgress(gunItem));
+
+    /// <summary>
+    /// 当前实际散布（含配件散布乘算），供准星显示使用。
+    /// 与 FireEffectsPatch 的乘法顺序保持一致：基础 spread × 配件倍率 × 瞄准倍率。
+    /// </summary>
+    public static float GetCurrentSpread(Item gunItem, GunScript? gun)
     {
-        float progress = GetAimProgress(gunItem);
-        // 未瞄准(0)→按枪械类型分级倍率，瞄准满(1)→×1.0，线性过渡
-        float unaimed = GetUnaimedSpreadMult(gunItem);
-        return Mathf.Lerp(unaimed, AimedSpreadMult, progress);
+        if (gunItem == null || gun == null) return 0f;
+        float spread = gun.verticalSpread;
+        spread *= SuppressorSystem.GetEffectiveStats(gunItem).spreadMult;
+        spread *= GetEffectiveSpreadMult(gunItem);
+        return Mathf.Max(0f, spread);
     }
 
     /// <summary>
@@ -319,7 +356,7 @@ public static class AimSystem
     public static float GetUnaimedSpreadMult(Item gunItem)
         => GetUnaimedSpreadMult(gunItem, gunItem != null ? gunItem.GetComponent<GunScript>() : null);
 
-    public static float GetUnaimedSpreadMult(Item gunItem, GunScript gun)
+    public static float GetUnaimedSpreadMult(Item gunItem, GunScript? gun)
     {
         if (gunItem == null || string.IsNullOrEmpty(gunItem.id)) return UnaimedMultRifle;
 
@@ -363,6 +400,8 @@ public static class AimSystem
     /// 每帧驱动玩家手持枪的瞄准（由 PlayerInputLockPatch.Postfix 调用）。
     /// 直接更新瞄准进度 + 准星视觉，不依赖 MonoBehaviour Update
     /// （枪在手上时 GameObject 可能不 active，Update 不执行）。
+    /// 手槽物品变化时立即清除旧枪的瞄准进度：切枪后必须重新开镜，
+    /// 避免"按住右键切枪再切回来直接满精度"。
     /// </summary>
     public static void TickPlayerAim(PlayerCamera cam)
     {
@@ -371,21 +410,23 @@ public static class AimSystem
             var body = cam != null ? cam.body : null;
             if (body == null) return;
 
-            if (++_aimMapPruneCounter % 300 == 0) PruneDeadAimEntries();
-
             var handItem = body.GetItem(body.handSlot);
             int handId = handItem != null ? handItem.GetInstanceID() : int.MinValue;
-            GunScript? handGun;
-            if (handId == _cachedAimGunId)
+
+            if (handId != _cachedAimGunId)
             {
-                handGun = _cachedAimGun;
-            }
-            else
-            {
-                handGun = handItem != null ? handItem.GetComponent<GunScript>() : null;
+                // 旧实现只在手持时调用 UpdateAim，切走/空手后旧枪的进度会冻结在 1.0。
+                // 这里在检测到手槽变化时同时清掉旧枪和新枪的进度：
+                // - 旧枪：不能把开镜进度带到下一次装备；
+                // - 新枪：同一把枪如果有历史残留（例如快速切走再切回），也从 0 开始。
+                if (_cachedAimGunId != int.MinValue)
+                    AimProgressMap.Remove(_cachedAimGunId);
+                AimProgressMap.Remove(handId);
                 _cachedAimGunId = handId;
-                _cachedAimGun = handGun;
+                _cachedAimGun = handItem != null ? handItem.GetComponent<GunScript>() : null;
             }
+
+            GunScript? handGun = _cachedAimGun;
             if (handItem == null || handGun == null)
             {
                 // 无手持枪：隐藏准星（丢枪/换背包/空手时）

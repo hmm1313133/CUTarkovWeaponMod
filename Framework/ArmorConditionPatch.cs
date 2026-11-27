@@ -33,6 +33,11 @@ public static class ArmorConditionPatch
                     __result -= item.Stats.wearableArmor;
                 }
             }
+
+            // 正式版在 GetArmorReduction 内部把结果 clamp 到 >= 0.1；
+            // 我们的扣减发生在 clamp 之后，必须补回同一个下限，
+            // 否则"只剩 0 耐久甲"时会把伤害倍率放大到 10 倍以上。
+            if (__result < 0.1f) __result = 0.1f;
         }
     }
 }

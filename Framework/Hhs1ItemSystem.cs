@@ -10,7 +10,7 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 精准度 +25%（verticalSpread × 0.75），**永久生效，不消耗电量**（用户指定）
-/// - 瞄准时间 +0.4s（AimSystem.AttachmentAimTimeDelta）
+/// - 瞄准时间 +0.14s（AimSystem.AttachmentAimTimeDelta）
 ///
 /// 倍率：按 O 键切换 1x / 3x。3x 放大与 AXMC 相同（复用 zoomTime 机制）。
 /// 当前倍率显示在枪械卸下弹匣、保险 UI 栏位的右侧（"1x/3x"）。
@@ -152,6 +152,27 @@ public sealed class Hhs1Controller : MonoBehaviour
         if (_gunItem == null) _gunItem = GetComponent<Item>();
     }
 
+
+    /// <summary>上一次写入的 zoomTime；只在目标值变化时写入，避免每帧覆盖别人的放大。</summary>
+    private float _lastAppliedZoom;
+
+    private void ApplyZoom(float target)
+    {
+        if (Mathf.Approximately(target, _lastAppliedZoom)) return;
+        var cam = PlayerCamera.main;
+        if (cam == null) return;
+        cam.zoomTime = target;
+        _lastAppliedZoom = target;
+    }
+
+    private void OnDisable()
+    {
+        if (_lastAppliedZoom == 0f) return;
+        var cam = PlayerCamera.main;
+        if (cam != null) cam.zoomTime = 0f;
+        _lastAppliedZoom = 0f;
+    }
+
     private void Update()
     {
         if (_gunItem == null) return;
@@ -164,15 +185,9 @@ public sealed class Hhs1Controller : MonoBehaviour
             Plugin.Log.LogInfo($"[HHS-1] Zoom → {(_zoomed ? "3x" : "1x")}.");
         }
 
-        // 应用放大：3x 且手持（无供电机制，始终可用）
-        var cam = PlayerCamera.main;
-        if (cam != null)
-        {
-            if (held && _zoomed)
-                cam.zoomTime = ZoomTimeValue;
-            else
-                cam.zoomTime = 0f; // 切回 1x 或离手时立即清零，避免衰减期间残留倍镜视野
-        }
+        // 应用放大：3x 且手持（无供电机制，始终可用）。
+        // 只在目标值变化时写入，避免与其他倍镜互相覆盖。
+        ApplyZoom((held && _zoomed) ? ZoomTimeValue : 0f);
     }
 
     private bool IsHeldByPlayer()

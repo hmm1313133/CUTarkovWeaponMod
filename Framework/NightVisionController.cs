@@ -27,6 +27,7 @@ public static class NightVisionController
     private const float StandardDrainRate = 1f / 600f; // 10 minutes per full charge
     private const float Gpnvg18DrainRate = 1f / 360f;  // 6 minutes per full charge
     private const float Pvs31aDrainRate = 1f / 960f;   // 16 minutes per full charge
+    private const float T7ThermalDrainRate = 1f / 1020f; // 17 minutes per full charge
 
     // Current NVG visual profile (set at TurnOn based on equipped NVG)
     private static float _curVignetteClearRadius = 0.8f;
@@ -145,6 +146,7 @@ public static class NightVisionController
         // NVG active state - battery drain + visual effects (every frame)
         if (_nvgActive)
         {
+            ThermalVisionController.Tick();
             // Refresh cached NVG item + drain rate every 30 frames (not every frame)
             _nvgCacheFrameCounter++;
             if (_cachedNvg == null || _nvgCacheFrameCounter % 30 == 0)
@@ -275,13 +277,7 @@ public static class NightVisionController
                 var assemblyDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? BepInEx.Paths.PluginPath;
                 var soundPath = Path.Combine(assemblyDir, "Framework", "Assets", "equipment", "trigger.wav");
                 if (File.Exists(soundPath))
-                {
-                    using var uwr = UnityWebRequestMultimedia.GetAudioClip("file:///" + soundPath, AudioType.WAV);
-                    uwr.SendWebRequest();
-                    while (!uwr.isDone) { }
-                    if (uwr.result == UnityWebRequest.Result.Success)
-                        _cachedToggleSound = DownloadHandlerAudioClip.GetContent(uwr);
-                }
+                    _cachedToggleSound = AudioClipCache.Get(soundPath);
             }
             catch (Exception ex) { Plugin.Log.LogWarning($"[NVG] Failed to load toggle sound: {ex.Message}"); }
         }
@@ -312,6 +308,9 @@ public static class NightVisionController
 
         ApplyNvgProfile();
         CreateOverlayCanvas();
+        var activeNvg = GetEquippedNVG();
+        ThermalVisionController.SetActive(activeNvg != null &&
+            activeNvg.id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase));
         Plugin.Log.LogInfo("[NVG] Night vision activated.");
     }
 
@@ -421,6 +420,7 @@ public static class NightVisionController
 
     private static void TurnOff()
     {
+        ThermalVisionController.SetActive(false);
         if (!_nvgActive) return;
         _nvgActive = false;
         _cachedNvg = null;
@@ -452,7 +452,8 @@ public static class NightVisionController
         if (item == null) return null;
         if (!item.id.Equals(Pvs14ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
             !item.id.Equals(Gpnvg18ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !item.id.Equals(Pvs31aItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            !item.id.Equals(Pvs31aItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
+            !item.id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
             return null;
         return item;
     }
@@ -490,6 +491,8 @@ public static class NightVisionController
                 return Gpnvg18DrainRate;
             if (nvg.id.Equals(Pvs31aItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
                 return Pvs31aDrainRate;
+            if (nvg.id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+                return T7ThermalDrainRate;
         }
         return StandardDrainRate;
     }
@@ -503,6 +506,16 @@ public static class NightVisionController
     {
         var nvg = GetEquippedNVG();
         if (nvg != null &&
+            nvg.id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+        {
+            _curVignetteClearRadius = 0.78f;
+            _curNoiseAlpha = 0f;
+            _curGreenTint = Color.clear;
+            _curAmbientIntensity = 1f;
+            _curAmbientColor = Color.white;
+            Plugin.Log.LogInfo("[NVG] Profile: T7 white-hot thermal (78% clear radius, neutral grayscale background).");
+        }
+        else if (nvg != null &&
             nvg.id.Equals(Gpnvg18ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
         {
             // GPNVG-18: panoramic 97° FOV → 95% visible area, almost no noise, brighter green
@@ -539,6 +552,7 @@ public static class NightVisionController
     public static void Shutdown()
     {
         TurnOff();
+        ThermalVisionController.Shutdown();
         _initialized = false;
     }
 
@@ -601,6 +615,7 @@ public static class NightVisionController
         if (!id.Equals("pvs14", StringComparison.OrdinalIgnoreCase) &&
             !id.Equals(Gpnvg18ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
             !id.Equals(Pvs31aItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
+            !id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
             !id.Equals(FastVisorItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
             !id.Equals(FastVisor2ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
             return true;

@@ -495,7 +495,7 @@ public static class WeaponCacheBunker
             {
                 schemaVersion = 4,
                 // 5 个深度层各生成 3 个（biomeDepth 0~4，索引对应）
-                spawnCounts = new[] { 0, 2, 2, 3, 0 }, // 第1层不刷，第2-3层各2，第4层3，第5层不刷
+                spawnCounts = new[] { 0, 1, 3, 3, 2, 3, 4, 4, 3, 0, 0, 0 }, // 按层分布（索引=biomeDepth，正式版 12 层）
                 avoidOverlap = true,
             },
             width = 35,

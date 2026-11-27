@@ -13,7 +13,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// 长枪管专属护木：仅可安装在 M4A1 加长枪管上。
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
-/// - 开镜速度 -0.25s（变快，见 AimSystem.AttachmentAimTimeDelta）
+/// - 开镜速度 -0.12s（变快，见 AimSystem.AttachmentAimTimeDelta）
 /// - 每发耐久损耗 +1%（conditionLossPerShot × 1.01，负面）
 /// - 不可安装握把和战术设备
 ///

@@ -77,6 +77,7 @@ public static class BlueAreaKeycardItemSystem
                 weight = Weight,
                 value = Value,
                 tags = "keycard",
+                untradeable = true,
                 rec = new Recognition(RecognitionMin),
             };
             Item.GlobalItems[ItemKey] = info;

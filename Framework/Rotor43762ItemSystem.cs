@@ -13,7 +13,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -3%（knockBack × 0.97）
 /// - 听力损伤 -50%（loudness × 0.5）
-/// - 瞄准速度 +0.9s（AimSystem.AttachmentAimTimeDelta +0.9，减慢）
+/// - 瞄准速度 +0.32s（AimSystem.AttachmentAimTimeDelta +0.9，减慢）
 /// - 每发耐久损耗 +15%（conditionLossPerShot × 1.15）
 ///
 /// 消音器：使用消音开火音效 + 取消枪口火光。
@@ -30,7 +30,7 @@ public static class Rotor43762ItemSystem
     public const float KnockBackMult = 0.97f;    // 后坐力 -3%
     public const float LoudnessMult = 0.5f;      // 听力损伤 -50%
     public const float ConditionLossMult = 1.15f; // 每发耐久损耗 +15%
-    public const float AimTimeDelta = 0.9f;      // 瞄准速度 +0.9s（减慢）
+    public const float AimTimeDelta = 0.32f;      // 瞄准速度 +0.32s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

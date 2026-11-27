@@ -35,6 +35,27 @@
     <Content Remove="_tools/**/*" />
   </ItemGroup>
 
+  <!-- 本地审查/构建产物目录：内含完整源码副本与 obj 生成的 .cs，
+       若不排除会被 SDK 默认 glob 收进编译（曾导致 700+ CS1525）。
+       这些目录不入库，仅本机存在。 -->
+  <ItemGroup>
+    <Compile Remove="_review_build/**/*.cs" />
+    <Compile Remove="_build_staging/**/*.cs" />
+    <Compile Remove="_compat_build/**/*.cs" />
+    <Compile Remove="_decomp*/**/*.cs" />
+    <Compile Remove="_review_decomp_cucl/**/*.cs" />
+    <Compile Remove="_review_decomp_harmony/**/*.cs" />
+    <Compile Remove="_review_decomp_medical/**/*.cs" />
+    <Compile Remove="_review_tmp/**/*.cs" />
+    <Compile Remove="_review_wiki/**/*.cs" />
+    <Compile Remove="_tmp_qol_decomp/**/*.cs" />
+    <Compile Remove="_compat_reference/**/*.cs" />
+    <Compile Remove="_minigame_textures/**/*.cs" />
+    <Compile Remove="Framework/GunDebugProbe.cs" />
+    <Compile Remove="Framework/ItemSpawnProbe.cs" />
+    <Compile Remove="_review_categories.py" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
     <PackageReference Include="BepInEx.Core" Version="5.*" />

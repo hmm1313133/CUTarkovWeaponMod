@@ -102,7 +102,7 @@ public static class UnifiedHoverPatch
 
     /// <summary>
     /// 构建枪械属性面板（Shift 展开时显示）。
-    /// 显示后坐力、瞄准速度、精度、噪音损伤（每发），配装后数值 + 红绿对比。
+    /// 显示后坐力、开镜时间、基础/开镜/腰射精度、噪音损伤（每发），配装后数值 + 红绿对比。
     /// </summary>
     private static string BuildGunStatsPanel(Item gunItem)
     {
@@ -121,6 +121,7 @@ public static class UnifiedHoverPatch
         // 配装后数值
         float effKnockBack = baseKnockBack * kbMult;
         float effSpread = baseSpread * spMult;
+        float aimedSpread = effSpread * AimSystem.GetAimedSpreadMult(gunItem);
         float effLoudness = baseLoudness * ldMult;
         float aimTime = AimSystem.GetAimTime(gunItem);
 
@@ -151,8 +152,9 @@ public static class UnifiedHoverPatch
 
         return "\n<color=#4fc3f7>" + WModLoc.Tr("wm.hover.gun_stats_title", "—— 枪械属性 ——") + "</color>\n" +
                WModLoc.Tr("wm.hover.stat_recoil", "后坐力：") + $"<color={kbColor}>{effKnockBack:0.##}</color><color={kbColor}>{DeltaText(dKb, "0.##")}</color>\n" +
-               WModLoc.Tr("wm.hover.stat_aim_time", "瞄准时间：") + $"<color={aimColor}>{aimTime:0.##}s</color><color={aimColor}>{DeltaText(dAim, "0.##")}</color>\n" +
-               WModLoc.Tr("wm.hover.stat_spread", "精度：") + $"<color={spColor}>{effSpread:0.###}</color><color={spColor}>{DeltaText(dSp, "0.###")}</color>\n" +
+               WModLoc.Tr("wm.hover.stat_aim_time", "开镜时间：") + $"<color={aimColor}>{aimTime:0.##}s</color><color={aimColor}>{DeltaText(dAim, "0.##")}</color>\n" +
+               WModLoc.Tr("wm.hover.stat_spread", "基础精度：") + $"<color={spColor}>{effSpread:0.###}</color><color={spColor}>{DeltaText(dSp, "0.###")}</color>\n" +
+               WModLoc.Tr("wm.hover.stat_aimed_spread", "开镜精度：") + $"<color=#90ee90>{aimedSpread:0.###}</color>\n" +
                WModLoc.Tr("wm.hover.stat_hipfire", "腰射精度：") + $"<color=#ffffff>{hipSpread:0.###}</color>\n" +
                WModLoc.Tr("wm.hover.stat_loudness", "噪音损伤/发：") + $"<color={ldColor}>{effLoudness:0.#}</color><color={ldColor}>{DeltaText(dLd, "0.#")}</color>";
     }

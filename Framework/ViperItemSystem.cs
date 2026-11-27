@@ -13,7 +13,7 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -0.3%（knockBack × 0.997）
-/// - 瞄准速度 -0.1s（变快，见 AimSystem.AttachmentAimTimeDelta）
+/// - 瞄准速度 -0.05s（变快，见 AimSystem.AttachmentAimTimeDelta）
 /// - 每发耐久损耗 -1.2%（conditionLossPerShot × 0.988）
 ///
 /// 安装要求：

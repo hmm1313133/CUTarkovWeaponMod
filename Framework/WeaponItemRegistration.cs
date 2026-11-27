@@ -80,6 +80,7 @@ public static class WeaponItemRegistration
         Pvs14ItemSystem.ItemKey,
         Gpnvg18ItemSystem.ItemKey,
         Pvs31aItemSystem.ItemKey,
+        T7ThermalItemSystem.ItemKey,
         ReadyPackItemSystem.ItemKey,
         PartizanItemSystem.ItemKey,
         DayPackItemSystem.ItemKey,
@@ -385,6 +386,7 @@ public static class WeaponItemRegistration
         prefabs[Pvs14ItemSystem.ItemKey] = "bruisekit";
         prefabs[Gpnvg18ItemSystem.ItemKey] = "bruisekit";
         prefabs[Pvs31aItemSystem.ItemKey] = "bruisekit";
+        prefabs[T7ThermalItemSystem.ItemKey] = "bruisekit";
         prefabs[ReadyPackItemSystem.ItemKey] = "bruisekit";
         prefabs[PartizanItemSystem.ItemKey] = "bruisekit";
         prefabs[DayPackItemSystem.ItemKey] = "bruisekit";
@@ -571,11 +573,43 @@ public static class WeaponItemRegistration
         Plugin.Log.LogInfo("[WeaponRegistration] Registered weapon items in console spawn system.");
     }
 
+    /// <summary>网络生成的自定义物品：按 item.id 重新应用枪械配置。</summary>
+    public static bool ConfigureNetworkItem(Item item)
+    {
+        if (item == null || string.IsNullOrEmpty(item.id)) return false;
+        if (!IsWeaponItem(item.id)) return false;
+
+        // 客机 CustomInstantiate 得到的自定义枪模板可能没有 GunScript；
+        // 原版配置只写已有组件，这里先补组件，配置才有意义。
+        if (item.GetComponent<GunScript>() == null && item.Stats != null && item.Stats.tags != null
+            && item.Stats.tags.Contains("gun"))
+        {
+            Plugin.Log.LogError($"[WeaponRegistration] Rejected incomplete gun resource '{item.id}'.");
+            return false;
+        }
+        if (item.GetComponent<GunScript>() != null && item.GetComponent<GunAttachmentHolder>() == null)
+            item.gameObject.AddComponent<GunAttachmentHolder>();
+
+        // 自定义枪的 ItemInfo.useAction 可能为空，导致左键永远不会设置 triggerPressed。
+        var stats = item.Stats;
+        if (item.GetComponent<GunScript>() != null && stats != null && stats.useAction == null
+            && Item.GlobalItems.TryGetValue("rifle", out var rifleStats))
+        {
+            stats.useAction = rifleStats.useAction;
+            stats.autoAttack = true;
+            stats.usableWithLMB = true;
+            Plugin.Log.LogWarning($"[WeaponRegistration] Copied gun useAction to network item '{item.id}'.");
+        }
+
+        var request = new MedicalGrantRequest(item.id, item.id, 1, "network", item.id);
+        return ConfigureWeaponItem(item, request);
+    }
+
     /// <summary>
     /// 配置枪械/弹匣/弹药物品实例。
     /// 返回 true 表示已处理，false 表示不是枪械物品（交给其他处理器）。
     /// </summary>
-    private static bool ConfigureWeaponItem(Item item, MedicalGrantRequest request)
+    internal static bool ConfigureWeaponItem(Item item, MedicalGrantRequest request)
     {
         // 枪械
         if (MP133ItemSystem.IsMP133Request(request))
@@ -735,6 +769,8 @@ public static class WeaponItemRegistration
             Gpnvg18ItemSystem.ConfigureSpawnedItem(item, request);
         else if (Pvs31aItemSystem.IsPvs31aRequest(request))
             Pvs31aItemSystem.ConfigureSpawnedItem(item, request);
+        else if (T7ThermalItemSystem.IsT7Request(request))
+            T7ThermalItemSystem.ConfigureSpawnedItem(item, request);
         else if (ReadyPackItemSystem.IsReadyPackRequest(request))
             ReadyPackItemSystem.ConfigureSpawnedItem(item, request);
         else if (PartizanItemSystem.IsPartizanRequest(request))
@@ -1118,6 +1154,7 @@ public static class WeaponItemRegistryPatch
         Pvs14ItemSystem.EnsureRegisteredInItemTable();
         Gpnvg18ItemSystem.EnsureRegisteredInItemTable();
         Pvs31aItemSystem.EnsureRegisteredInItemTable();
+        T7ThermalItemSystem.EnsureRegisteredInItemTable();
         ReadyPackItemSystem.EnsureRegisteredInItemTable();
         PartizanItemSystem.EnsureRegisteredInItemTable();
         DayPackItemSystem.EnsureRegisteredInItemTable();

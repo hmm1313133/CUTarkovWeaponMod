@@ -249,28 +249,79 @@ public static class MBSSItemSystem
     /// MBSS 的 wearSlotId=outertorso，但通过此 patch 让 GetWearableBySlotID("bandolier")
     /// 也返回 MBSS，使游戏认为 bandolier 槽位已被占用。
     /// </summary>
-    [HarmonyPatch(typeof(Body), nameof(Body.GetWearableBySlotID))]
+    /// <summary>
+    /// 双槽位锁定（正式版有两个重载，必须分别指定参数类型，否则 Harmony 报 ambiguous）：
+    /// - `GetWearableBySlotID(string id)`
+    /// - `GetWearableBySlotID(string id, Limb limb)`
+    ///
+    /// 行为：查询 `bandolier` 时——
+    /// 1. 如果该槽位真的穿着弹挂 → 放行原逻辑（弹挂优先）；
+    /// 2. 否则若对应肢体上穿着 MBSS（`outertorso`）→ 直接返回 MBSS 占位，阻止再穿弹挂。
+    /// 用 Prefix 是为了两个重载共用同一套"真实弹挂优先"的判断，避免 Postfix 无法区分。
+    /// </summary>
     public static class MBSSDualSlotPatch
     {
         private static bool _inPatch;
 
-        [HarmonyPostfix]
-        public static void Postfix(Body __instance, string id, ref Item __result)
+        [HarmonyPatch(typeof(Body), nameof(Body.GetWearableBySlotID), new[] { typeof(string) })]
+        public static class ById
         {
-            if (_inPatch) return;
-
-            // 查询 bandolier 槽位时，如果还没穿戴弹挂但已穿 MBSS，返回 MBSS 占用槽位
-            if (id == "bandolier" && __result == null)
+            [HarmonyPrefix]
+            public static bool Prefix(Body __instance, string id, ref Item __result)
             {
+                if (_inPatch || id != "bandolier") return true;
+
                 _inPatch = true;
                 try
                 {
+                    // 真实弹挂优先：逐个肢体用 2 参重载检查（此时 _inPatch=true，重载自身的前缀会放行）
+                    var limbs = __instance.limbs;
+                    for (int i = 0; i < limbs.Length; i++)
+                    {
+                        if (__instance.GetWearableBySlotID("bandolier", limbs[i]) != null)
+                            return true;
+                    }
+
                     var upTorsoItem = __instance.GetWearableBySlotID("outertorso");
                     if (upTorsoItem != null &&
                         upTorsoItem.id.Equals(ItemKey, StringComparison.OrdinalIgnoreCase))
                     {
                         __result = upTorsoItem;
+                        return false;
                     }
+
+                    return true;
+                }
+                finally
+                {
+                    _inPatch = false;
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(Body), nameof(Body.GetWearableBySlotID), new[] { typeof(string), typeof(Limb) })]
+        public static class ByIdAndLimb
+        {
+            [HarmonyPrefix]
+            public static bool Prefix(Body __instance, string id, Limb limb, ref Item __result)
+            {
+                if (_inPatch || id != "bandolier" || limb == null) return true;
+
+                _inPatch = true;
+                try
+                {
+                    if (__instance.GetWearableBySlotID("bandolier", limb) != null)
+                        return true;
+
+                    var upTorsoItem = __instance.GetWearableBySlotID("outertorso", limb);
+                    if (upTorsoItem != null &&
+                        upTorsoItem.id.Equals(ItemKey, StringComparison.OrdinalIgnoreCase))
+                    {
+                        __result = upTorsoItem;
+                        return false;
+                    }
+
+                    return true;
                 }
                 finally
                 {

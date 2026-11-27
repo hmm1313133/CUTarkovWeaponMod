@@ -10,7 +10,7 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 精准度 +10%（verticalSpread × 0.90），**永久生效，不消耗电量**（用户指定）
-/// - 瞄准时间 -0.1s（AimSystem.AttachmentAimTimeDelta）
+/// - 瞄准时间 -0.05s（AimSystem.AttachmentAimTimeDelta）
 ///
 /// 安装要求：
 /// - 需要 Leatherman 工具钳（ToolSystem.AttachmentRequiresLeatherman）

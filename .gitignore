@@ -12,3 +12,30 @@ akm_preview.png
 # 反编译参考代码（第三方 DLL 反编译产物，不入库）
 _tools/
 _*.txt
+
+# 本地反编译 / 审查 / 构建参考产物（不入库）
+_build_staging/
+_compat_build/
+_compat_reference/
+_decomp*/
+_review_*/
+_tmp_qol_decomp/
+_all_sprites/
+_minigame_assets/
+_minigame_sheets/
+_minigame_textures/
+_minigame_textures.zip
+_wiki/
+.codebuddy/
+_review_*.py
+_*.md
+
+# 本机开发辅助脚本（含本机路径，不入库）
+deploy_to_game.ps1
+restart_two_clients.cmd
+restart_two_clients.ps1
+TOGETHER_COMPAT_PLAN.md
+
+# 临时诊断探针（本机调试用，不入库）
+Framework/GunDebugProbe.cs
+Framework/ItemSpawnProbe.cs

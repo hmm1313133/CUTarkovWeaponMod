@@ -29,6 +29,9 @@ namespace CUTarkovWeaponMod.Integration;
 /// </summary>
 public sealed class WeaponItemSaveProvider : IItemSaveProvider
 {
+    /// <summary>弹匣容量上限（与 WeaponMpSync.MaxAllowedMagCapacity 对齐）。</summary>
+    private const int MaxMagCapacity = 150;
+
     public int GetVersion() => 1;
 
     public JToken Capture(Item item, string itemKey)
@@ -49,6 +52,9 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
         {
             data["hasMag"] = gun.hasMag;
             data["roundsInMag"] = gun.roundsInMag;
+            // 旧存档没有这两项：读档时按当前值处理，属于向后兼容的增量字段。
+            data["feedType"] = (int)gun.feedType;
+            data["magCapacity"] = gun.magCapacity;
         }
 
         // 当前弹匣 ID（多弹匣）
@@ -121,19 +127,54 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
         {
             var ammo = item.GetComponent<AmmoScript>();
             if (ammo != null)
-                ammo.rounds = ammoToken.Value<int>();
+                ammo.rounds = System.Math.Max(0, System.Math.Min(ammoToken.Value<int>(), ammo.maxRounds));
         }
 
         // 恢复枪内弹匣状态
         var hasMagToken = obj["hasMag"];
         var roundsToken = obj["roundsInMag"];
-        if (hasMagToken != null || roundsToken != null)
+        var feedTypeToken = obj["feedType"];
+        var magCapacityToken = obj["magCapacity"];
+        if (hasMagToken != null || roundsToken != null || feedTypeToken != null || magCapacityToken != null)
         {
             var gun = item.GetComponent<GunScript>();
             if (gun != null)
             {
+                // feedType / magCapacity 必须先恢复：SKS 装 SKS-A5 弹匣后 magCapacity=30，
+                // 若先按默认 10 夹取 roundsInMag 会丢 20 发（旧实现读档还会退回直供模式）。
+                if (feedTypeToken != null)
+                {
+                    int ft = feedTypeToken.Value<int>();
+                    gun.feedType = ft == (int)GunScript.FeedType.Direct
+                        ? GunScript.FeedType.Direct
+                        : GunScript.FeedType.Mag;
+                }
+                if (magCapacityToken != null)
+                {
+                    gun.magCapacity = System.Math.Max(0,
+                        System.Math.Min(magCapacityToken.Value<int>(), MaxMagCapacity));
+                }
+
                 if (hasMagToken != null) gun.hasMag = hasMagToken.Value<bool>();
-                if (roundsToken != null) gun.roundsInMag = roundsToken.Value<int>();
+                var savedMagId = obj["currentMagId"]?.Value<string>();
+                if (gun.hasMag && !string.IsNullOrEmpty(savedMagId))
+                {
+                    var savedHolder = item.GetComponent<GunAttachmentHolder>();
+                    if (savedHolder == null) savedHolder = item.gameObject.AddComponent<GunAttachmentHolder>();
+                    savedHolder.currentMagId = savedMagId;
+                    int actualCapacity = GunUnloadMagPatch.GetMagCapacity(item);
+                    if (actualCapacity > 0) gun.magCapacity = actualCapacity;
+                }
+                if (roundsToken != null)
+                {
+                    gun.roundsInMag = System.Math.Max(0,
+                        System.Math.Min(roundsToken.Value<int>(), gun.magCapacity));
+                }
+                else if (gun.roundsInMag > gun.magCapacity)
+                {
+                    // 旧存档没有 roundsInMag / magCapacity：至少保证不越界。
+                    gun.roundsInMag = gun.magCapacity;
+                }
             }
         }
 
@@ -224,6 +265,14 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
         var zoomHolder = item.GetComponent<GunAttachmentHolder>();
         if (zoomHolder != null && zoomHolder.attachmentIds != null)
         {
+            if (zoomHolder.attachmentIds.Contains(LasTac2ItemSystem.ItemKey))
+                LasTac2Controller.Attach(item, zoomHolder.lasTacCharge);
+            if (zoomHolder.attachmentIds.Contains(Klesch2UItemSystem.ItemKey))
+                Klesch2UController.Attach(item);
+            if (zoomHolder.attachmentIds.Contains(BaldrProItemSystem.ItemKey))
+                BaldrProController.Attach(item);
+            if (zoomHolder.attachmentIds.Contains(TblItemSystem.ItemKey))
+                TblController.Attach(item);
             if (zoomHolder.attachmentIds.Contains(Hhs1ItemSystem.ItemKey))
                 Hhs1Controller.Attach(item);
             if (zoomHolder.attachmentIds.Contains(SpecterDrItemSystem.ItemKey))

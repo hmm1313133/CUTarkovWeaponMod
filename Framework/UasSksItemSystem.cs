@@ -14,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -30%（knockBack × 0.70）
-/// - 瞄准速度 -1s（AimSystem.AttachmentAimTimeDelta -1.0，加快）
+/// - 瞄准速度 -0.5s（AimSystem.AttachmentAimTimeDelta -1.0，加快）
 /// - 每发耐久损耗 -7%（conditionLossPerShot × 0.93）
 ///
 /// 安装 UAS 后：
@@ -36,7 +36,7 @@ public static class UasSksItemSystem
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.70f;    // 后坐力 -30%
     public const float ConditionLossMult = 0.93f; // 每发耐久损耗 -7%
-    public const float AimTimeDelta = -1.0f;     // 瞄准速度 -1s（加快）
+    public const float AimTimeDelta = -0.50f;     // 瞄准速度 -0.5s（加快）
 
     // UAS 允许安装的瞄准镜白名单（553全息 / MRS / 微型速瞄）
     // 注意：当前模组没有独立"微型速瞄"，此处白名单 = MRS + Eotech553 + DeltaPoint + ACRO P-1

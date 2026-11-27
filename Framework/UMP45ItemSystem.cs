@@ -94,9 +94,8 @@ public static class UMP45ItemSystem
                     sr.sprite = icon;
             }
 
-            // 调整枪管位置：与其他枪一致
-            if (gun.barrel != null)
-                gun.barrel.localPosition += new Vector3(1.5f, 0f, 0f);
+            // 调整枪管位置：与其他枪一致（幂等：模板注入/读档重复配置不会累加）
+            GunBarrelOffset.Apply(item, gun, new Vector3(1.5f, 0f, 0f), Vector3.zero);
 
             Plugin.Log.LogInfo($"[UMP45] Configured GunScript: mag={MagCapacity}, dmg={AnimalDamage}, spread={VerticalSpread}, mode=Auto, loudness={Loudness}");
         }
@@ -295,16 +294,7 @@ public static class UMP45ItemSystem
 
     private static AudioClip? LoadWavSync(string path)
     {
-        try
-        {
-            using var uwr = UnityWebRequestMultimedia.GetAudioClip("file:///" + path, AudioType.WAV);
-            uwr.SendWebRequest();
-            while (!uwr.isDone) { }
-            if (uwr.result == UnityWebRequest.Result.Success)
-                return DownloadHandlerAudioClip.GetContent(uwr);
-        }
-        catch { }
-        return null;
+        return AudioClipCache.Get(path);
     }
 }
 

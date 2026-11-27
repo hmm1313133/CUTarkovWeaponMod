@@ -59,15 +59,13 @@ public static class AimCrosshair
         if (gid != _cachedGunItemId) { _cachedGunItemId = gid; _cachedGunScript = gunItem.GetComponent<GunScript>(); }
         PositionAtGun(cam, gunItem, _cachedGunScript);
 
-        // 间距与当前枪械精准度正相关：精准度 0 → 最小间距，0.8 → 最大间距
+        // 间距与"当前实际精准度"正相关：精准度 0 → 最小间距，0.8 → 最大间距。
+        // 这里必须使用含配件散布乘算的真实散布，否则玩家看到的是"裸枪散布"，
+        // 装了高倍镜/枪托后准星仍然很宽，会误以为精度没生效。
         var gun = _cachedGunScript;
         float currentSpread = 0.8f;
         if (gun != null)
-        {
-            float unaimedMult = AimSystem.GetUnaimedSpreadMult(gunItem, gun);
-            float aimMult = Mathf.Lerp(unaimedMult, 1f, progress);
-            currentSpread = gun.verticalSpread * aimMult;
-        }
+            currentSpread = AimSystem.GetCurrentSpread(gunItem, gun);
         float precisionT = Mathf.Clamp01(currentSpread / 0.8f);
         float gap = Mathf.Lerp(MinGap, MaxGap, precisionT);
         float half = gap * 0.5f + LineLength * 0.5f;

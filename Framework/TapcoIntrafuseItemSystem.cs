@@ -13,8 +13,8 @@ namespace CUTarkovWeaponMod.Framework;
 /// 由 Tapco 制造的 SKS 枪托、缓冲管等一系列部件，可以直接安装使用。
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
-/// - 有后托时：后坐力 -5%（knockBack × 0.95）、瞄准速度 -0.44s、每发耐久损耗 -2%（× 0.98）
-/// - 无后托时：后坐力 +26%（knockBack × 1.26）、瞄准速度 +0.6s、每发耐久损耗 -2%（× 0.98）
+/// - 有后托时：后坐力 -5%（knockBack × 0.95）、开镜时间 -0.22s、每发耐久损耗 -2%（× 0.98）
+/// - 无后托时：后坐力 +26%（knockBack × 1.26）、开镜时间 +0.30s、每发耐久损耗 -2%（× 0.98）
 ///
 /// 安装 Tapco 后：
 /// - 可安装前握把（SKS 原厂不可装）
@@ -37,8 +37,8 @@ public static class TapcoIntrafuseItemSystem
     public const float KnockBackMultWithStock = 0.95f;   // 有后托：后坐力 -5%
     public const float KnockBackMultNoStock = 1.26f;     // 无后托：后坐力 +26%
     public const float ConditionLossMult = 0.98f;        // 每发耐久损耗 -2%
-    public const float AimTimeDeltaWithStock = -0.44f;   // 有后托：瞄准速度 -0.44s（加快）
-    public const float AimTimeDeltaNoStock = 0.6f;       // 无后托：瞄准速度 +0.6s（减慢）
+    public const float AimTimeDeltaWithStock = -0.22f;   // 有后托：开镜时间 -0.22s（加快）
+    public const float AimTimeDeltaNoStock = 0.30f;      // 无后托：开镜时间 +0.30s（减慢）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

@@ -10,7 +10,7 @@ namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
 /// Polymer80 PS9 Glock 套筒【PS9】。
-/// 效果：瞄准时间-0.02s，后坐力-0.5%。
+/// 效果：瞄准时间-0.01s，后坐力-0.5%。
 /// 视觉：90x82 与格洛克同尺寸，直接覆盖叠加。
 /// </summary>
 public static class GlockPs9ItemSystem
@@ -21,7 +21,7 @@ public static class GlockPs9ItemSystem
     public static string DisplayName => I18n.Tr("ps9.name");
     public static string Description => I18n.Tr("ps9.desc");
 
-    public const float AimTimeDelta = -0.02f;   // 瞄准时间 -0.02s
+    public const float AimTimeDelta = -0.01f;   // 瞄准时间 -0.01s
     public const float KnockBackMult = 0.995f;  // 后坐力 -0.5%
 
     private const float Weight = 0.1f;

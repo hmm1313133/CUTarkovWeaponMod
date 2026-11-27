@@ -198,6 +198,18 @@ public static class AmmoUnloadRoundPatch
         var expectedAmmoId = CaliberRegistry.GetAmmoForMag(magItem.id);
         if (expectedAmmoId == null) return true;
 
+        if (KrokMpHelper.IsTogetherInstalled && KrokMpHelper.IsMultiplayer)
+        {
+            if (!KrokMpHelper.IsHost && !KrokMpHelper.IsServer) return false;
+            if (__instance.rounds <= 0) return false;
+            var dropped = Utils.Create(expectedAmmoId, __instance.transform.position, 0f);
+            if (dropped == null) return false;
+            __instance.rounds--;
+            dropped.AddComponent<FreshItemDrop>();
+            Sound.Play("gunloadshell", __instance.transform.position);
+            return false;
+        }
+
         // ===== 多人：过滤 KrokMP 重放的"幽灵退弹" =====
         // KrokMP 会把远程玩家的 useAction 在本机重放（主机执行一次 + 其他客户端再中继一次），
         // 于是"退一发子弹"会被执行多次：子弹 1 发变 3 发、弹匣 rounds 被多扣一次，稳定可复制。

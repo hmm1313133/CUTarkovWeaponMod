@@ -15,7 +15,8 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -15%（knockBack × 0.85）
-/// - 瞄准速度 -0.25s（AimSystem.AttachmentAimTimeDelta -0.25，加快）
+/// - 响度 -65%（loudness × 0.35）
+/// - 瞄准速度 -0.12s（AimSystem.AttachmentAimTimeDelta -0.25，加快）
 /// - 精准度 +5%（散布 × 0.95，更准）
 ///
 /// 安装后：
@@ -36,8 +37,9 @@ public static class Dvl10SilencedItemSystem
     public static string Description => I18n.Tr("dvl10_silenced.desc");
 
     public const float KnockBackMult = 0.85f;   // 后坐力 -15%
+    public const float LoudnessMult = 0.35f;    // 响度 -65%
     public const float SpreadMult = 0.95f;      // 精准度 +5%（散布 ×0.95，更准）
-    public const float AimTimeDelta = -0.25f;   // 瞄准速度 -0.25s（加快）
+    public const float AimTimeDelta = -0.12f;   // 瞄准速度 -0.12s（加快）
 
     private const float Weight = 0.1f;
     private const int Value = 0;
@@ -192,21 +194,11 @@ public static class Dvl10SilencedItemSystem
 
     private static AudioClip? LoadWavSync(string path)
     {
-        try
-        {
-            var uri = new Uri(path);
-            var request = UnityEngine.Networking.UnityWebRequestMultimedia.GetAudioClip(uri, AudioType.WAV);
-            request.SendWebRequest();
-            while (!request.isDone) { }
-            if (request.result == UnityEngine.Networking.UnityWebRequest.Result.Success)
-            {
-                var clip = UnityEngine.Networking.DownloadHandlerAudioClip.GetContent(request);
-                if (clip != null) clip.name = Path.GetFileNameWithoutExtension(path);
-                return clip;
-            }
-        }
-        catch (Exception ex) { Plugin.Log.LogWarning($"[DVL-10 silenced] LoadWavSync: {ex.Message}"); }
-        return null;
+        // 统一走 AudioClipCache：预加载命中后零 I/O，未命中时同步兜底（有 2 秒上限）。
+        var clip = AudioClipCache.Get(path);
+        if (clip != null && string.IsNullOrEmpty(clip.name))
+            clip.name = Path.GetFileNameWithoutExtension(path);
+        return clip;
     }
 
     private static void ResizeColliderToSprite(Item item)

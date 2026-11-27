@@ -12,7 +12,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// KAC RIS AR-15 护木【KAC RIS】。普通枪管专用护木（与 MOE SL/Viper 同类）。
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
-/// - 瞄准速度 -0.15s（变快，见 AimSystem.AttachmentAimTimeDelta）
+/// - 瞄准速度 -0.07s（变快，见 AimSystem.AttachmentAimTimeDelta）
 /// - 可安装战术设备和前握把
 ///
 /// 安装要求：

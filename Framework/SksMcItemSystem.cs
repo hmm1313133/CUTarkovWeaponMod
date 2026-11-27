@@ -14,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 后坐力 -10%（knockBack × 0.90）
-/// - 开镜速度 -0.45s（AimSystem.AttachmentAimTimeDelta -0.45，加快）
+/// - 开镜速度 -0.23s（AimSystem.AttachmentAimTimeDelta -0.45，加快）
 ///
 /// 该枪托没有任何附加安装位（不可安装手电、握把等）。
 /// 视觉：方案 A 局部叠加贴图（SKS MC.png，160x41），位置与 Tapco 枪托相同。
@@ -30,7 +30,7 @@ public static class SksMcItemSystem
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.90f;   // 后坐力 -10%
-    public const float AimTimeDelta = -0.45f;   // 开镜速度 -0.45s（加快）
+    public const float AimTimeDelta = -0.23f;   // 开镜速度 -0.23s（加快）
 
     private const float Weight = 0.1f;
     private const int Value = 0;

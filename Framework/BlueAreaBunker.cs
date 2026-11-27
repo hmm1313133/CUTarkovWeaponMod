@@ -253,7 +253,7 @@ public static class BlueAreaBunker
             metadata = new
             {
                 schemaVersion = 4,
-                spawnCounts = new[] { 1, 1, 2, 1, 1 },
+                spawnCounts = new[] { 1, 2, 2, 2, 2, 3, 3, 2, 0, 0, 0, 0 },
                 avoidOverlap = true,
             },
             width = 35,

@@ -148,6 +148,27 @@ public sealed class Pm2Controller : MonoBehaviour
         if (_gunItem == null) _gunItem = GetComponent<Item>();
     }
 
+
+    /// <summary>上一次写入的 zoomTime；只在目标值变化时写入，避免每帧覆盖别人的放大。</summary>
+    private float _lastAppliedZoom;
+
+    private void ApplyZoom(float target)
+    {
+        if (Mathf.Approximately(target, _lastAppliedZoom)) return;
+        var cam = PlayerCamera.main;
+        if (cam == null) return;
+        cam.zoomTime = target;
+        _lastAppliedZoom = target;
+    }
+
+    private void OnDisable()
+    {
+        if (_lastAppliedZoom == 0f) return;
+        var cam = PlayerCamera.main;
+        if (cam != null) cam.zoomTime = 0f;
+        _lastAppliedZoom = 0f;
+    }
+
     private void Update()
     {
         if (_gunItem == null) return;
@@ -159,12 +180,8 @@ public sealed class Pm2Controller : MonoBehaviour
             Plugin.Log.LogInfo($"[PM II] Mode → {GetModeLabel()}.");
         }
 
-        var cam = PlayerCamera.main;
-        if (cam != null)
-        {
-            if (held && _mode > 0) cam.zoomTime = ZoomTimeValue;
-            else cam.zoomTime = 0f;
-        }
+        // 只在目标值变化时写入，避免与其他倍镜互相覆盖。
+        ApplyZoom((held && _mode > 0) ? ZoomTimeValue : 0f);
     }
 
     public string GetModeLabel()

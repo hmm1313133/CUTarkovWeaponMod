@@ -12,7 +12,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// TDI AKM-L 护木（电镀红）【AKM-L】。
 /// 效果（由 SuppressorSystem.FireEffectsPatch 读取 GunAttachmentHolder 应用）：
 /// - 每发耐久损耗 -3%（conditionLossPerShot × 0.97）
-/// - 瞄准速度 -0.35s（变快，见 AimSystem.AttachmentAimTimeDelta）
+/// - 瞄准速度 -0.17s（变快，见 AimSystem.AttachmentAimTimeDelta）
 /// 安装：AKM 专属护木槽（与其他护木互斥）。
 /// </summary>
 public static class AkmLItemSystem
