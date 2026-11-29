@@ -6,6 +6,7 @@ using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
 using CUCoreLib.Saving;
 using CUTarkovMedicalMod.Framework;
+using CUTarkovWeaponMod.Core;
 using CUTarkovWeaponMod.Framework;
 using HarmonyLib;
 using UnityEngine;
@@ -145,8 +146,9 @@ public sealed class WeaponCUCoreLibMode
                 {
                     // 兜底：用基础预制体自身的贴图，也绝不把 null 交给 CUCoreLib
                     icon = TryLoadBasePrefabSprite(itemId);
+                    var iconFileForLog = WeaponItems.TryGet(itemId, out var spec) ? spec.IconFile : "<no spec>";
                     Plugin.Log.LogWarning(
-                        $"[WeaponCUCoreLib] Icon is null for '{itemId}', falling back to base prefab sprite (found={icon != null}).");
+                        $"[WeaponCUCoreLib] Icon is null for '{itemId}' (IconFile='{iconFileForLog}'), falling back to base prefab sprite (found={icon != null}).");
                 }
 
                 // --- 3. 预创建正确的武器模板：移到 ItemRegistry.Register 之后执行 ---
@@ -753,6 +755,9 @@ public sealed class WeaponCUCoreLibMode
                 {
                     iconMissing++;
                     if (iconMissingIds.Count < 12) iconMissingIds.Add(itemId);
+                    var iconFileForLog = WeaponItems.TryGet(itemId, out var spec) ? spec.IconFile : "<no spec>";
+                    Plugin.Log.LogWarning(
+                        $"[WeaponCUCoreLib] registerIcon is null for '{itemId}' (IconFile='{iconFileForLog}'); CUCoreLib will use MissingItem placeholder.");
                 }
 
                 // --- 战利池归属与注入频率（替代旧的"每个容器额外掉落"）---
@@ -912,6 +917,14 @@ public sealed class WeaponCUCoreLibMode
     /// </summary>
     private static Sprite ResolveIcon(Type itemSystemType, string itemId)
     {
+        // 单一物品表 + 官方 AssetLoader：按 PNG 尺寸归一化 PPU，取代 330 处手工 Sprite.Create。
+        if (WeaponItems.TryGet(itemId, out var spec) && !string.IsNullOrEmpty(spec.IconFile))
+        {
+            var officialIcon = WeaponAssets.GetIcon(spec.IconFile);
+            if (officialIcon != null) return officialIcon;
+            // 找不到时继续走下面的旧反射回退，但必须留痕
+            Plugin.Log?.LogWarning($"[WeaponAssets] icon '{spec.IconFile}' for '{itemId}' not found; falling back to legacy TryLoadIcon.");
+        }
         try
         {
             var method = itemSystemType.GetMethod("TryLoadIcon",

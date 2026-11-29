@@ -255,3 +255,73 @@ dotnet build E:\CUTarkovMedicalMod\CUTarkovWeaponMod\CUTarkovWeaponMod.csproj -c
 | `docs/ITEM_SPEC_AUDIT.md` | 本报告 |
 
 本次任务自身**未创建/未修改任何其它仓库文件**。（注：交付时 `git status` 另显示 `M CHANGELOG.md`、`M CUTarkovWeaponMod.csproj`、`?? tests/`，均为主代理/其它 agent 在本会话期间并发改动，不属于本任务的写入范围。）
+
+---
+
+## 8. IconFile 规范化与图标链路收敛
+
+> 本轮（图标解析链路阶段）只改三处：`Core/WeaponItemSpec.cs` 的 `IconFile` 字段**值**、`Integration/WeaponCUCoreLibMode.cs`（`ResolveIcon()` 优先路径 + `using` + 两处日志）、以及本报告本节（追加）。`Plugin.cs`、`tests/`、`*.csproj`、`Framework/`、`Core/` 下其它文件，以及 `OnItemsSetup()` 注册主循环、115 段 `else if` / `TryLoadIconPublic()` 白名单、`LootTuning` 调用、反射拷贝 `CustomItemInfo`、模板注入、地堡注册**全部未动**（属下一阶段注册时机工作，不抢跑）。
+
+### 8.1 规范化前后三种格式的数量
+
+`WeaponItems.All` 共 **219** 条 spec；脚本用正则 `IconFile = "(?<v>[^"]*)"` 命中 **219** 处，只替换引号内的值，其余字段逐字不变。用 `git show HEAD:Core/WeaponItemSpec.cs` 的原文重放同一变换后与结果文件做全串 `ceq` 比对，**完全一致**；文件保持 UTF-8 无 BOM、CRLF 不变。
+
+| 规范化前格式 | 条数 | 规范化后 | 值是否变化 |
+| --- | --- | --- | --- |
+| 裸文件名，如 `"kx3.png"` | **20** | 原样保留（已是相对 `Framework/Assets/` 的值，未猜测补全子目录） | 否 |
+| 相对子路径，如 `"guns/m4/ergo.png"` | **29** | 原样保留 | 否 |
+| 完整路径，如 `"Framework/Assets/guns/m4/Rotor43 556.png"` | **168** | 去掉开头 `Framework/Assets/`（或 `Framework\Assets\`）前缀 → `"guns/m4/Rotor43 556.png"` | **是** |
+| 空字符串 `""` | **2** | 保持 `""` | 否 |
+
+- **规范化（值发生变化）168 条；原本就合规 49 条（20 裸文件名 + 29 相对子路径）；仍为空 2 条。**
+- 处理后复核 219 个 `IconFile` 值：`Framework/Assets/` 前缀 **0**、反斜杠 **0**、空 **2**、非空 **217**，全部为相对 `Framework/Assets/` 的路径。
+- 为什么必须去前缀：`WeaponAssets.GetIcon(fileName)` 内部拼 `"Framework/Assets/" + fileName`；带完整前缀会拼成 `Framework/Assets/Framework/Assets/...`，正是本轮要消除的错配。
+- 仅改值、未改结构/API/其它字段；未引入 `CUTarkovMedicalMod` 字面量（测试规则 `core: Core/*.cs 不得引用 CUTarkovMedicalMod` 仍通过）。
+
+### 8.2 仍为空的 id 与源数据笔误
+
+- 仍为空：**`cheapplate`、`advancedplate`**（2 条）。真实文件名由 `ArmorPlateItemSystem.cs:134` 的 `Path.Combine(..., $"{iconName}.png")` 在运行时插值产生，静态扫描只能得到占位符（§3.3），**不猜测、不回填**。它们的图标仍由 `ArmorPlateItemSystem.TryLoadCheapIconPublic()` / `TryLoadAdvancedIconPublic()` 两个带参分支承接。
+- 源数据笔误按原样保留：`box_55645fmj` → `IconFile = "guns/ammobox/boxof54539fmj.png"`（§3.9，源码 `AmmoBoxItemSystem.cs:63` 的 `"boxof54539fmj.png"` 数字看似有误）。本轮**只去前缀，未擅自修正**；该文件在源树 `Framework/Assets/guns/ammobox/boxof54539fmj.png` 实际存在，是否更名留待下一阶段人工确认。
+
+### 8.3 `ResolveIcon()` 的优先路径与回退策略
+
+- 插入位置：`Integration/WeaponCUCoreLibMode.cs` 的 `private static Sprite ResolveIcon(Type itemSystemType, string itemId)`（原 913 行，现 ~917 行）**方法体最前面**，在无参 `TryLoadIcon()` 反射之前；文件顶部新增 `using CUTarkovWeaponMod.Core;`。`Plugin.cs:71` 已在 `assets` 阶段调用 `WeaponAssets.Initialize(this)`，`GetIcon` 的 `_plugin` 已就绪。
+- 优先路径：`WeaponItems.TryGet(itemId, out var spec) && !string.IsNullOrEmpty(spec.IconFile)` → `WeaponAssets.GetIcon(spec.IconFile)`；命中即 `return officialIcon`。空 `IconFile`（2 个插板）直接跳过，不误调 AssetLoader。
+- 未命中留痕：`[WeaponAssets] icon '<IconFile>' for '<itemId>' not found; falling back to legacy TryLoadIcon.`（Warning），随后继续走原有反射代码。
+- 回退策略（**全部保留、未删、未改控制流**）：原有 115 段 `else if` + 113 次 `TryLoadIconPublic()` 白名单、`ResolveIcon` 内只匹配**无参** `TryLoadIcon()` 的反射、`TryLoadBasePrefabSprite()` 基础预制体贴图兜底。理由与任务一致：**静态无法验证 219 个图标文件全部部署到实机插件目录**，白名单是安全网，删了会让任一漏写分支变成 `registerIcon == null` → CUCoreLib MissingItem 占位图。
+- 残留（留给下一阶段）：`ResolveIcon` 只在 `itemTypeMap.TryGetValue(itemId, ...)` 成功时被调用；`BuildItemTypeMap()` 只收带 `public const string ItemKey` 的类型，**10 个 `box_*` 字面量 id 无 `ItemKey` 常量**，在该调用点上不经过优先路径，仍由 `AmmoBoxItemSystem.TryLoadIconPublic(itemId)` 白名单分支承接。本轮按要求不改注册主循环，故未动。
+
+### 8.4 日志增强（便于下一轮实机日志定位）
+
+- `icon == null` 兜底处（原 148-149 行，现 ~149-152 行）：日志由 `Icon is null for '<itemId>'` 改为带 `IconFile='<spec.IconFile>'`，取不到 spec 时打印 `<no spec>`。
+- `registerIcon == null` 统计处（原 752-756 行，现 ~755-761 行）：原代码只计数、不逐条打印；现补一条 Warning，带 `itemId` 与 `spec.IconFile`，提示 CUCoreLib 将写入 MissingItem 占位图。**只增加日志语句，不改变控制流**；结尾 `icons resolved N/M` 汇总与最多 12 个 `iconMissingIds` 保持不变。
+- 两处均用 `WeaponItems.TryGet(itemId, out var spec)` 取 `spec.IconFile`（「若可得」），未引入任何新分支/新状态。
+
+### 8.5 `WeaponAssets.GetIcon` 的 PPU 语义
+
+- `GetIcon(fileName)`：以 `WeaponIds.AssetCacheKeyPrefix + "icon." + fileName` 为 id 走 `AssetLoader.GetCachedSprite` / `CacheSprite` 缓存；未命中则 `AssetLoader.LoadSpriteFromPluginFolder(_plugin, "Framework/Assets/" + fileName, ppu)`，失败/异常经 `WeaponLog.Warn` 留痕并返回 `null`。
+- `ppu` 来自 `ResolveIconPpu(fileName)`：读插件目录下 `Framework/Assets/<fileName>` 的 PNG 头前 24 字节（8B signature + 4B length + 4B `IHDR` + 4B width + 4B height），交给 `WeaponIconSizing.ResolvePpu` → `TryReadPngSize` → `ComputePpu(w, h) = WorldPpu(8f) * max(w, h) / ReferencePixels(16f)`。
+- 语义：**16px → 8 PPU，64px → 32 PPU**，不同像素尺寸的图标在世界里统一到约 **2 个世界单位**（16px / 8 PPU）。非 PNG、头不足、尺寸非法、文件不存在或读取异常时回退官方默认 `WorldPpu = 8f`，不抛异常。这正是医疗 mod v0.5.0 `Core/MedicalAssets.cs:47-67` `ResolveIconPpu()` 的对应修复，取代各 `*ItemSystem.cs` 里 330 处硬编码 PPU（6/8/16/18/32/100…）的 `Sprite.Create`。
+- 测试规则 `icons: Core/WeaponAssets.cs 必须调 WeaponIconSizing.ResolvePpu` 已满足（本轮未改 `Core/WeaponAssets.cs`）。
+
+### 8.6 无法静态确认图标文件真实存在 → 需实机日志复核
+
+以源树 `Framework/Assets/`（共 **409** 个文件）为参照，把 217 个非空 `IconFile` 当作 `Framework/Assets/<IconFile>` 逐一 `Test-Path`：
+
+- **197 条**能定位到真实文件；**20 条**定位不到；**2 条**为空；合计 **22 个 id 无法静态确认图标文件存在**。
+- 这 20 条全部是「裸文件名」格式，PNG 实际散落在 `guns/m4/`、`guns/akm/`、`guns/sks/`、`guns/ax/`、`guns/dvl10/` 子目录下，表里的值缺少子目录前缀：`kx3`, `sakerasr556`, `nt4`, `rotor43762`, `vp09`, `sks_mc`, `wt0032_1`, `hexagon_sks`, `dtk4m`, `srvvakm`, `mtu017`, `tapco_intrafuse`, `uas_sks`, `dtkp`, `tmb338lm`, `hekate_dt338`, `ac858`, `dvl10_silenced`, `axmc_grip`, `tsm338lm`。本轮**不猜测补全子目录**（严格按任务只去前缀）。
+- 另 2 条：`cheapplate`、`advancedplate`（`IconFile` 为空，运行时插值）。
+- 处理方式：
+  1. 22 个 id 全部仍由保留的 115 段 `else if` / `TryLoadIconPublic()` 白名单与 `TryLoadBasePrefabSprite()` 兜底承接，不会因 `WeaponAssets` 未命中而静默变占位图；
+  2. 每次 `WeaponAssets.GetIcon` 返回 `null` 都打 `[WeaponAssets] icon '...' for '...' not found; falling back to legacy TryLoadIcon.`；`icon == null` / `registerIcon == null` 两处日志现都带 `itemId` 与 `spec.IconFile`，下一轮实机日志可直接对号入座；
+  3. 即使 197 条在源树里存在，**静态也不能保证实机插件目录里 219 个 PNG 全部部署到位**（部署缺失 / 大小写 / 空格 / 中文名差异），因此优先路径失败一律回退并留痕，白名单不可删；
+  4. 给 20 个裸文件名补 `guns/<...>/` 前缀、以及 2 个插板真实文件名的回填，留到拿到实机日志后由下一阶段处理；本轮不猜测、不改结构/API、不改其它字段。
+
+### 8.7 本阶段验证
+
+| 验证 | 结果 |
+| --- | --- |
+| 主项目 Release 构建（任务原样命令，`-clp:ErrorsOnly;Summary`） | **Build succeeded — 0 Error(s)**（286 Warning(s)，均为既有 CS8600 等，未出现在本轮改动行） |
+| 测试工程 `dotnet run ... -c Release` | **29 passed, 0 failed, 29 total / ALL GREEN** |
+| `IconFile` 变换字节级复核 | `git show HEAD:Core/WeaponItemSpec.cs` 原文经同一变换后与结果文件全串 `ceq` 一致（仅 168 个值变化） |
+| 写入范围 | 仅 `Core/WeaponItemSpec.cs`（168 行值改动）、`Integration/WeaponCUCoreLibMode.cs`、`docs/ITEM_SPEC_AUDIT.md`（追加本节）三个文件 |
