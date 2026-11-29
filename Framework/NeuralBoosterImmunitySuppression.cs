@@ -46,7 +46,11 @@ public static class NeuralBoosterImmunitySuppression
             var item = __instance.GetItem(__instance.handSlot);
             TrySuppressForNeuralBooster(__instance, item);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[NeuralBoosterImmunitySuppression] UseItemInHandPrefix ignored: {ex.Message}");
+        }
     }
 
     [HarmonyPatch(typeof(Body), nameof(Body.UseItemInHand))]

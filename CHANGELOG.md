@@ -2,6 +2,78 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-11-29（架构对齐，进行中）
+
+> 目标环境：Casualties: Unknown **v1.0.2** / Unity 2022.3.62 / BepInEx 5.4.23.5 /
+> CUCoreLib **1.1** / Together-CasualtiesMP **5.5.5** / HarmonyX **2.9**。
+> 按 `CUTarkovMedicalMod` v0.5.0 的 `Core/` 契约做架构对齐。
+> **验证方式**：静态分析 + `dotnet build -c Release`（0 Error）+ 静态回归测试库；
+> 未做实机联机验证。Harmony 实际安装顺序 / ContentReload 时序 / 双端同步仍需实机日志复核。
+
+### 构建链（此前在本工作区完全无法编译）
+
+- `CUTarkovWeaponMod.csproj` 的三条 `../TKF_medical/...` 引用修正为当前布局；
+  未入库的 `CUCoreLibRef` 桩项目改为直接 `<Reference>` 真实 `$(BepInExDir)/plugins/CUCoreLib.dll`，
+  与医疗 v0.5.0 保持同一编译期引用形态。
+- 新增 `<Compile Remove="tests/**/*.cs" />`：独立的 net8.0 测试工程不再被 SDK 默认 glob 收进主插件。
+- 版本号 `2.0.0.2` → `2.1.0`（`Plugin.ModVersion` 与 csproj 一致）。
+
+### 架构：新增 `Core/`（14 + 1 个文件）
+
+按医疗 v0.5.0 移植 10 个领域无关基础设施并参数化为 `cutarkovweapon` 前缀：
+`WeaponIconSizing`（PNG IHDR→PPU 归一化）、`WeaponLootMath`（小数掉落频率）、
+`WeaponExecution`（单一权威判定 → `CUCoreLib.Networking.MultiplayerApi`）、
+`WeaponSync`（`SyncEnvelope v3` 单通道）、`WeaponAssets`（官方 `AssetLoader`）、
+`WeaponLocalization`（官方 `LocaleRegistry`）、`WeaponConfig`（`ModOptionsRegistry`）、
+`WeaponDiagnostics`、`WeaponStateSerializer`、`WeaponUseAttribute`，
+以及 `WeaponIds` / `WeaponLog` / `WeaponMoodles` / `Net48Polyfills`。
+新增 `Core/WeaponItemSpec.cs`：由脚本从 `Framework/` 只读扫描生成的 **219 条单一物品表**，
+作为所有 id 清单的唯一事实来源（详见 `docs/ITEM_SPEC_AUDIT.md`）。
+`Core/` 零反向依赖：不引用 `CUTarkovMedicalMod`、`Framework/`、`Integration/` 或 `Plugin.Log`。
+
+### 启动：`Plugin.cs` 重写
+
+- 12 个具名 `Run(stage, action)` 阶段，各自 try/catch 并把失败汇入启动自检；
+  同一阶段+异常类型只上报一次，避免 `Update()` 每帧刷屏。
+- `PatchAllIsolated`：逐类 `CreateClassProcessor(type).Patch()` + 各自 try/catch，
+  替代裸 `harmony.PatchAll()`（HarmonyX 2.9 下一个补丁类抛异常会中断后续全部安装，
+  医疗 v0.4.5 曾因此 36 个补丁失效）。19 次手动 patch 全部保留，整理为 5 个 `Install*` 方法。
+- 接入 `WeaponConfig` 总开关（构造失败降级为默认配置而非禁用整个 mod）、
+  `WeaponAssets.Initialize`、`WeaponLocalization.Translator`、`WeaponDiagnostics.ReportStartup/Validate`。
+
+### P0：确定性新版断供与已确认 bug
+
+- 删除 `WeaponTemplateFactory.cs` 的 `<Stats>k__BackingField` 反射（v1.0.2 `Item.Stats` 是计算属性，恒 no-op）。
+- `WeaponItemSaveProvider` 找 `ConfigureCustomItem` 改为 `BindingFlags.Public` 优先 + `NonPublic` 回退
+  （医疗 v0.5.0 已把该方法改为 `public static`；原写法导致读档不重配枪械）。
+- 补 3 处 `SetTags()`：`BlueAreaKeycardItemSystem` / `WeaponRoomKeycardItemSystem` / `LeathermanItemSystem`
+  —— 医疗日志中 `[HasTag] actualTags is null` ×646 的根因。
+- 删除 `WeaponMpSync` 的 `KrokoshaCasualtiesMP` 死 fallback（5.5.5 无此程序集），解析失败改为带目标名告警。
+- `WeaponCUCoreLibMode.Initialize()` 三段隔离；三个地堡 `Register()` 加幂等守卫
+  （应对 `ContentReloadSession.AssertNotActive` 与重复注册）。
+- 清理全库空 `catch {}`，失败必须留痕。
+- 修正 `WModLoc` 两处空 catch。
+
+### 验证
+
+- 新增 `tests/CUTarkovWeaponMod.Tests/`：net8.0 控制台 runner，零 NuGet 包；
+  纯逻辑层直接 `<Compile Link>` 主项目 `Core/WeaponIconSizing.cs` / `WeaponLootMath.cs`，
+  静态规则层锁定上述全部架构不变量。
+- `dotnet build -c Release` = **0 Error / 285 Warning**（均为既有 nullable 告警，
+  集中在 `WeaponCUCoreLibMode.cs` / `WeaponMpSync.cs`；`Core/` 零告警）；
+  `dotnet run --project tests/... -c Release` = **29 passed / 0 failed（ALL GREEN）**。
+
+### 已知边界
+
+- 物品注册目前仍走 `Item.SetupItems` **Postfix** + `Item.GlobalItems` 手写注入，
+  下一阶段改为 Awake 一次性 `ItemRegistry.Register` + `BeginOwnerRegistration`，
+  以消除 `No item icon was found` ×219、`SetTags()` 时机与 ContentReload owner 语义问题。
+- 图标仍是 330 处手工 `Sprite.Create`（硬编码 PPU），下一阶段收敛到 `WeaponAssets`。
+- 仍保留对 `CUTarkovMedicalMod` 的 `HardDependency` 与约 200 处 `using CUTarkovMedicalMod.Framework`
+  （过渡期），最终收敛为自带 `Core/`，MedicalMod 本身保持不动。
+
+---
+
 ## [未发布] - 2026-11-27
 
 ### 瞄准 / 精度重平衡（玩家反馈：开镜时间过长、武器精度过低）

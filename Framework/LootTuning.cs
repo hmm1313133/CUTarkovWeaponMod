@@ -266,7 +266,12 @@ public static class LootTuning
         InjectionMode = mode;
         if (_modeLogged) return;
         _modeLogged = true;
-        try { Plugin.Log.LogInfo($"[Loot] spawn frequency path: {mode}"); } catch { }
+        try { Plugin.Log.LogInfo($"[Loot] spawn frequency path: {mode}"); }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[LootTuning] NoteMode ignored: {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -293,8 +298,10 @@ public static class LootTuning
                     return m;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[LootTuning] FindRegisterWithFloat ignored: {ex.Message}");
         }
         return null;
     }
@@ -339,8 +346,10 @@ public static class LootTuning
                 return true;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[LootTuning] TrySetSpawnFrequency ignored: {ex.Message}");
         }
 
         PoolInjectionAvailable = false;

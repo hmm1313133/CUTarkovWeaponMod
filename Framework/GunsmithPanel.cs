@@ -188,7 +188,11 @@ public static class GunsmithPanel
                     list.Add(slotItem);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[GunsmithPanel] GetAvailableAttachments ignored: {ex.Message}");
+        }
         return list;
     }
 
@@ -899,7 +903,11 @@ public static class GunsmithPanel
             if (cam != null && cam.timescaleText != null && cam.timescaleText.font != null)
                 tmp.font = cam.timescaleText.font;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[GunsmithPanel] ApplyGameFont ignored: {ex.Message}");
+        }
     }
 
     // ===== A3：滚动列表助手 =====

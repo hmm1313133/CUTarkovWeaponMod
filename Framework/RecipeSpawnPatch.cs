@@ -102,7 +102,12 @@ public static class RecipeSpawnPatch
                             }
                         }
                     }
-                    catch { /* 受伤逻辑失败不影响物品生成 */ }
+                    catch (Exception ex)
+                    {
+                        /* 受伤逻辑失败不影响物品生成 */
+                        // 禁止空 catch，失败必须留痕。
+                        Plugin.Log?.LogDebug($"[RecipeSpawnPatch] Prefix ignored: {ex.Message}");
+                    }
                 }
             }
 

@@ -31,6 +31,10 @@ public static class AimNarrowedEyesPatch
             if (narrowed.front != null)
                 __instance.eyes.sprite = narrowed.front;
         }
-        catch { }
+        catch (System.Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[AimNarrowedEyesPatch] Postfix ignored: {ex.Message}");
+        }
     }
 }

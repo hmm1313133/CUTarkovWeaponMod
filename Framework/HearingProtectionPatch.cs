@@ -30,9 +30,11 @@ public static class HearingProtectionPatch
                 __result = true;
             }
         }
-        catch
+        catch (System.Exception ex)
         {
             // 判定失败按"没有保护"处理，不影响开火流程。
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[HearingProtectionPatch] Postfix ignored: {ex.Message}");
         }
     }
 }

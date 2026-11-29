@@ -486,7 +486,11 @@ public static class Hhs1ZoomUiPatch
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[Hhs1ZoomUiPatch] GetZoomSprite ignored: {ex.Message}");
+        }
         return _zoomSprite;
     }
 
@@ -511,7 +515,11 @@ public static class Hhs1ZoomUiPatch
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[Hhs1ZoomUiPatch] GetCheckMagSprite ignored: {ex.Message}");
+        }
         return _checkMagSprite;
     }
 }

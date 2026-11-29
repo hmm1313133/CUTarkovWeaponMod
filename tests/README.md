@@ -1,0 +1,176 @@
+# 本地静态回归测试库（CUTarkovWeaponMod）
+
+一套**不依赖 Unity / 游戏 / CUCoreLib 程序集、不需要 NuGet 还原**的 net8.0 测试，
+在任意装了 dotnet 8 的机器上都能离线跑。移植自医疗 mod v0.5.0 的
+[`tests/README.md`](../../tests/README.md)，把 v0.5 重构、医疗双端实机日志与武器 mod
+v2.1.0 已修项固化成可重复执行的回归规则。
+
+## 为什么是这个形态
+
+主项目 [CUTarkovWeaponMod.csproj](../CUTarkovWeaponMod.csproj) 是 `net48`，且通过
+`HintPath` 引用真实游戏目录下的 `Assembly-CSharp` / `UnityEngine.*` / `BepInEx` /
+`CUCoreLib.dll`（外加一份过渡期医疗 mod `ProjectReference`）。测试工程既不能
+`ProjectReference`，也不应该把游戏 DLL 拷进来。因此沿用两层策略：
+
+1. **纯逻辑层**：把不依赖引擎的计算放在主项目 `Core/` 下的独立文件
+   （[WeaponIconSizing.cs](../Core/WeaponIconSizing.cs) /
+   [WeaponLootMath.cs](../Core/WeaponLootMath.cs)，刻意只 `using System`），
+   测试工程用 `<Compile Include="..." Link="Shared/..." />` **直接编译同一份源码**。
+   测的是真实生产实现，不是复制品，不存在「常量漂移」。
+2. **源码静态规则层**：`SourceIndex` 一次性读入 `CUTarkovWeaponMod/**/*.cs`，
+   用例用「必须包含 / 禁止包含 / 正则」断言架构不变量。断言前统一用
+   `SourceIndex.CodeOnly()` 去掉 `//` 注释、对 csproj 用 `StripXmlComments()` 去掉
+   `<!-- -->` 注释，避免历史说明文字误伤（例如某注释里写「没有
+   `<Stats>k__BackingField`」并不是真的反射残留）。
+
+自实现的 `TestRunner` / `Check` 取代 xunit，零 `PackageReference` → restore 只解析
+SDK 自带 ref pack。**退出码 0 = 全绿，1 = 有用例失败**，可直接挂到提交前检查或 CI。
+
+## 相对医疗版 `tests/` 的三处改造
+
+医疗版不能直接平移，本库做了三处针对性调整：
+
+1. **仓库定位**：`RepoLayout.FindRoot()` 改为向上查找
+   `CUTarkovWeaponMod/CUTarkovWeaponMod.csproj`（文件夹名也改为 `CUTarkovWeaponMod/`）；
+   `SourceIndex` 扫描该子目录，用例阈值从 `>= 60` 改为 **`>= 200`**
+   —— 当前 245 个生产 `.cs` + `Core/` 14 个 ≈ 259，排除副本后仍在阈值之上。
+2. **扫描排除**：武器 csproj 为规避 CS1525 通过 `<Compile Remove>` 排除了
+   `_review_build` / `_build_staging` / `_compat_build` / `_decomp*` / `_review_*` /
+   `_tmp_*` / `_minigame_textures` / `_tools` 等本地审查副本目录（内含完整源码副本与
+   obj 生成的 `.cs`）。医疗版 `SourceIndex` 只排除 `obj/bin` 会把这些副本全扫进来、
+   对「全库」禁止类规则造成大面积误报，故补齐同款排除，并额外排除 `tests/` 自身、
+   `.git/`、`bin/obj`；`Core/` 里由脚本生成的大数据表 `WeaponItemSpec.cs` 也不参与规则扫描
+   （需要读它时用 `ReadProjectFile` 的条件式用例）。纯逻辑 Link 编译走 csproj
+   `<Compile Include>`，与此索引互不影响。
+3. **规则内容全部重写**：医疗 22 条几乎全绑医疗事实（`MedicalSync` / `MedicalRegistrar` /
+   跨体 body / `IsAuthority` 等），武器侧改成下面 19 条针对 v2.1.0 的不变量。
+
+## 运行
+
+```powershell
+# 本机 dotnet 不在 PATH 时（与主仓库一致）
+$d = Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet'
+$env:DOTNET_ROOT = $d
+$env:PATH = "$d;$env:PATH"
+$env:DOTNET_NOLOGO = '1'
+dotnet run --project E:\CUTarkovMedicalMod\CUTarkovWeaponMod\tests\CUTarkovWeaponMod.Tests\CUTarkovWeaponMod.Tests.csproj -c Release
+```
+
+仓库根目录由 `RepoLayout.FindRoot()` 从 `AppContext.BaseDirectory` 向上查找
+`CUTarkovWeaponMod/CUTarkovWeaponMod.csproj` 得到，不依赖当前工作目录、不硬编码绝对路径。
+
+## 目录
+
+```
+tests/
+  README.md                                    本文件
+  CUTarkovWeaponMod.Tests/
+    CUTarkovWeaponMod.Tests.csproj            net8.0 Exe，零 NuGet 包，Link 两个纯逻辑文件
+    Program.cs                                注册用例、退出码
+    TestRunner.cs                             极简断言框架 + RepoLayout + SourceIndex（含排除规则）
+    PureLogicTests.cs                         直接调用生产纯逻辑的单元测试
+    SourceRules.cs                            源码静态规则（防回归）
+    Shared/ (Link)                            主项目 Core/WeaponIconSizing.cs、Core/WeaponLootMath.cs
+```
+
+## 当前用例（29 条：10 纯逻辑 + 19 静态规则）
+
+| 类别 | 条数 | 覆盖 |
+|------|------|------|
+| PNG IHDR / PPU（纯逻辑 Link） | 6 | 标准头解析、异形尺寸、非 PNG/短头/错误标记/零尺寸回退、16×16→8 PPU、64×64→32 PPU、不同像素尺寸同归一到 2 世界单位、非法尺寸回退 8f |
+| 掉落频率（纯逻辑 Link） | 4 | 0.35/0.5/0.6 小数保留（防 `Math.Round` 归零）、倍率、负值 clamp、NaN/Infinity→0、任意输入有限非负 |
+| 仓库 / 排除自检 | 2 | 生产源码数量 `>= 200`、未误收 `tests/` 与审查副本目录 |
+| 启动链路 / 确定性断供 | 4 | 无裸 `harmony.PatchAll()` + `PatchAllIsolated` + `Run(`、无 `<Stats>k__BackingField`、无 `KrokoshaCasualtiesMP`、无空 `catch` |
+| Keycard / Core 自包含 | 2 | 三个 Keycard `SetTags()`、`Core/*.cs` 无 `CUTarkovMedicalMod` / `Plugin.Log`（走 `WeaponLog`） |
+| 协议 / 常量 / 版本 | 3 | `WeaponSync` ver=3 + `WeaponIds.Channel`、`WeaponIds` 前缀 `cutarkovweapon`、`ModVersion` 与 `<Version>` 一致（2.1.0） |
+| 项目引用 / 集成 | 4 | csproj 无 `TKF_medical`/`CUCoreLibRef` 且含 `<Reference Include="CUCoreLib">`、`ConfigureCustomItem` 用 `BindingFlags.Public`、三个地堡 `_registered` 守卫、`Initialize()` ≥3 分段 catch |
+| 图标 / 放大 | 3 | 禁止 `SpriteScale =`、`WeaponAssets` 调 `WeaponIconSizing.ResolvePpu`、两个 Link 文件不依赖引擎 |
+| 条件式 | 1 | `Core/WeaponItemSpec.cs` 存在时检查 id 无重复；文件暂缺则跳过（不因此失败） |
+
+### 每条规则对应的真实故障
+
+对照 [Release/CHANGELOG_v0.5.0.md](../../Release/CHANGELOG_v0.5.0.md)、
+[docs/AUDIT_2026-11-28.md](../../docs/AUDIT_2026-11-28.md) 与本仓库 `CHANGELOG.md` 已修项：
+
+| 规则 | 防的是哪次回归 |
+|------|----------------|
+| 无裸 `harmony.PatchAll()` / 必须有 `PatchAllIsolated` + `Run(` | v0.4.5：HarmonyX 2.9 的 `PatchAll()` 无逐类 try/catch，一个 Transpiler 抛异常中断后续全部安装（36 个补丁失效）；v0.5.0 改为逐类隔离 + `Run(stage, action)` 阶段化启动 |
+| 全库无 `<Stats>k__BackingField` | v1.0.2 的 `Item.Stats` 改为计算属性，旧反射必然 NPE / 静默失效（CHANGELOG「确定性新版断供」P0） |
+| 全库无 `KrokoshaCasualtiesMP` | Together-CasualtiesMP 5.5.5 下该类型不存在，v0.5.0 删除了依赖它的整条 MP 兼容死链 |
+| 全库无空 `catch {}` | 医疗 AUDIT 修订记录 C：`OrganBurdenRules`/`ProstheticGuard` 两处空 catch 补 `LogDebug`；空 catch 吞异常让整条链路静默半失效。检测允许 `catch` 与 `{` 间空白/注释、`{}` 内仅空白/注释也算空，但不会误报有真实语句的 catch |
+| 三个 Keycard `SetTags()` | 医疗双端日志 `[HasTag] actualTags is null` 刷屏 ×646，根因是 WeaponMod 的 keycard 注册 `ItemInfo` 漏调 `SetTags()`（v1.0.2 的 `SetTags` 才是 `tags.Split(',')`；CHANGELOG 修订记录 B 第 5 项） |
+| `Core/*.cs` 无 `CUTarkovMedicalMod` / `Plugin.Log`（用 `WeaponLog`） | P2「收敛为自带 Core」：Core 层不得再直接绑医疗程序集或 `Plugin.Log`（主代理 `Plugin.cs` 未定稿时的空安全日志入口），`Core/WeaponLog.cs` 即为此改动 |
+| `WeaponSync` ver=3 + `WeaponIds.Channel`；`WeaponIds` 前缀 `cutarkovweapon` | v0.5.0 单一 `SyncEnvelope(v3)` 通道；武器侧把散落的 `cutarkovweapon*` 字面量收敛到 `Core/WeaponIds.cs`，协议版本不得漂移 |
+| `ModVersion` 与 `<Version>` 一致（2.1.0） | v0.5.0「文件变更摘要·版本号」：`Plugin.ModVersion` 与 `.csproj <Version>` 必须一致；漂移会让 BepInEx 依赖解析/更新提示错乱 |
+| csproj 无 `TKF_medical`/`CUCoreLibRef` 且含 `<Reference Include="CUCoreLib">` | CUCoreLib 1.1 编译期直接引用真实 DLL，不再依赖未入库的 `CUCoreLibRef` 桩项目 / 旧 `TKF_medical` 程序集（csproj 注释「不再依赖…」）；注意规则先去掉 XML 注释，避免说明文字误报 |
+| `ConfigureCustomItem` 必须含 `BindingFlags.Public` | 医疗 v0.5.0 把 `ConfigureCustomItem` 改成 `public static`，旧 `NonPublic` 反射找不到 → 读档不重配枪械（GunScript 射速/伤害/弹匣全丢），武器存档 provider 必须优先 Public |
+| 三个地堡 `Register()` 含 `_registered` 守卫 | `StructureRegistry.RegisterFromJson` 首行有 `ContentReloadSession.AssertNotActive`，`Plugin.cs` 与 `WeaponCUCoreLibMode` 各调一次会重复注册（对应 v0.5.0 注册隔离） |
+| `Initialize()` ≥3 分段 try/catch | CUCoreLib 1.1 的 `SaveRegistry.RegisterItemProvider`/`MultiplayerApi` 首行都有 `AssertNotActive`，任一抛异常会跳过后面全部注册；对应医疗 `Core/MedicalDiagnostics` 分段隔离 |
+| 禁止 `SpriteScale =` 赋值 | v0.5.0 日志驱动修复「游戏内物品变得特别大」：把旧 `worldSizeMultiplier` 写进 `CustomItemInfo.SpriteScale` 会让物品/背包图标/碰撞体一起放大 2.5~3.25 倍；武器侧一律禁止该赋值 |
+| `WeaponAssets` 调 `WeaponIconSizing.ResolvePpu` | v0.5.0 修订记录 B：图标像素尺寸不统一（16×16 / 64×64 / 59×22 / 32×16）导致部分物品特别大；修复是读 PNG IHDR 反算 PPU，武器侧对应本调用 |
+| 两个 Link 文件不依赖引擎 | 保证 `net48` 与 `net8.0` 双编译成立，测的是真实生产代码而非副本 |
+
+## 已知待修项（当前 1 条 FAIL）
+
+`dotnet run -c Release` 当前结果：**28 passed, 1 failed, 29 total**（退出码 1）。
+唯一失败的是 **「全库禁止: 吞掉异常的空 catch {}」** 规则 —— 当前生产源码仍有
+**20 个文件**存在真正空的 `catch`（裸空 catch / 仅注释的 catch）：
+
+```
+Core/WeaponDiagnostics.cs
+Framework/AimCrosshair.cs
+Framework/AimNarrowedEyesPatch.cs
+Framework/FastVisor2HeadProtectionPatch.cs
+Framework/FastVisorHeadProtectionPatch.cs
+Framework/GuardLoadout.cs
+Framework/GunsmithPanel.cs
+Framework/HearingProtectionPatch.cs
+Framework/Hhs1ZoomUiPatch.cs
+Framework/I18nRefreshPatch.cs
+Framework/JamChancePatch.cs
+Framework/LootTuning.cs
+Framework/NeuralBoosterImmunitySuppression.cs
+Framework/RecipeSpawnPatch.cs
+Framework/RysTHeadProtectionPatch.cs
+Framework/SuppressorSystem.cs
+Framework/TacticalLightHelper.cs
+Framework/Tep300Controller.cs
+Framework/VanillaBlockPatch.cs
+Framework/WeaponMpSync.cs
+```
+
+这是 **待修项，主代理下一阶段处理**：给每个空 catch 至少补一条 `LogDebug` 或
+`rethrow`（对齐医疗 v0.5.0 AUDIT 修订记录 C 的做法）。按移植约定
+**没有删规则、也没有放宽规则来「变绿」** —— 红灯正是用来记录待修项、修完转全绿的
+（医疗版 `tests/` 当初也是先 10 FAIL 红灯、修完 31 PASS 全绿）。
+测试库的严格写入范围只限 `tests/`，无法改动 `Framework/` / `Core/` 生产源码，故此处如实列出。
+
+## 如何新增用例
+
+- **纯逻辑**：把生产代码里不依赖引擎的计算抽到 `CUTarkovWeaponMod/Core/` 的独立文件，
+  在 csproj 加一条 `<Compile Include="../../Core/Xxx.cs" Link="Shared/Xxx.cs" />`，
+  然后在 `PureLogicTests.Register` 里 `runner.Add("名称", () => { ... })`。
+  抽出来的文件只能 `using System`，不能用 `UnityEngine` / `Math.Clamp` 等 net48 不可用的 API
+  （主项目和测试项目会同时编译它）。
+- **静态规则**：在 `SourceRules.Register` 里加 `runner.Add(...)`，用 `Check.Contains` /
+  `DoesNotContain` / `Matches` / `DoesNotMatch` / `Close` / `Equal` / `True` / `False`。
+  禁止类断言请用 `SourceIndex.CodeOnly(src.Read(...))`；csproj 用 `StripXmlComments`。
+  全库扫描请用 `foreach (var kv in src.All)` 并把 `kv.Key` 带进失败信息以便定位。
+- **建议流程**：发现 bug → 先写一条会失败的规则（红灯）→ 修生产代码 → 转绿 → 提交。
+  请在注释里写明它防的是哪次回归。
+
+## 测试边界（重要）
+
+这套测试**不能**验证：
+
+- Unity 运行时行为、**Harmony 补丁的实际安装与执行顺序**（`PatchAllIsolated` 只能静态
+  断言其存在，装没装上、顺序对不对要靠启动自检日志）；
+- **ContentReload 时序**（`ContentReloadSession.AssertNotActive` 是否在热重载会话期真的
+  抛异常、`_registered` 守卫与失败复位在实机是否按预期重试，需实机日志）；
+- **联机双端**（请求/广播端到端往返、phantom 重放、网络去重、StatusRegistry 快照一致性、
+  双端触发时序）；
+- UI 展示（物品实际尺寸观感、健康面板/状态栏）、掉落概率的真实 roll 结果。
+
+这些仍需实机日志。测试库负责的是「**已修过的坑不要被改回去**」以及
+「**不依赖引擎的纯计算必须正确**」；架构级风险清单见
+[docs/AUDIT_2026-11-28.md](../../docs/AUDIT_2026-11-28.md) 第三节。

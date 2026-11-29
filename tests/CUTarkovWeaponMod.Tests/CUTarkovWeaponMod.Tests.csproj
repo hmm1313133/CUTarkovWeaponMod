@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    本地静态回归测试库：net8.0 控制台程序 + 自实现的极简断言框架，
+    不引用 xunit/NUnit（无需 NuGet 还原）、不引用 Unity / 游戏 / CUCoreLib 程序集，
+    所以在任意装了 dotnet 8 的机器上都能离线运行：
+
+        dotnet run (project: tests/CUTarkovWeaponMod.Tests/CUTarkovWeaponMod.Tests.csproj) -c Release
+
+    移植自医疗 mod v0.5.0 的 tests/CUTarkovMedicalMod.Tests/，两层策略：
+      1) 纯逻辑层：Core/WeaponIconSizing.cs + Core/WeaponLootMath.cs 只 using System，
+         通过 <Compile Link> 直接编译同一份生产源码（测真实实现，不是副本）。
+      2) 源码静态规则层：SourceIndex 一次性读入 CUTarkovWeaponMod/**/*.cs
+         （补齐 csproj 的同款排除规则），断言 v2.1.0 架构不变量。
+    退出码 0 = 全绿，1 = 有失败用例。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>CUTarkovWeaponMod.Tests</AssemblyName>
+    <RootNamespace>CUTarkovWeaponMod.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 直接 Link 生产源码；这两个文件刻意只 using System，net48 与 net8.0 双编译。 -->
+    <Compile Include="../../Core/WeaponIconSizing.cs" Link="Shared/WeaponIconSizing.cs" />
+    <Compile Include="../../Core/WeaponLootMath.cs" Link="Shared/WeaponLootMath.cs" />
+  </ItemGroup>
+
+</Project>

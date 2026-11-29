@@ -35,6 +35,13 @@
     <Content Remove="_tools/**/*" />
   </ItemGroup>
 
+  <!-- tests/ 是独立的 net8.0 静态回归测试工程，有自己的 csproj；
+       必须排除，否则 SDK 默认 **/*.cs glob 会把 Program.cs 收进主插件编译。 -->
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <None Remove="tests/**/*" />
+  </ItemGroup>
+
   <!-- 本地审查/构建产物目录：内含完整源码副本与 obj 生成的 .cs，
        若不排除会被 SDK 默认 glob 收进编译（曾导致 700+ CS1525）。
        这些目录不入库，仅本机存在。 -->

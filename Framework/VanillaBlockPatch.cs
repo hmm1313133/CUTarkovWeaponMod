@@ -283,7 +283,11 @@ public static class VanillaBlockPatch
             {
                 __result.RemoveAll(entry => IsHiddenFromLoot(entry.Item1));
             }
-            catch { }
+            catch (Exception ex)
+            {
+                // 禁止空 catch，失败必须留痕。
+                Plugin.Log?.LogDebug($"[VanillaBlockPatch.ItemLootPoolAllPatch] Postfix ignored: {ex.Message}");
+            }
         }
     }
 

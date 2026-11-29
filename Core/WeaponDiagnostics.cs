@@ -41,9 +41,11 @@ public static class WeaponDiagnostics
             var asm = typeof(WeaponDiagnostics).Assembly;
             foreach (var _ in SafeTypes(asm)) { /* 触发一次类型枚举，异常一律静默降级 */ }
         }
-        catch
+        catch (Exception ex)
         {
             // 空 catch：自检失败不阻断加载。
+            // 禁止空 catch，失败必须留痕。
+            WeaponLog.Source?.LogDebug($"[WeaponDiagnostics] Validate ignored: {ex.Message}");
         }
     }
 

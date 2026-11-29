@@ -2193,7 +2193,11 @@ public static class SuppressorSystem
                 Hhs1ZoomUiPatch.ShowHint(
                     WModLoc.Tr("wm.hud.need_handguard", "需先安装护木才能开火"));
             }
-            catch { }
+            catch (Exception ex)
+            {
+                // 禁止空 catch，失败必须留痕。
+                Plugin.Log?.LogDebug($"[SuppressorSystem.M4LongBarrelTriggerBlockPatch] Prefix ignored: {ex.Message}");
+            }
         }
     }
 
@@ -3365,7 +3369,11 @@ public static class SuppressorSystem
                 if (__state.burstGunAngleDelta != 0f)
                     __state.active = true;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                // 禁止空 catch，失败必须留痕。
+                Plugin.Log?.LogDebug($"[SuppressorSystem.FireEffectsPatch] Prefix ignored: {ex.Message}");
+            }
             return true;
         }
 
@@ -3411,7 +3419,11 @@ public static class SuppressorSystem
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                // 禁止空 catch，失败必须留痕。
+                Plugin.Log?.LogDebug($"[SuppressorSystem.FireEffectsPatch] RestoreAfterFire ignored: {ex.Message}");
+            }
         }
     }
 

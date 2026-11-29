@@ -136,6 +136,10 @@ internal static class JamChanceFinalPatch
             __result = Mathf.Clamp01(chance);
             
         }
-        catch { }
+        catch (System.Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[JamChanceFinalPatch] Postfix ignored: {ex.Message}");
+        }
     }
 }

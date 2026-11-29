@@ -108,7 +108,11 @@ public static class Tep300Controller
                 (item.id == Tep300ItemSystem.ItemKey || item.id == ProFlexItemSystem.ItemKey))
                 _cached = item;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[Tep300Controller] GetEquipped ignored: {ex.Message}");
+        }
 
         return _cached;
     }

@@ -310,7 +310,11 @@ public static class WeaponMpSync
             var tbl = gun.GetComponent<TblController>();
             if (tbl != null && tbl.NetworkState != 0) return true;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[WeaponMpSync] IsAnyTacticalOn ignored: {ex.Message}");
+        }
         return false;
     }
 

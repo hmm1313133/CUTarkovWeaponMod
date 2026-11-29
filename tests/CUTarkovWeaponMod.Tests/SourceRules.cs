@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace CUTarkovWeaponMod.Tests;
+
+/// <summary>
+/// 源码静态规则断言：把医疗 mod v0.5.0 重构 / 实机日志与武器 mod v2.1.0 已修项固化成回归用例。
+/// 每条规则都对应一次真实故障，逐条对照见 tests/README.md。
+/// 「全库禁止」类断言统一用 SourceIndex.CodeOnly 去掉 // 行注释，避免历史说明文字误伤
+/// （例如 WeaponTemplateFactory.cs 里解释「没有 &lt;Stats&gt;k__BackingField」的注释）。
+/// 对 csproj 则先用 StripXmlComments 去掉 &lt;!-- ... --&gt; 说明性注释。
+/// </summary>
+internal static class SourceRules
+{
+    // 「真正空的」catch：catch 与 { 之间允许空白 / /* */ 注释 / 可选异常筛选；
+    // { } 内只允许空白或 /* */ 注释（含注释也算空，因为没有任何处理语句）。
+    // CodeOnly 已去掉 // 行注释，故这里只需额外容忍 /* */ 块注释，避免漏判注释型空 catch，
+    // 也避免把「{} 里有真实语句」的 catch 误报成空。
+    private const string EmptyCatchPattern =
+        @"\bcatch\b(?:\s*\([^)]*\))?\s*(?:(?:/\*[\s\S]*?\*/)\s*)*\{\s*(?:(?:/\*[\s\S]*?\*/)\s*)*\}";
+
+    public static void Register(TestRunner runner, SourceIndex src)
+    {
+        // ============================================================ 基础 / 仓库定位
+        runner.Add("source tree: 生产源码可定位且数量合理（>= 200）", () =>
+            Check.True(src.Count >= 200,
+                $"only {src.Count} .cs files; repo root or exclusion rules may be wrong " +
+                "(expected ~245 production + 14 Core)"));
+
+        runner.Add("source index: 排除规则生效，未误收 tests/ 与审查副本目录", () =>
+        {
+            foreach (var kv in src.All)
+                Check.False(kv.Key.StartsWith("tests/", StringComparison.OrdinalIgnoreCase) ||
+                            kv.Key.StartsWith("obj/", StringComparison.OrdinalIgnoreCase) ||
+                            kv.Key.StartsWith("bin/", StringComparison.OrdinalIgnoreCase) ||
+                            kv.Key.StartsWith("_", StringComparison.OrdinalIgnoreCase),
+                    "unexpected excluded file in index: " + kv.Key);
+        });
+
+        // ============================================================ Plugin.cs 启动链路
+        // 医疗 v0.4.5：HarmonyX 2.9 的 PatchAll() 无逐类 try/catch，一个补丁类抛异常会中断
+        // 后续全部安装（36 个补丁失效）。v0.5.0 起改为 PatchAllIsolated + Run(stage, action)。
+        runner.Add("plugin: 禁止裸 harmony.PatchAll()，必须 PatchAllIsolated + Run( 阶段化", () =>
+        {
+            var s = SourceIndex.CodeOnly(src.Read("Plugin.cs"));
+            Check.DoesNotMatch(s, @"\.PatchAll\s*\(\s*\)",
+                "a naked PatchAll() aborts all later patches on HarmonyX 2.9 (medical v0.4.5: 36 patches lost)");
+            Check.Contains(s, "PatchAllIsolated", "per-class patch isolation must stay");
+            Check.Matches(s, @"\bRun\s*\(", "Run(stage, action) phased startup must stay");
+        });
+
+        // ============================================================ 确定性断供（医疗 v0.5.0 P0/P1）
+        // 新版 v1.0.2 的 Item.Stats 是计算属性，不再有 <Stats>k__BackingField；
+        // 旧反射残留必然 NPE / 静默失效（CHANGELOG_v0.5.0「确定性新版断供」）。
+        runner.Add("全库禁止: <Stats>k__BackingField 反射残留", () =>
+        {
+            foreach (var kv in src.All)
+                Check.DoesNotContain(SourceIndex.CodeOnly(kv.Value), "<Stats>k__BackingField", kv.Key);
+        });
+
+        // Together-CasualtiesMP 5.5.5 下 KrokoshaCasualtiesMP.* 是不存在的死类型；
+        // v0.5.0 已删除依赖它的整条 MP 兼容链。
+        runner.Add("全库禁止: 已删除的 KrokoshaCasualtiesMP 死类型", () =>
+        {
+            foreach (var kv in src.All)
+                Check.DoesNotContain(SourceIndex.CodeOnly(kv.Value), "KrokoshaCasualtiesMP", kv.Key);
+        });
+
+        // 医疗 v0.5.0 修订记录 C：OrganBurdenRules / ProstheticGuard 两处空 catch 补 LogDebug，
+        // 全库不再有空 catch。空 catch 会吞掉异常让整条链路静默半失效。
+        runner.Add("全库禁止: 吞掉异常的空 catch {}（含仅注释的）", () =>
+        {
+            var offenders = new List<string>();
+            foreach (var kv in src.All)
+                if (Regex.IsMatch(SourceIndex.CodeOnly(kv.Value), EmptyCatchPattern, RegexOptions.Singleline))
+                    offenders.Add(kv.Key);
+            Check.True(offenders.Count == 0,
+                $"{offenders.Count} file(s) still swallow exceptions: {string.Join(", ", offenders)}; " +
+                "add at least a LogDebug or rethrow (medical v0.5.0 AUDIT 修订记录 C)");
+        });
+
+        // ============================================================ Keycard SetTags
+        // 医疗双端日志：[HasTag] actualTags is null 刷屏 ×646，根因是 WeaponMod 的 keycard
+        // 注册 ItemInfo 时漏调 SetTags()（v1.0.2 的 SetTags 才是 tags.Split(',')）。
+        runner.Add("keycard: 三个 KeycardItemSystem 注册 ItemInfo 必须调 SetTags()", () =>
+        {
+            foreach (var f in new[]
+                     {
+                         "Framework/BlueAreaKeycardItemSystem.cs",
+                         "Framework/WeaponRoomKeycardItemSystem.cs",
+                         "Framework/LeathermanItemSystem.cs",
+                     })
+                Check.Contains(src.Read(f), "SetTags()", f);
+        });
+
+        // ============================================================ Core 自包含
+        // P2 起 Core 收敛为自带实现：不得再 using 医疗程序集、不得直接引用 Plugin.Log，
+        // 统一走 Core/WeaponLog（主代理 Plugin.cs 未定稿时的空安全日志入口）。
+        runner.Add("core: Core/*.cs 不得引用 CUTarkovMedicalMod / Plugin.Log（必须用 WeaponLog）", () =>
+        {
+            foreach (var kv in src.All.Where(k => k.Key.StartsWith("Core/", StringComparison.OrdinalIgnoreCase)))
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                Check.DoesNotContain(code, "using CUTarkovMedicalMod", kv.Key);
+                Check.DoesNotContain(code, "CUTarkovMedicalMod.", kv.Key);
+                Check.DoesNotContain(code, "Plugin.Log", kv.Key);
+            }
+            Check.True(src.All.Any(k => k.Key.StartsWith("Core/", StringComparison.OrdinalIgnoreCase) &&
+                                       k.Value.Contains("WeaponLog.", StringComparison.Ordinal)),
+                "Core must actually log through WeaponLog");
+        });
+
+        // ============================================================ 联机协议 / 常量
+        // v0.5.0 单一 SyncEnvelope(v3) 通道；武器侧把通道常量收敛到 WeaponIds。
+        runner.Add("sync: WeaponSync 必须 ver=3 且用 WeaponIds.Channel", () =>
+        {
+            var s = src.Read("Core/WeaponSync.cs");
+            Check.Matches(s, @"CurrentVersion\s*=\s*3|\bver\s*=\s*3", "SyncEnvelope must stay v3");
+            Check.Contains(s, "WeaponIds.Channel", "channel must come from WeaponIds");
+        });
+
+        runner.Add("ids: WeaponIds 全局前缀必须是 cutarkovweapon", () =>
+            Check.Matches(src.Read("Core/WeaponIds.cs"), @"Prefix\s*=\s*""cutarkovweapon"""));
+
+        // ============================================================ 版本号一致性
+        // v0.5.0：Plugin.ModVersion 与 .csproj <Version> 必须一致（当时均为 0.5.0）。
+        runner.Add("version: Plugin.ModVersion 与 csproj <Version> 一致（当前 2.1.0）", () =>
+        {
+            var plugin = src.Read("Plugin.cs");
+            var mv = Regex.Match(plugin, @"\bModVersion\s*=\s*""([^""]+)""");
+            Check.True(mv.Success, "Plugin.cs ModVersion constant not found");
+            var csproj = SourceIndex.StripXmlComments(src.ReadProjectFile("CUTarkovWeaponMod.csproj"));
+            var cv = Regex.Match(csproj, @"<Version>\s*([^<]+?)\s*</Version>");
+            Check.True(cv.Success, "CUTarkovWeaponMod.csproj <Version> not found");
+            Check.Equal(mv.Groups[1].Value.Trim(), cv.Groups[1].Value.Trim(),
+                "ModVersion vs csproj <Version> must not drift");
+            Check.Equal("2.1.0", mv.Groups[1].Value.Trim(), "current release is 2.1.0");
+        });
+
+        // ============================================================ 项目引用形态
+        // CUCoreLib 1.1 编译期直接引用真实 DLL；不得再挂已删除的 CUCoreLibRef 桩项目 /
+        // TKF_medical 旧程序集。说明性 XML 注释里提到「不再依赖 CUCoreLibRef」不算残留。
+        runner.Add("csproj: 无 TKF_medical / CUCoreLibRef 残留，必须含 <Reference Include=\"CUCoreLib\">", () =>
+        {
+            var csproj = SourceIndex.StripXmlComments(src.ReadProjectFile("CUTarkovWeaponMod.csproj"));
+            Check.DoesNotContain(csproj, "TKF_medical", "stale medical assembly reference");
+            Check.DoesNotContain(csproj, "CUCoreLibRef", "stale CUCoreLibRef stub project");
+            Check.Contains(csproj, "<Reference Include=\"CUCoreLib\">",
+                "must reference the real CUCoreLib.dll like medical v0.5.0");
+        });
+
+        // ============================================================ 存档重配置
+        // 医疗 v0.5.0 把 ConfigureCustomItem 改成 public static，旧 NonPublic 反射找不到
+        // → 读档不重配枪械（GunScript 射速/伤害/弹匣全丢）。必须优先 BindingFlags.Public。
+        runner.Add("save: ConfigureCustomItem 反射必须含 BindingFlags.Public", () =>
+        {
+            var s = src.Read("Integration/WeaponItemSaveProvider.cs");
+            Check.Contains(s, "ConfigureCustomItem", "restore must reconfigure the gun");
+            Check.Matches(s, @"GetMethod\s*\(\s*""ConfigureCustomItem""\s*,\s*BindingFlags\.Public",
+                "NonPublic-only reflection silently skipped reconfiguration on medical v0.5.0");
+        });
+
+        // ============================================================ 三个地堡幂等
+        // StructureRegistry.RegisterFromJson 首行有 ContentReloadSession.AssertNotActive，
+        // Plugin.cs 与 WeaponCUCoreLibMode 各调一次 Register()，重复调用会重复注册；
+        // 必须有 _registered 守卫（医疗 v0.5.0 注册隔离）。
+        runner.Add("bunker: 三个地堡 Register() 必须含 _registered 幂等守卫", () =>
+        {
+            foreach (var f in new[]
+                     {
+                         "Framework/WeaponCacheBunker.cs",
+                         "Framework/BlueAreaBunker.cs",
+                         "Framework/RedAreaBunker.cs",
+                     })
+            {
+                var s = src.Read(f);
+                Check.Contains(s, "_registered", f);
+                Check.Matches(s, @"if\s*\(\s*_registered\s*\)\s*return\s*;", f);
+            }
+        });
+
+        // ============================================================ 集成初始化分段隔离
+        // CUCoreLib 1.1 的 SaveRegistry.RegisterItemProvider / MultiplayerApi 首行都有
+        // ContentReloadSession.AssertNotActive；任一抛异常会跳过后面全部注册。
+        // 每个调用各自 try/catch（对应医疗 Core/MedicalDiagnostics 分段隔离）。
+        runner.Add("integration: WeaponCUCoreLibMode.Initialize() 分段 try/catch（>= 3 个 catch）", () =>
+        {
+            var s = src.Read("Integration/WeaponCUCoreLibMode.cs");
+            var init = SourceIndex.Slice(s, "public void Initialize(", "public void OnItemsSetup(");
+            int catches = Regex.Matches(init, @"\bcatch\s*\(").Count;
+            Check.True(catches >= 3,
+                $"Initialize() needs segmented try/catch (>=3 catch blocks), found {catches}");
+        });
+
+        // ============================================================ 物品放大 / 图标 PPU
+        // 医疗 v0.5.0 日志驱动修复：把旧 worldSizeMultiplier 写进 CustomItemInfo.SpriteScale
+        // 会让物品/背包图标/碰撞体一起放大 2.5~3.25 倍。武器侧一律禁止 SpriteScale 赋值。
+        runner.Add("全库禁止: SpriteScale = 赋值（医疗 v0.5.0 物品放大事故）", () =>
+        {
+            foreach (var kv in src.All)
+                Check.DoesNotMatch(SourceIndex.CodeOnly(kv.Value), @"SpriteScale\s*=", kv.Key);
+        });
+
+        // 医疗 v0.5.0 修订记录 B：图标像素尺寸不统一导致部分物品特别大；
+        // 修复是 Core/MedicalAssets.cs 读 PNG IHDR 反算 PPU。武器侧对应 WeaponAssets.cs。
+        runner.Add("icons: Core/WeaponAssets.cs 必须调 WeaponIconSizing.ResolvePpu", () =>
+            Check.Contains(src.Read("Core/WeaponAssets.cs"), "WeaponIconSizing.ResolvePpu"));
+
+        // 纯逻辑 Link 编译的前提：这两个文件只能 using System，不能碰引擎程序集。
+        runner.Add("pure: 两个 Link 纯逻辑文件不依赖 Unity / CUCoreLib / BepInEx", () =>
+        {
+            foreach (var f in new[] { "Core/WeaponIconSizing.cs", "Core/WeaponLootMath.cs" })
+            {
+                var s = src.Read(f);
+                Check.DoesNotContain(s, "using UnityEngine", f);
+                Check.DoesNotContain(s, "using CUCoreLib", f);
+                Check.DoesNotContain(s, "using BepInEx", f);
+            }
+        });
+
+        // ============================================================ 可选：物品总表去重
+        // 另一子代理正在生成 Core/WeaponItemSpec.cs（脚本生成的大数据表）。
+        // 该文件暂时不存在时直接跳过，绝不因缺文件让测试失败；存在时识别 ItemKey 定义并检查重复。
+        runner.Add("spec(条件式): WeaponItemSpec.cs 若已生成则 WeaponItems id 无重复", () =>
+        {
+            if (!src.HasProjectFile("Core/WeaponItemSpec.cs")) return; // 尚未生成 → 跳过
+            var code = SourceIndex.CodeOnly(src.ReadProjectFile("Core/WeaponItemSpec.cs"));
+            var ids = Regex.Matches(code, @"\bItemKey\s*=\s*""([^""]+)""")
+                           .Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            if (ids.Count < 2) return; // 格式不同 / 识别不到时跳过，避免误报
+            var dup = ids.GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
+                         .Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            Check.True(dup.Count == 0, "duplicate item id in WeaponItems.All: " + string.Join(", ", dup));
+        });
+    }
+}

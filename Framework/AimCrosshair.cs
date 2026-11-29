@@ -101,7 +101,11 @@ public static class AimCrosshair
                 return;
             _root.transform.position = screenPos;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[AimCrosshair] PositionAtGun ignored: {ex.Message}");
+        }
     }
 
     private static void SetLine(RectTransform line, Vector2 pos, Vector2 size)

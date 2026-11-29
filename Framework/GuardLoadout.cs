@@ -158,9 +158,11 @@ internal static class GuardLoadout
                 holder.attachmentIds?.Clear();
             }
         }
-        catch
+        catch (Exception ex)
         {
             // 掉落物的状态修正失败不影响守卫流程。
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[GuardLoadout] NormalizeDroppedGun ignored: {ex.Message}");
         }
     }
 
