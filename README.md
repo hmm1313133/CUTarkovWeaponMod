@@ -2,15 +2,28 @@
 
 > `未知伤亡（Casualties: Unknown）：塔科夫武器模组`
 >
-> **v2.0.0.2**
+> **v2.1.0** — 目标环境：游戏 **v1.0.2** / Unity 2022.3.62 / BepInEx 5.4.23.5 /
+> CUCoreLib **1.1** / Together-CasualtiesMP **5.5.5** / HarmonyX **2.9**
 
-一个为 **Casualties: Unknown Demo** 开发的 BepInEx 模组，将《逃离塔科夫》中的自定义枪械、弹药、弹匣、近战武器、护甲装备、头盔、背包及完整武器系统引入游戏。
+一个为 **Casualties: Unknown** 开发的 BepInEx 模组，将《逃离塔科夫》中的自定义枪械、弹药、弹匣、近战武器、护甲装备、头盔、背包及完整武器系统引入游戏。
 
 > **依赖：** 本模组依赖 [CUTarkovMedicalMod](https://github.com/hmm1313133/CUTarkovMedicalMod) 和 [CUCoreLib](https://github.com/hmm1313133/CUCoreLib)，必须同时安装。
+> v2.1.0 起按医疗 mod v0.5.0 的 `Core/` 契约做架构对齐（单一物品表、官方 Registry、启动阶段化与自检、静态回归测试库）；
+> 详见 `CHANGELOG.md`、`docs/ITEM_SPEC_AUDIT.md`、`docs/REGISTRATION_TIMING_AUDIT.md`。
 
 > **完整数值表：** 枪械、弹药、弹匣、配件、护甲、头盔、背包等详细数值请参阅同目录 `ITEMS.md`。
 
 ## 更新日志
+
+### v2.1.0（架构对齐，完整清单见 `CHANGELOG.md`）
+
+- 新增 `Core/`：`WeaponItemSpec` 219 条单一物品表、官方 `AssetLoader`/`LocaleRegistry`/`ModOptionsRegistry` 门面、
+  `SyncEnvelope v3`、`WeaponExecution` 单一权威、`WeaponDiagnostics` 启动自检。
+- `Plugin.cs` 改为 `Run(stage, action)` 阶段隔离 + `PatchAllIsolated` 逐类安装。
+- 修复 P0 确定性断供（`<Stats>k__BackingField` 反射、`ConfigureCustomItem` 可见性）、
+  3 处漏 `SetTags()`、空 catch、`ContentReload` 断言隔离与地堡注册幂等。
+- 新增 `tests/` 静态回归测试库（29 条，纯逻辑 Link 生产源码）。
+- 物品 id/prefab 清单收敛到 `WeaponItems.All`，图标链路收敛到 `WeaponAssets`（PNG IHDR 反算 PPU）。
 
 ### 工作区改动（未发布，基于 v2.0.0.2）
 
@@ -742,40 +755,76 @@
 
 ### 前置条件
 
-1. 安装 .NET SDK 8.0+
-2. 安装游戏 Casualties: Unknown Demo
-3. 克隆本仓库和 [CUTarkovMedicalMod](https://github.com/hmm1313133/CUTarkovMedicalMod) 到同一父目录
-4. 安装 [CUCoreLib](https://github.com/hmm1313133/CUCoreLib) 到游戏 BepInEx/plugins 目录
+1. 安装 .NET SDK 8.0+（本机可用医疗仓库的 `.devtools/env.ps1` 激活本地 SDK 8.0.428）
+2. 安装游戏 **Casualties: Unknown v1.0.2**（正式版，非 Demo）
+3. 克隆 [CUTarkovMedicalMod](https://github.com/hmm1313133/CUTarkovMedicalMod)，把本仓库放在其仓库根目录下
+   （即 `<medical-root>/CUTarkovWeaponMod/`），使 `../vars.targets` 与
+   `../CUTarkovMedicalMod/CUTarkovMedicalMod.csproj` 可解析
+4. 安装 [CUCoreLib 1.1](https://github.com/hmm1313133/CUCoreLib) 到游戏 `BepInEx/plugins` 目录
+
+> v2.1.0 已移除旧的 `../TKF_medical/...` 布局假设与未入库的 `CUCoreLibRef` 桩项目，
+> 改为直接 `<Reference>` 真实 `$(BepInExDir)/plugins/CUCoreLib.dll`，与医疗 mod v0.5.0 同形态。
 
 ### 配置游戏路径
 
-在父目录创建 `vars.targets` 文件：
+`vars.targets` 位于**医疗仓库根目录**（由两个项目共用）：
 
 ```xml
 <Project>
   <PropertyGroup>
-    <BaseGamePath>你的游戏路径/Casualties Unknown Demo</BaseGamePath>
+    <BaseGamePath>你的游戏路径/Casualties Unknown</BaseGamePath>
     <BepInExDir>$(BaseGamePath)/BepInEx</BepInExDir>
     <GameAssembliesDir>$(BaseGamePath)/CasualtiesUnknown_Data/Managed</GameAssembliesDir>
-    <PluginDirName>CUTarkovWeaponMod</PluginDirName>
+    <PluginDirName>CUTarkovMedicalMod</PluginDirName>
   </PropertyGroup>
 </Project>
 ```
 
 ### 构建
 
-```bash
-dotnet build CUTarkovWeaponMod.csproj
+```powershell
+dotnet build CUTarkovWeaponMod.csproj -c Release
 ```
 
-构建后 DLL 和资源会自动复制到 BepInEx plugins 目录。
+构建后 DLL 和资源会自动复制到 `BepInEx/plugins/CUTarkovWeaponMod/`。
+若不想污染真实游戏目录，可覆盖 `BepInExDir` 指向临时目录（需在其中放一份 `plugins/CUCoreLib.dll`）：
+
+```powershell
+dotnet build CUTarkovWeaponMod.csproj -c Release -p:BepInExDir=<临时目录>/BepInEx
+```
+
+### 静态回归测试
+
+```powershell
+dotnet run --project tests/CUTarkovWeaponMod.Tests/CUTarkovWeaponMod.Tests.csproj -c Release
+```
+
+零 NuGet 包；纯逻辑层直接 Link 编译主项目 `Core/WeaponIconSizing.cs` / `WeaponLootMath.cs`。
+主 csproj 已排除 `tests/**/*.cs`，避免 SDK 默认 glob 把测试工程收进插件编译。
 
 ## 项目结构
 
 ```
 CUTarkovWeaponMod/
-├── Plugin.cs                              # BepInEx 插件入口（含护甲双槽位补丁注册+衰减 Tick）
+├── Plugin.cs                              # 入口：Run(stage,action) 阶段隔离 + PatchAllIsolated + 启动自检
 ├── CUTarkovWeaponMod.csproj               # 项目文件
+├── Core/                                  # v2.1.0 新架构（零反向依赖，只依赖 BepInEx/CUCoreLib/Unity/System）
+│   ├── WeaponItemSpec.cs                  # ★ 219 条单一物品表（唯一事实来源）
+│   ├── WeaponCatalogConsistency.cs        # 物品表 ↔ 注册链路一致性自检
+│   ├── WeaponAssets.cs                    # 官方 AssetLoader + PNG IHDR 反算 PPU
+│   ├── WeaponIconSizing.cs                # 纯逻辑：IHDR → PPU（测试工程 Link 编译）
+│   ├── WeaponLootMath.cs                  # 纯逻辑：小数掉落频率
+│   ├── WeaponExecution.cs                 # 唯一权威判定（MultiplayerApi）
+│   ├── WeaponSync.cs                      # SyncEnvelope v3 单通道
+│   ├── WeaponLocalization.cs              # 官方 LocaleRegistry
+│   ├── WeaponConfig.cs                    # ModOptionsRegistry
+│   ├── WeaponDiagnostics.cs               # 启动自检与汇总
+│   ├── WeaponStateSerializer.cs / WeaponUseAttribute.cs / WeaponMoodles.cs
+│   └── WeaponIds.cs / WeaponLog.cs / Net48Polyfills.cs
+├── tests/CUTarkovWeaponMod.Tests/         # net8.0 零包静态回归 runner（29 条）
+├── docs/
+│   ├── ITEM_SPEC_AUDIT.md                 # 物品表提取覆盖率与接线清单
+│   └── REGISTRATION_TIMING_AUDIT.md       # 注册时机改造可行性分析
 ├── Lang/
 │   ├── EN.json                           # 英文翻译
 │   └── zh_CN.json                        # 中文翻译
@@ -812,13 +861,15 @@ CUTarkovWeaponMod/
 
 ## 技术要点
 
-- **BepInDependency**: 硬依赖医疗模组 `com.yourname.cu.tarkovmedicalmod` 和 CUCoreLib `net.cucorelib`
-- **I18n 集成**: 通过 `I18n.RegisterExternalLangDir()` 将武器翻译注入医疗模组的翻译系统
-- **ConsoleSpawn 集成**: 通过 `ConsoleSpawnPatch.ExternalItemConfigurer` 回调注册物品配置
+- **BepInDependency**: 硬依赖医疗模组 `com.yourname.cu.tarkovmedicalmod` 和 CUCoreLib `net.cucorelib`（过渡期保留兼容扩展点，与医疗 v0.5.0 自身保留 `I18n`/`KrokMpHelper` 一致）
+- **Core/ 架构（v2.1.0）**: 单一物品表 `WeaponItems.All`（219 条）驱动 id/prefab 清单；`WeaponAssets` 走官方 `AssetLoader` 并按 PNG IHDR 归一化 PPU；`WeaponExecution` 为唯一权威源；`WeaponSync` 为单一 `SyncEnvelope v3` 通道；`WeaponDiagnostics` 汇总启动 issues
+- **启动阶段化**: `Run(stage, action)` 具名阶段各自 try/catch + 失败去重；`PatchAllIsolated` 逐类隔离安装（HarmonyX 2.9 的 `PatchAll()` 无逐类 try/catch，一个类抛异常会中断后续全部补丁）——医疗 v0.4.5 曾因此 36 个补丁失效
+- **I18n 集成**: 通过 `I18n.RegisterExternalLangDir()` 将武器翻译注入医疗模组翻译系统；`WeaponLocalization.Translator` 已注入，后续可切到自带 `LocaleRegistry` 实现
+- **ConsoleSpawn 集成**: 通过 `ConsoleSpawnPatch.ExternalItemConfigurer` 回调注册物品配置；`CustomItemPrefabs` 是医疗侧预填 42 条医疗 id 的共享字典，一致性自检只校验武器 id 子集
 - **InternalsVisibleTo**: 医疗模组通过 `InternalsVisibleTo` 暴露 internal 成员给武器模组
 - **CUCoreLib 集成**: 通过 `WeaponCUCoreLibMode` 注册武器到 ItemRegistry，预创建模板缓存绕过 ChooseTemplateId；护甲/头盔/背包注册 WornSprite/Container/MultiWornSprites
 - **KrokMP 兼容**: 使用 `KrokMpHelper.ShouldSpawnLoot` 门控世界生成，`KrokMpHelper.IsMultiplayer` 控制卸弹行为
-- **Harmony PatchAll**: 武器模组独立 PatchAll，与医疗模组互不干扰
+- **静态回归**: `tests/` 29 条用例锁定上述架构不变量（禁裸 `PatchAll`、禁空 catch、禁 `<Stats>k__BackingField`、Core 零医疗依赖、版本号一致等）
 - **MeleeSoundCache**: 近战音效在插件启动时一次性预加载，攻击时从内存直接取，避免 I/O 卡顿
 - **护甲减伤系统**: 减伤公式 `伤害/(1+wearableArmor)`，`ArmorConditionPatch` 修复耐久归零后仍提供减伤的原版 bug
 - **护甲双槽位**: 插板胸挂通过 `Body.GetWearableBySlotID` Postfix 补丁实现 outertorso + bandolier 双槽位锁定
