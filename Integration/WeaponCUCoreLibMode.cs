@@ -85,6 +85,17 @@ public sealed class WeaponCUCoreLibMode
             Plugin.Log.LogWarning($"[WeaponCUCoreLib] WeaponDiagCommand.Register() failed: {ex}");
         }
 
+        // 注册交互触发指令 weapontest（有副作用：生成物品 / 发测试同步消息）。
+        // 与上面两个命令一样逐项隔离，AssertNotActive 失败不阻断多人通道注册。
+        try
+        {
+            WeaponTestCommand.Register();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[WeaponCUCoreLib] WeaponTestCommand.Register() failed: {ex}");
+        }
+
         // 注册多人同步通道（退弹/地堡/配件操作的服务器权威同步）
         try
         {

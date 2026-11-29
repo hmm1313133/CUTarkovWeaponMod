@@ -347,5 +347,29 @@ internal static class SourceRules
             Check.DoesNotContain(code, "recipes.Add(", "diag must not add recipes");
             Check.DoesNotContain(code, "RegisterAll()", "diag must not re-run item registration");
         });
+
+        // ============================================================ 交互触发指令（有副作用）
+        runner.Add("test: 游戏内 weapontest 交互触发 / 7 组 / 批量上限 / 副作用声明 / 落盘", () =>
+        {
+            var s = src.Read("Framework/WeaponTestCommand.cs");
+            Check.Contains(s, "ConsoleCommandRegistry.Register(", "test command must be registered via official registry");
+            Check.Contains(s, "File.WriteAllText(", "test must persist a report file");
+            Check.Contains(s, "catch (Exception ex)", "each case must be try/catch isolated");
+            Check.Contains(s, "MaxBatchSpawn = 20", "batch spawn must be bounded");
+            Check.Contains(s, "WARNING", "side effects must be declared in log/help");
+            foreach (var c in new[]
+                     {
+                         "spawn", "spawnall", "sync", "attach", "save", "keybinds", "bunkers",
+                     })
+                Check.Contains(s, "case \"" + c + "\"", "weapontest must cover case " + c);
+            Check.Contains(src.Read("Integration/WeaponCUCoreLibMode.cs"), "WeaponTestCommand.Register()",
+                "test command must be wired into Initialize()");
+            foreach (var api in new[]
+                     {
+                         "TrySpawnCustomItem", "ReportBunkerBox", "SuppressLocalInventoryDrop",
+                         "ReportAttachInstall", "Capture(", "Restore(", "Tick()",
+                     })
+                Check.Contains(s, api, "weapontest must actually trigger " + api);
+        });
     }
 }

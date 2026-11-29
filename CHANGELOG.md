@@ -237,6 +237,34 @@ All notable changes to this project will be documented in this file.
 本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**（新增文件零告警）；
 静态 **35 passed / 0 failed**；集成 **15 passed / 0 failed / 1 skipped**；`git diff --check` clean。
 
+### 交互触发指令 `weapontest`（有副作用）
+
+`weapondiag` 只读，只能看状态；`weapontest` 主动触发「必须靠玩家动作才会跑到」的代码路径：
+
+- 新增 `Framework/WeaponTestCommand.cs`，用 `ConsoleCommandRegistry.Register` 注册
+  `weapontest`（与 `weapondiag` / `vanillablock` 同一机制），接入
+  `WeaponCUCoreLibMode.Initialize()` 逐项 try/catch。
+- **7 个用例**：`spawn [id]` / `spawnall [n]` / `sync` / `attach` / `save` /
+  `keybinds` / `bunkers`，外加 `all` 与 `help`。
+- 触发的真实代码：`ConsoleSpawnPatch.TrySpawnCustomItem`（配置器全链路）、
+  `WeaponMpSync.Tick` + `ReportBunkerBox`（发 `t=bb` 测试消息）、
+  `CanSync` / `SuppressLocalInventoryDrop` / `ReportAttachInstall`、
+  `WeaponItemSaveProvider.Capture` + `Restore`、5 个键位 `Tick()`、
+  三个地堡二次 `Register()`。
+- **副作用明确声明**：地面上多出 1~20 个自定义物品、1 条测试同步消息、二次注册、
+  `Restore` 改刚生成 Item 的运行时字段（不改存档文件）。启动日志与 `help` 都提示
+  「测试世界 / 测试存档使用」；批量生成硬上限 `MaxBatchSpawn = 20`。
+- `SaveRestoreContext` 构造函数是 `internal(Body, PlayerCamera, WorldGeneration)`，
+  用反射按真实签名构造，失败则跳过 `Restore` 并留痕；真实 DLL 契约已由集成测试核对。
+- 日志 `[WeaponTest] [用例] key=value` + 游戏控制台摘要 + 落盘
+  `weapontest_<用例>_<时间戳>.txt`；每组独立 try/catch。
+- 静态回归新增一条规则锁定「指令注册 / 7 组 / 批量上限 / 副作用声明 / 必须触发的真实 API」；
+  集成测试新增 1 条 `SaveRestoreContext` 构造签名契约检查。
+- 用法与「用例 ↔ 待验证项」映射见 `README.md` 控制台命令章节。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**（新增文件零告警）；
+静态 **36 passed / 0 failed**；集成 **16 passed / 0 failed / 1 skipped**；`git diff --check` clean。
+
 **剩余链路（P2）**：多人链路收敛到 `WeaponSync` / `MultiplayerApi`（涉及联机时序，
 需实机双端日志后再动；玩法审查 R1/R2/R3/R5/R6/R7/R23/R24 已登记在
 `docs/GAMEPLAY_AUDIT.md`）。P1 的注册 / 图标 / 本地化 / 配方 / 键位 / 存档至此全部走官方 API。

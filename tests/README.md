@@ -73,7 +73,7 @@ tests/
     Shared/ (Link)                            主项目 Core/WeaponIconSizing.cs、Core/WeaponLootMath.cs
 ```
 
-## 当前用例（35 条：10 纯逻辑 + 25 静态规则）
+## 当前用例（36 条：10 纯逻辑 + 26 静态规则）
 
 | 类别 | 条数 | 覆盖 |
 |------|------|------|
@@ -91,6 +91,7 @@ tests/
 | 配方链路 | 1 | `Framework/RecipePatch.cs` 必须调 `RecipeRegistry.Register`（经 `RegisterOfficial` 逐项隔离）且保留 `recipes.Add(` 数据源；全库禁止 `EnableOfficialRecipes` 回退开关 |
 | 依赖收敛 / 旧路径 | 1 | 全库 `.cs` 禁止 `KrokMpHelper.`、`EnableOfficialRegistration`、`EnableOfficialRecipes`；`Core/WeaponExecution.cs` 必须提供 `IsServer` + `ShouldSpawnLoot` |
 | 实机自检指令 | 1 | `Framework/WeaponDiagCommand.cs` 必须经 `ConsoleCommandRegistry.Register` 注册 `weapondiag`、覆盖 9 组、逐组 try/catch、落盘报告，且只读（不改 Settings / 不加配方 / 不重跑注册） |
+| 交互触发指令 | 1 | `Framework/WeaponTestCommand.cs` 必须注册 `weapontest`、覆盖 7 组、`MaxBatchSpawn = 20`、声明副作用、落盘报告，且必须实际触发 `TrySpawnCustomItem` / `ReportBunkerBox` / `SuppressLocalInventoryDrop` / `ReportAttachInstall` / `Capture` / `Restore` / `Tick()` |
 | 条件式 | 1 | `Core/WeaponItemSpec.cs` 存在时检查 id 无重复；文件暂缺则跳过（不因此失败） |
 
 ### 每条规则对应的真实故障
@@ -125,7 +126,7 @@ tests/
 主代理随后清理了这 20 个文件共 **29 处**空 catch：每处补一条带类名/方法名的
 `LogDebug`（热路径用 Debug 级别避免刷屏），**不改变控制流**，规则随即转绿。
 之后又新增一条「Postfix 必须用真实数值重新 Register，禁止差集跳过守卫」规则，
-当前为 **35 passed / 0 failed / 35 total（ALL GREEN）**。
+当前为 **36 passed / 0 failed / 36 total（ALL GREEN）**。
 
 按移植约定**没有删规则、也没有放宽规则来「变绿」** —— 红灯记录待修项、
 修完转全绿（医疗版 `tests/` 当初也是先 10 FAIL 红灯、修完 31 PASS 全绿）。
@@ -241,6 +242,6 @@ API 是否断供」。这是**程序集级契约校验**，不是运行时功能
   的 API**。它依赖 `CU_GAME_DIR` 指向的真实安装，不与前两层相互引用、不引入测试框架。
 - 三层都**不**验证运行时功能正确性：那需要实机启动日志 / 双端实测。
 
-本机当前结果：`15 passed, 0 failed, 1 skipped`（唯一 SKIP 是「原版 prefab id 在
+本机当前结果：`16 passed, 0 failed, 1 skipped`（唯一 SKIP 是「原版 prefab id 在
 `Assembly-CSharp` 中对应定义」，因游戏用数据表而非 CLR 类型，按约定不硬判 FAIL）；
-主项目 `dotnet build -c Release` = 0 Error，原静态测试库 `35 passed / 0 failed`。
+主项目 `dotnet build -c Release` = 0 Error，原静态测试库 `36 passed / 0 failed`。

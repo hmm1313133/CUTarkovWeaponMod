@@ -151,6 +151,14 @@ Harmony 补丁实际安装/执行顺序、`Item.SetupItems` 两个 Postfix 的�
 子命令与上面「不修项清单」各条的对应关系见 `README.md` 控制台命令章节。
 这样 B 档联机问题不再需要靠偶然出现的日志碰运气，可以定点触发、定点取证。
 
+更进一步：`weapontest` 会**主动触发**那些必须靠玩家动作才会跑到的代码——
+`spawn` / `spawnall` 生成自定义物品（配置器全链路）、`sync` 发一条 `t=bb` 测试消息、
+`attach` 调 `SuppressLocalInventoryDrop` / `ReportAttachInstall`、`save` 跑
+`Capture` + `Restore`、`keybinds` 重试 5 个键位、`bunkers` 二次 `Register()`。
+R1/R2/R3（物品复制链死链）、R5/R23（Together 晚加载 / 通道重试）、L1（地堡幂等）等
+现在可以定点复现，不必再靠玩家手动操作碰运气。**该指令有副作用**（生成物品、
+发同步消息），必须在测试世界 / 测试存档里用；用法见 `README.md` 控制台命令章节。
+
 ---
 
 ## 本轮修复执行结果（四个并行子代理 + 主代理收尾）

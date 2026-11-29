@@ -259,6 +259,29 @@ public static class Contracts
         else
             runner.Fail("Command.Action(string[] args) 委托存在",
                 cmd == null ? "Command 类型未找到" : "嵌套委托 Action 未找到");
+
+        // 2i weapontest 需要反射构造 SaveRestoreContext（构造函数是 internal）
+        var src = probe.FindType("CUCoreLib.Saving.SaveRestoreContext");
+        string ctorEv = "类型未找到";
+        bool ctorOk = false;
+        if (src != null)
+        {
+            try
+            {
+                var cs = src.GetConstructors(
+                    System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.Public |
+                    System.Reflection.BindingFlags.NonPublic);
+                ctorEv = string.Join(" | ", cs.Select(c =>
+                    "(" + string.Join(", ", c.GetParameters().Select(p => p.ParameterType.Name)) + ")"));
+                ctorOk = cs.Any(c => c.GetParameters().Length == 3);
+            }
+            catch (Exception ex) { ctorEv = "构造签名枚举异常: " + ex.Message; }
+        }
+        if (ctorOk)
+            runner.Ok("SaveRestoreContext(Body, PlayerCamera, WorldGeneration) 构造存在", ctorEv);
+        else
+            runner.Fail("SaveRestoreContext 构造存在", ctorEv);
     }
 
     private static void CheckMembers(string label, Type t, string[] names, Runner runner)

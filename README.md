@@ -22,7 +22,7 @@
 - `Plugin.cs` 改为 `Run(stage, action)` 阶段隔离 + `PatchAllIsolated` 逐类安装。
 - 修复 P0 确定性断供（`<Stats>k__BackingField` 反射、`ConfigureCustomItem` 可见性）、
   3 处漏 `SetTags()`、空 catch、`ContentReload` 断言隔离与地堡注册幂等。
-- 新增 `tests/` 静态回归测试库（35 条，纯逻辑 Link 生产源码）。
+- 新增 `tests/` 静态回归测试库（36 条，纯逻辑 Link 生产源码）。
 - 物品 id/prefab 清单收敛到 `WeaponItems.All`，图标链路收敛到 `WeaponAssets`（PNG IHDR 反算 PPU）。
 
 ### 工作区改动（未发布，基于 v2.0.0.2）
@@ -317,6 +317,7 @@
 | `vanillablock on` / `vanillablock off` | 全局启用/禁用原版武器/弹药/弹匣拦截（清空单独覆盖） |
 | `vanillablock [物品名] true/false` | 单独强制拦截/放行指定物品（优先于全局开关） |
 | `weapondiag [组]` | 实机自检：只读触发注册/图标/配方/键位/翻译/多人/存档/地堡/启动检查，输出日志并落盘报告（详见下方） |
+| `weapontest [用例]` | 交互触发（**有副作用**）：生成物品、发测试同步消息、装配件链、存档 Capture/Restore、键位重试、地堡二次注册（详见下方） |
 
 ### 实机自检：`weapondiag`
 
@@ -357,6 +358,44 @@ weapondiag help            # 列出全部组
 `ContentReloadSession.AssertNotActive`，注册失败时日志会有
 `[WeaponCUCoreLib] WeaponDiagCommand.Register() failed`。若输入指令提示未知命令，
 重启游戏（不要热重载）后再试。
+
+### 交互触发：`weapontest`（有副作用）
+
+`weapondiag` 只读，只能看状态；`weapontest` 会**主动跑到那些必须靠玩家动作才会执行的代码**。
+
+> ⚠️ 请在**测试世界 / 测试存档**里使用。副作用：地面会多出 1~20 个自定义物品；
+> 向服务器发 1 条 `t=bb` 测试消息（`bid=weapontest`）；二次调用三个地堡 `Register()`；
+> `Restore` 会改刚生成那个 Item 的运行时字段（不改存档文件）。
+
+```
+weapontest help                  # 列出全部用例与副作用
+weapontest spawn [id]            # 生成 1 个自定义物品（默认 akm）
+weapontest spawnall [n]          # 批量生成前 n 个（1..20，默认 10）
+weapontest sync                  # WeaponMpSync.Tick + 发 1 条测试消息
+weapontest attach                # 生成枪+弹匣，触发 SuppressLocalInventoryDrop / ReportAttachInstall
+weapontest save                  # SaveProvider Capture + Restore
+weapontest keybinds              # 5 个键位 Tick() 重试
+weapontest bunkers               # 三个地堡二次 Register() 验证幂等
+weapontest all                   # 以上除 spawnall 外全部（生成 3 个物品）
+```
+
+| 用例 | 触发的真实代码 | 对应之前「需双端实际操作」的登记项 |
+|---|---|---|
+| `spawn` / `spawnall` | `ConsoleSpawnPatch.TrySpawnCustomItem` → `ConfigureCustomItem` → `WeaponItemRegistration.ConfigureWeaponItem` | 219 条配置器分支、`tags`/`useAction`/图标注入 |
+| `sync` | `WeaponMpSync.Tick` + `ReportBunkerBox`（`SendToServer`） | R5 `IsTogetherInstalled` 晚加载、R23 通道注册重试、R1/R3 消息可达性 |
+| `attach` | `CanSync` / `SuppressLocalInventoryDrop` / `ReportAttachInstall` | R2/R3 客户端装配件后地上多一个物品、`ci`/`mg` 死链 |
+| `save` | `WeaponItemSaveProvider.Capture` + `Restore` | R20/R22 存档 schema 与增量字段残留 |
+| `keybinds` | 5 个 `Tick()` → `ModOptionKeybindHelper.RegisterKeybind` | R11 键位重试、`Settings` 未就绪后能否补注册 |
+| `bunkers` | 三个 `Register()` 二次调用 | L1 幂等整体复位导致重复注册 |
+
+**日志与报告**：BepInEx 每行 `[WeaponTest] [用例] key=value`；游戏控制台显示摘要；
+每次落盘 `weapontest_<用例>_<时间戳>.txt` 到插件 DLL 同目录。
+批量生成硬上限 20（`MaxBatchSpawn`），静态回归规则锁定；每组独立 try/catch。
+`SaveRestoreContext` 的构造函数是 `internal(Body, PlayerCamera, WorldGeneration)`，
+用反射按真实签名构造（集成测试已在真实 CUCoreLib DLL 里核对）。
+
+**推荐流程**：进世界 → `weapondiag` 取基线 → `weapontest all` → 再 `weapondiag` 取差异 →
+两个报告 + `LogOutput.log` 一起发回来。
 
 ## 15 把枪械一览
 
@@ -862,7 +901,7 @@ CUTarkovWeaponMod/
 │   ├── WeaponDiagnostics.cs               # 启动自检与汇总
 │   ├── WeaponStateSerializer.cs / WeaponUseAttribute.cs / WeaponMoodles.cs
 │   └── WeaponIds.cs / WeaponLog.cs / Net48Polyfills.cs
-├── tests/CUTarkovWeaponMod.Tests/         # net8.0 零包静态回归 runner（35 条）
+├── tests/CUTarkovWeaponMod.Tests/         # net8.0 零包静态回归 runner（36 条）
 ├── docs/
 │   ├── ITEM_SPEC_AUDIT.md                 # 物品表提取覆盖率与接线清单
 │   ├── REGISTRATION_TIMING_AUDIT.md       # 注册时机改造可行性分析
@@ -912,7 +951,7 @@ CUTarkovWeaponMod/
 - **InternalsVisibleTo**: 医疗模组通过 `InternalsVisibleTo` 暴露 internal 成员给武器模组
 - **CUCoreLib 集成**: 通过 `WeaponCUCoreLibMode` 注册武器到 ItemRegistry，预创建模板缓存绕过 ChooseTemplateId；护甲/头盔/背包注册 WornSprite/Container/MultiWornSprites
 - **KrokMP 兼容**: 使用 `KrokMpHelper.ShouldSpawnLoot` 门控世界生成，`KrokMpHelper.IsMultiplayer` 控制卸弹行为
-- **静态回归**: `tests/` 35 条用例锁定上述架构不变量（禁裸 `PatchAll`、禁空 catch、禁 `<Stats>k__BackingField`、Core 零医疗依赖、版本号一致等）
+- **静态回归**: `tests/` 36 条用例锁定上述架构不变量（禁裸 `PatchAll`、禁空 catch、禁 `<Stats>k__BackingField`、Core 零医疗依赖、版本号一致等）
 - **MeleeSoundCache**: 近战音效在插件启动时一次性预加载，攻击时从内存直接取，避免 I/O 卡顿
 - **护甲减伤系统**: 减伤公式 `伤害/(1+wearableArmor)`，`ArmorConditionPatch` 修复耐久归零后仍提供减伤的原版 bug
 - **护甲双槽位**: 插板胸挂通过 `Body.GetWearableBySlotID` Postfix 补丁实现 outertorso + bandolier 双槽位锁定
