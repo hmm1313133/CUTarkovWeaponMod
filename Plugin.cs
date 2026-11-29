@@ -92,6 +92,22 @@ public sealed class Plugin : BaseUnityPlugin
         // 也必须继续挂载后面的 Harmony 补丁，否则整个模组会失效。
         Run("item registration", () => WeaponItemRegistration.Register());
 
+        // 方案 3：在主菜单/Awake 阶段先用 owner scope 把 219 个 id 提前放进
+        // ItemRegistry.RegisteredItems（只进表、不迁移玩法数值）。WeaponAssets 已在上面的
+        // "assets" 阶段 Initialize(this)。SetupItems Postfix 会做差集幂等重放兜底。
+        Run("official registration", () =>
+        {
+            // 实机安全网：若日志显示双轨数据源回归，关掉该配置即可回到纯 Postfix 注册，无需重新编译。
+            if (Settings?.EnableOfficialRegistration.Value == false)
+            {
+                Log.LogInfo("[WeaponRegistrar] Awake official registration disabled by config; " +
+                            "falling back to legacy Postfix-only registration.");
+                return;
+            }
+            var result = WeaponRegistrar.RegisterAll();
+            WeaponLog.Info($"[WeaponRegistrar] attempted={result.Attempted}, ok={result.Succeeded}, failed={result.Failed}");
+        });
+
         var harmony = new Harmony(ModGuid);
 
         // 逐类隔离安装：HarmonyX 2.9 的 PatchAll() 无 try/catch，

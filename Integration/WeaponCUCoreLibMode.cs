@@ -115,6 +115,15 @@ public sealed class WeaponCUCoreLibMode
             lootWeights[lootCategory] = lootWeights.TryGetValue(lootCategory, out var sum) ? sum + lootWeight : lootWeight;
         }
 
+        // 方案 3 落地说明（勿改回「差集跳过」实现）：
+        // Awake 的 WeaponRegistrar 已把 219 个 id 提前放进 RegisteredItems（让图标查询命中），
+        // 但此处**必须照常重新 Register** —— RegisteredItems[id] 要拿到下方由
+        // Item.GlobalItems 反射拷贝出的真实玩法数值（useAction / tags / weight / value / 频率）。
+        // 若只保留 Awake 的最小 CustomItemInfo，枪械行为、掉落频率与 UI 名称会回归，
+        // 而「游戏最终读 GlobalItems 还是 RegisteredItems」静态不可判定。
+        // 重新 Register 会 ClearTemplateCache(id)，但紧随其后的 GetOrCreateTemplate 会重新预热，
+        // 与改动前行为一致。详见 docs/REGISTRATION_TIMING_AUDIT.md §3 #15 与 §5 回退判据。
+
         foreach (var itemId in WeaponItemRegistration.WeaponItemIds)
         {
             try
@@ -768,6 +777,7 @@ public sealed class WeaponCUCoreLibMode
 
                 // CUCoreLib 1.2：优先用公开的 Register(string, ItemInfo, Sprite, float) 重载，
                 // 一次性完成"写分数频率 + 注册"；旧版本没有该重载时再退回反射写字段 + 三参 Register。
+                // 这里用真实玩法数值覆盖 Awake 的最小 CustomItemInfo（方案 3 只负责提前进表）。
                 bool registeredWithFrequency = LootTuning.TryRegisterWithFrequency(
                     itemId, customInfo, registerIcon, lootFrequency);
                 if (!registeredWithFrequency)

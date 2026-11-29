@@ -59,18 +59,39 @@ All notable changes to this project will be documented in this file.
 - 新增 `tests/CUTarkovWeaponMod.Tests/`：net8.0 控制台 runner，零 NuGet 包；
   纯逻辑层直接 `<Compile Link>` 主项目 `Core/WeaponIconSizing.cs` / `WeaponLootMath.cs`，
   静态规则层锁定上述全部架构不变量。
-- `dotnet build -c Release` = **0 Error / 285 Warning**（均为既有 nullable 告警，
+- `dotnet build -c Release` = **0 Error / 286 Warning**（均为既有 nullable 告警，
   集中在 `WeaponCUCoreLibMode.cs` / `WeaponMpSync.cs`；`Core/` 零告警）；
-  `dotnet run --project tests/... -c Release` = **29 passed / 0 failed（ALL GREEN）**。
+  `dotnet run --project tests/... -c Release` = **30 passed / 0 failed（ALL GREEN）**。
+
+### 注册时机：方案 3（owner scope 幂等重放）
+
+- 新增 `Core/WeaponRegistrar.cs`：BepInEx `Awake` 用
+  `using (ItemRegistry.BeginOwnerRegistration(WeaponIds.OwnerGuid))` 把 219 个 id 提前放进
+  `RegisteredItems`，让 CUCoreLib 的 `ItemRegistry.TryGetIcon` 在 `Item.SetupItems` 期间即可命中
+  （`No item icon was found` ×219 的结构性修复，`InjectSingleItem` 会自动补 `SetTags()`）。
+  只使用代码确证的 `Id`/`Prefab`/`IconFile`；`SpriteScale` 依赖 `CustomItemInfo` 字段默认 `1f`，
+  频率传 `0f` 中性占位 —— **推断数值不进入任何运行时结构**。
+- `Plugin.cs` 新增 `Run("official registration", ...)` 阶段，并提供配置开关
+  `Advanced.EnableOfficialRegistration`（默认 true）；若实机日志出现回归，关掉该配置即可回到
+  纯 Postfix 注册路径，无需重新编译。
+- **Postfix 注册链路零行为改动**：`Framework/WeaponItemRegistration.cs` 的 208 次
+  `EnsureRegisteredInItemTable()` 与 `WeaponCUCoreLibMode.OnItemsSetup()` 的全部玩法数值逻辑原样保留，
+  仍用 `LootTuning.TryRegisterWithFrequency` 以真实数值重新注册并重新预热模板。
+  曾评估「差集跳过重复 Register」，但那会让 `RegisteredItems[id]` 永远停留在最小 `CustomItemInfo`、
+  真实数值只留在 `GlobalItems` 的普通 `ItemInfo`，而双轨谁最终胜出静态不可判定 —— 已撤销，
+  并在 `tests/` 加静态回归规则锁定。
+- 完整分析、候选方案对比与回退判据见 `docs/REGISTRATION_TIMING_AUDIT.md`。
 
 ### 已知边界
 
-- 物品注册目前仍走 `Item.SetupItems` **Postfix** + `Item.GlobalItems` 手写注入，
-  下一阶段改为 Awake 一次性 `ItemRegistry.Register` + `BeginOwnerRegistration`，
-  以消除 `No item icon was found` ×219、`SetTags()` 时机与 ContentReload owner 语义问题。
-- 图标仍是 330 处手工 `Sprite.Create`（硬编码 PPU），下一阶段收敛到 `WeaponAssets`。
+- 图标链路已收敛到 `WeaponAssets`（官方 `AssetLoader` + PNG IHDR 反算 PPU），但 115 段旧反射白名单与
+  `TryLoadBasePrefabSprite` 保留为安全网；2 个插板图标名藏在运行时插值，`IconFile` 仍为空。
 - 仍保留对 `CUTarkovMedicalMod` 的 `HardDependency` 与约 200 处 `using CUTarkovMedicalMod.Framework`
-  （过渡期），最终收敛为自带 `Core/`，MedicalMod 本身保持不动。
+  （过渡期，与医疗 v0.5.0 自身保留 `I18n`/`KrokMpHelper` 一致）；MedicalMod 本身保持不动。
+- **必须实机日志确认**（静态不可判定）：`Bulk injected N items` 是否覆盖 219、
+  `No item icon was found` 是否归零、读档后枪械 `GunScript`/弹匣恢复、联机双端、
+  两个 `Item.SetupItems` Postfix 的先后、ContentReload 热重载重放、物品/背包图标尺寸。
+  回退判据见 `docs/REGISTRATION_TIMING_AUDIT.md` §5。
 
 ---
 

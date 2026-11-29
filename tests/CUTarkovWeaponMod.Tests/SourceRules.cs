@@ -234,5 +234,21 @@ internal static class SourceRules
                          .Where(g => g.Count() > 1).Select(g => g.Key).ToList();
             Check.True(dup.Count == 0, "duplicate item id in WeaponItems.All: " + string.Join(", ", dup));
         });
+
+        // ============================================================ 方案 3 注册链路回归锁
+        // Awake 的 WeaponRegistrar 只负责「提前把 219 个 id 放进 RegisteredItems」；
+        // Postfix 的 OnItemsSetup 必须用真实玩法数值重新 Register。若加「差集跳过」守卫，
+        // RegisteredItems[id] 会永远停留在最小 CustomItemInfo，枪械 useAction / tags、
+        // 掉落频率与 UI 名称回归（docs/REGISTRATION_TIMING_AUDIT.md §3 #15 与 §5 回退判据）。
+        runner.Add("registrar: Postfix 必须用真实数值重新 Register，禁止差集跳过守卫", () =>
+        {
+            var s = SourceIndex.CodeOnly(src.Read("Integration/WeaponCUCoreLibMode.cs"));
+            Check.Contains(s, "LootTuning.TryRegisterWithFrequency",
+                "Postfix must re-register with real gameplay values from Item.GlobalItems");
+            Check.DoesNotContain(s, "alreadyRegistered.Contains",
+                "differential-skip guard would leave RegisteredItems with only minimal CustomItemInfo");
+            Check.DoesNotContain(s, "GetRegisteredItemIds",
+                "differential replay snapshot must not gate the Postfix registration path");
+        });
     }
 }

@@ -322,6 +322,6 @@ dotnet build E:\CUTarkovMedicalMod\CUTarkovWeaponMod\CUTarkovWeaponMod.csproj -c
 | 验证 | 结果 |
 | --- | --- |
 | 主项目 Release 构建（任务原样命令，`-clp:ErrorsOnly;Summary`） | **Build succeeded — 0 Error(s)**（286 Warning(s)，均为既有 CS8600 等，未出现在本轮改动行） |
-| 测试工程 `dotnet run ... -c Release` | **29 passed, 0 failed, 29 total / ALL GREEN** |
+| 测试工程 `dotnet run ... -c Release` | **30 passed, 0 failed, 30 total / ALL GREEN** |
 | `IconFile` 变换字节级复核 | `git show HEAD:Core/WeaponItemSpec.cs` 原文经同一变换后与结果文件全串 `ceq` 一致（仅 168 个值变化） |
 | 写入范围 | 仅 `Core/WeaponItemSpec.cs`（168 行值改动）、`Integration/WeaponCUCoreLibMode.cs`、`docs/ITEM_SPEC_AUDIT.md`（追加本节）三个文件 |

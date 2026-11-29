@@ -23,6 +23,14 @@ public sealed class WeaponConfig
     public ConfigEntry<float> SpawnFrequencyMultiplier { get; }
     public ConfigEntry<bool> VerboseLootLog { get; }
 
+    /// <summary>
+    /// 方案 3 的实机安全开关：是否在 BepInEx Awake 阶段把 219 个 id 提前注册进
+    /// CUCoreLib ItemRegistry（消除 "No item icon was found"）。关闭后回到改动前的
+    /// 纯 Postfix 注册路径。若实机日志出现枪械 useAction/tags 丢失、掉落频率异常或
+    /// 双轨类型冲突，关掉此项即可快速回退，无需重新编译。
+    /// </summary>
+    public ConfigEntry<bool> EnableOfficialRegistration { get; }
+
     public WeaponConfig(ConfigFile config)
     {
         EnableMod = config.Bind("General", "EnableMod", true,
@@ -35,6 +43,9 @@ public sealed class WeaponConfig
             "Multiplier applied to every item's spawn frequency (0 = no world spawns).");
         VerboseLootLog = config.Bind("WorldLoot", "VerboseLootLog", false,
             "Log every world-loot spawn decision.");
+        EnableOfficialRegistration = config.Bind("Advanced", "EnableOfficialRegistration", true,
+            "Register weapon ids into CUCoreLib ItemRegistry during Awake. " +
+            "Disable if in-game logs show lost weapon useAction/tags or loot-frequency regressions.");
 
         RegisterOptions();
     }
@@ -59,5 +70,9 @@ public sealed class WeaponConfig
         ModOptionsRegistry.Register(ModOptionDefinition.Bool(
             WeaponIds.ModOptionKeyPrefix + "debug", "Debug logging", "Verbose effect/sync diagnostics.",
             Category, DebugLogging.Value, v => DebugLogging.Value = v));
+        ModOptionsRegistry.Register(ModOptionDefinition.Bool(
+            WeaponIds.ModOptionKeyPrefix + "officialreg", "Awake official registration",
+            "Register weapon ids into CUCoreLib ItemRegistry during Awake (fixes missing icons).",
+            Category, EnableOfficialRegistration.Value, v => EnableOfficialRegistration.Value = v));
     }
 }

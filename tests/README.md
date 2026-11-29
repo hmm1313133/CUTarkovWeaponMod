@@ -73,7 +73,7 @@ tests/
     Shared/ (Link)                            主项目 Core/WeaponIconSizing.cs、Core/WeaponLootMath.cs
 ```
 
-## 当前用例（29 条：10 纯逻辑 + 19 静态规则）
+## 当前用例（30 条：10 纯逻辑 + 20 静态规则）
 
 | 类别 | 条数 | 覆盖 |
 |------|------|------|
@@ -85,6 +85,7 @@ tests/
 | 协议 / 常量 / 版本 | 3 | `WeaponSync` ver=3 + `WeaponIds.Channel`、`WeaponIds` 前缀 `cutarkovweapon`、`ModVersion` 与 `<Version>` 一致（2.1.0） |
 | 项目引用 / 集成 | 4 | csproj 无 `TKF_medical`/`CUCoreLibRef` 且含 `<Reference Include="CUCoreLib">`、`ConfigureCustomItem` 用 `BindingFlags.Public`、三个地堡 `_registered` 守卫、`Initialize()` ≥3 分段 catch |
 | 图标 / 放大 | 3 | 禁止 `SpriteScale =`、`WeaponAssets` 调 `WeaponIconSizing.ResolvePpu`、两个 Link 文件不依赖引擎 |
+| 注册链路 | 1 | Postfix 必须用 `LootTuning.TryRegisterWithFrequency` 以真实数值重新 Register，禁止「差集跳过」守卫（见 `docs/REGISTRATION_TIMING_AUDIT.md` §3 #15） |
 | 条件式 | 1 | `Core/WeaponItemSpec.cs` 存在时检查 id 无重复；文件暂缺则跳过（不因此失败） |
 
 ### 每条规则对应的真实故障
