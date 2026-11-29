@@ -430,6 +430,22 @@ R1/R2/R3/R5/R6/R7/R23/R24 仍需双端日志。本轮把日志里剩下几项**�
 **38 passed / 0 failed**；集成 **16 passed / 0 failed / 1 skipped**；
 `git diff --check` clean。父仓库 MedicalMod 零改动。
 
+### 本地化复验支撑：weapondiag localize 增加自带 Lang 加载诊断
+
+依赖收敛把 `Plugin.cs` 的 `I18n.Tr` 注入换成 `WeaponLocalization` 自带的
+`Lang/{lang}.json` 读取。这是本轮唯一有运行时行为变化的地方，静态验证覆盖不到
+「字典到底加载成功没有」，因此给 `weapondiag localize` 补只读诊断：
+
+- `lang.detected`：自带检测到的语言名（`Locale.currentLangName`，失败回退 `zh_CN`）
+- `lang.loadedCount`：自带翻译字典条目数（**必须为 > 0**）
+- `sample.akm.name` / `sample.akm.nameIsRawKey` / `sample.akm.descIsRawKey` /
+  `sample.akm.descLength`：直接看 `Tr("akm.name")` 有没有拿到中文
+- 若 `loadedCount=0` 或 `nameIsRawKey=True` 则记 failure
+
+复验步骤见 `README.md`。本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；
+静态 **38 passed / 0 failed**；集成 **16 passed / 0 failed / 1 skipped**；
+`git diff --check` clean。
+
 **剩余链路（P2）**：多人链路收敛到 `WeaponSync` / `MultiplayerApi`（涉及联机时序，
 需实机双端日志后再动；玩法审查 R1/R2/R3/R5/R6/R7/R23/R24 已登记在
 `docs/GAMEPLAY_AUDIT.md`）。P1 的注册 / 图标 / 本地化 / 配方 / 键位 / 存档至此全部走官方 API。

@@ -297,6 +297,18 @@ public static class WeaponDiagCommand
         Line(g, "aliasKeyHits", aliasHits);
         DumpList(g, "untranslated", miss);
         if (nameMiss > 0 || descMiss > 0) _failures++;
+
+        // 依赖收敛后不再注入医疗 I18n.Tr，改为自带 Lang/{lang}.json 懒加载。
+        // 若字典没加载成功，Tr 返回原始 key、Count=0，游戏里物品名会显示成 "akm.name"。
+        var sampleName = WeaponLocalization.Tr("akm.name");
+        var sampleDesc = WeaponLocalization.Tr("akm.desc");
+        Line(g, "lang.detected", WeaponLocalization.CurrentLanguage);
+        Line(g, "lang.loadedCount", WeaponLocalization.Count);
+        Line(g, "sample.akm.name", sampleName);
+        Line(g, "sample.akm.nameIsRawKey", sampleName == "akm.name");
+        Line(g, "sample.akm.descIsRawKey", sampleDesc == "akm.desc");
+        Line(g, "sample.akm.descLength", sampleDesc.Length);
+        if (WeaponLocalization.Count == 0 || sampleName == "akm.name") _failures++;
         DumpLocaleCounts(g);
     }
 

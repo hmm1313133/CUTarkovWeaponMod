@@ -420,6 +420,14 @@ weapontest all                   # 以上除 spawnall 外全部（含 gun 只读
 把弹匣拖到枪上 → `weapontest gun` 确认 `hasMag=True`、`roundsInMag>0` → 左键开枪；
 若仍不行，把 `weapontest gun` 的报告和日志发回来。
 
+**本地化复验流程（依赖收敛后）**：重新构建部署后进世界 → `weapondiag localize` →
+期望 `lang.loadedCount > 0`、`sample.akm.nameIsRawKey=False`、
+`sample.akm.descIsRawKey=False`、`name.untranslated=0`、`desc.untranslated=0`、
+`aliasKeyHits=10`、`meta failures=0`。
+再在游戏里看一眼物品名/描述是否仍正常显示；英文界面切过去再跑一次同样指令。
+若 `lang.loadedCount=0`，多半是 `Lang/` 目录没随 DLL 一起部署，
+把 `weapondiag_localize_*.txt` 和 `LogOutput.log` 一起发回来。
+
 ## 15 把枪械一览
 
 | # | 枪械 | ItemKey | 口径 | 射击模式 | 供弹 | 弹匣 | 重量 | 生物伤 | 方块伤 | 噪音 | 特殊功能 |
