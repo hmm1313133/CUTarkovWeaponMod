@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -19,8 +20,8 @@ public static class T7ThermalItemSystem
     public const string BaseGameItemId = "bruisekit";
     public const string WearSlotId = "eyes";
 
-    public static string DisplayName => I18n.Tr("t7.name");
-    public static string Description => I18n.Tr("t7.desc");
+    public static string DisplayName => WeaponLocalization.Tr("t7.name");
+    public static string Description => WeaponLocalization.Tr("t7.desc");
 
     public static float Weight = 0.3f;
     public static int Value = 39;

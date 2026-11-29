@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -14,8 +15,8 @@ public static class AfgForegripItemSystem
     public const string ItemKey = "afg";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("foregrip_afg.name");
-    public static string Description => I18n.Tr("foregrip_afg.desc");
+    public static string DisplayName => WeaponLocalization.Tr("foregrip_afg.name");
+    public static string Description => WeaponLocalization.Tr("foregrip_afg.desc");
 
     public const float KnockBackMult = 0.98f; // 后坐力 -2%
 

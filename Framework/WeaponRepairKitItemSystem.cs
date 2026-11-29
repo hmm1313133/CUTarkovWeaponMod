@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -19,8 +20,8 @@ public static class WeaponRepairKitItemSystem
     public const string ItemKey = "weaponrepairkit";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("weaponrepairkit.name");
-    public static string Description => I18n.Tr("weaponrepairkit.desc");
+    public static string DisplayName => WeaponLocalization.Tr("weaponrepairkit.name");
+    public static string Description => WeaponLocalization.Tr("weaponrepairkit.desc");
 
     private const float Weight = 4.5f;
     private const int Value = 52;

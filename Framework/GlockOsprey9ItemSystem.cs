@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -18,8 +19,8 @@ public static class GlockOsprey9ItemSystem
     public const string ItemKey = "osprey9";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("osprey9.name");
-    public static string Description => I18n.Tr("osprey9.desc");
+    public static string DisplayName => WeaponLocalization.Tr("osprey9.name");
+    public static string Description => WeaponLocalization.Tr("osprey9.desc");
 
     public const float AimTimeDelta = 0.08f;    // 瞄准速度 +0.08s
     public const float KnockBackMult = 0.93f;   // 后坐力 -7%

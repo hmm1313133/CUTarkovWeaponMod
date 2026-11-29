@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -24,8 +25,8 @@ public static class Mg47ItemSystem
     public const string ItemKey = "mg47";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("mg47.name");
-    public static string Description => I18n.Tr("mg47.desc");
+    public static string DisplayName => WeaponLocalization.Tr("mg47.name");
+    public static string Description => WeaponLocalization.Tr("mg47.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.98f;   // 后坐力 -2%

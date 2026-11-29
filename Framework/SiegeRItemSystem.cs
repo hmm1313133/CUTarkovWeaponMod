@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -22,8 +23,8 @@ public static class SiegeRItemSystem
     public const string ItemKey = "sieger";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("sieger.name");
-    public static string Description => I18n.Tr("sieger.desc");
+    public static string DisplayName => WeaponLocalization.Tr("sieger.name");
+    public static string Description => WeaponLocalization.Tr("sieger.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -15,8 +16,8 @@ public static class ShiftForegripItemSystem
     public const string ItemKey = "shift";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("foregrip_shift.name");
-    public static string Description => I18n.Tr("foregrip_shift.desc");
+    public static string DisplayName => WeaponLocalization.Tr("foregrip_shift.name");
+    public static string Description => WeaponLocalization.Tr("foregrip_shift.desc");
 
     public const float KnockBackMult = 0.98f; // 后坐力 -2%
 

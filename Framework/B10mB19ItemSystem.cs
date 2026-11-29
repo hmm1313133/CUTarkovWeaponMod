@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -21,8 +22,8 @@ public static class B10mB19ItemSystem
     public const string ItemKey = "b10mb19";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("handguard_b10mb19.name");
-    public static string Description => I18n.Tr("handguard_b10mb19.desc");
+    public static string DisplayName => WeaponLocalization.Tr("handguard_b10mb19.name");
+    public static string Description => WeaponLocalization.Tr("handguard_b10mb19.desc");
 
     public const float KnockBackMult = 0.997f;      // -0.3%
     public const float ConditionLossMult = 0.95f;   // -5%

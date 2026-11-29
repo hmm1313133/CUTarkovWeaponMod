@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -19,8 +20,8 @@ public static class DVL10ItemSystem
     public const string ItemKey = "dvl10";
     public const string BaseGameItemId = "rifle";
 
-    public static string DisplayName => I18n.Tr("dvl10.name");
-    public static string Description => I18n.Tr("dvl10.desc");
+    public static string DisplayName => WeaponLocalization.Tr("dvl10.name");
+    public static string Description => WeaponLocalization.Tr("dvl10.desc");
 
     // === GunScript 数值 ===
     private const int MagCapacity = 10;

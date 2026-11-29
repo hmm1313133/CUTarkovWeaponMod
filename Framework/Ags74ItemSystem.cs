@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -26,8 +27,8 @@ public static class Ags74ItemSystem
     public const string ItemKey = "ags74";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("ags74.name");
-    public static string Description => I18n.Tr("ags74.desc");
+    public static string DisplayName => WeaponLocalization.Tr("ags74.name");
+    public static string Description => WeaponLocalization.Tr("ags74.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.97f;   // 后坐力 -3%

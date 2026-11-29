@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -25,8 +26,8 @@ public static class MrsItemSystem
     public const string ItemKey = "mrs";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("mrs.name");
-    public static string Description => I18n.Tr("mrs.desc");
+    public static string DisplayName => WeaponLocalization.Tr("mrs.name");
+    public static string Description => WeaponLocalization.Tr("mrs.desc");
 
     private const string IconSubPath = "guns/common/mrs.png";
 

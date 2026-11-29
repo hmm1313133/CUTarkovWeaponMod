@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -18,8 +19,8 @@ public static class GlockUm3ItemSystem
     public const string ItemKey = "um3";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("um3.name");
-    public static string Description => I18n.Tr("um3.desc");
+    public static string DisplayName => WeaponLocalization.Tr("um3.name");
+    public static string Description => WeaponLocalization.Tr("um3.desc");
 
     public const float AimTimeDelta = 0.03f;     // 瞄准速度 +0.03s
 

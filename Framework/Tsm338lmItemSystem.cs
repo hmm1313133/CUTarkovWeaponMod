@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -27,8 +28,8 @@ public static class Tsm338lmItemSystem
     public const string ItemKey = "tsm338lm";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("tsm338lm.name");
-    public static string Description => I18n.Tr("tsm338lm.desc");
+    public static string DisplayName => WeaponLocalization.Tr("tsm338lm.name");
+    public static string Description => WeaponLocalization.Tr("tsm338lm.desc");
 
     public const float KnockBackMult = 0.945f;  // 后坐力 -5.5%
     public const float LoudnessMult = 0.47f;    // 听力损伤 -53%

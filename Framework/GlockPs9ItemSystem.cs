@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -18,8 +19,8 @@ public static class GlockPs9ItemSystem
     public const string ItemKey = "ps9";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("ps9.name");
-    public static string Description => I18n.Tr("ps9.desc");
+    public static string DisplayName => WeaponLocalization.Tr("ps9.name");
+    public static string Description => WeaponLocalization.Tr("ps9.desc");
 
     public const float AimTimeDelta = -0.01f;   // 瞄准时间 -0.01s
     public const float KnockBackMult = 0.995f;  // 后坐力 -0.5%

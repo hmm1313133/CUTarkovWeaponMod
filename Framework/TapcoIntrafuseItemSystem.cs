@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -30,8 +31,8 @@ public static class TapcoIntrafuseItemSystem
     public const string ItemKey = "tapco_intrafuse";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("tapco_intrafuse.name");
-    public static string Description => I18n.Tr("tapco_intrafuse.desc");
+    public static string DisplayName => WeaponLocalization.Tr("tapco_intrafuse.name");
+    public static string Description => WeaponLocalization.Tr("tapco_intrafuse.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMultWithStock = 0.95f;   // 有后托：后坐力 -5%

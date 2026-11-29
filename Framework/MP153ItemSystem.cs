@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -19,8 +20,8 @@ public static class MP153ItemSystem
     public const string ItemKey = "mp153";
     public const string BaseGameItemId = "shotgun";
 
-    public static string DisplayName => I18n.Tr("mp153.name");
-    public static string Description => I18n.Tr("mp153.desc");
+    public static string DisplayName => WeaponLocalization.Tr("mp153.name");
+    public static string Description => WeaponLocalization.Tr("mp153.desc");
 
     // === GunScript 数值 ===
     private const int MagCapacity = 8;

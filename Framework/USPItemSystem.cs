@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class USPItemSystem
     public const string ItemKey = "usp";
     public const string BaseGameItemId = "pistol";
 
-    public static string DisplayName => I18n.Tr("usp.name");
-    public static string Description => I18n.Tr("usp.desc");
+    public static string DisplayName => WeaponLocalization.Tr("usp.name");
+    public static string Description => WeaponLocalization.Tr("usp.desc");
 
     private const int MagCapacity = 12;
     private const float KnockBack = 3.7f;

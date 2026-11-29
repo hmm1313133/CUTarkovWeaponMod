@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -30,8 +31,8 @@ public static class P90AttenuatorItemSystem
     public const string ItemKey = "p90attenuator";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("p90attenuator.name");
-    public static string Description => I18n.Tr("p90attenuator.desc");
+    public static string DisplayName => WeaponLocalization.Tr("p90attenuator.name");
+    public static string Description => WeaponLocalization.Tr("p90attenuator.desc");
 
     // 效果参数（用户指定）
     public const float AimTimeDelta = 0.10f;     // 瞄准速度 +0.1s

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -26,8 +27,8 @@ public static class HexagonSksItemSystem
     public const string ItemKey = "hexagon_sks";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("hexagon_sks.name");
-    public static string Description => I18n.Tr("hexagon_sks.desc");
+    public static string DisplayName => WeaponLocalization.Tr("hexagon_sks.name");
+    public static string Description => WeaponLocalization.Tr("hexagon_sks.desc");
 
     public const float KnockBackMult = 0.987f;   // 后坐力 -1.3%
     public const float LoudnessMult = 0.35f;     // 听力损伤 -65%

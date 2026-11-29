@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using CUCoreLib.Helpers;
@@ -517,8 +518,8 @@ public static class RecipePatch
             _recipeI18nInjected = true;
 
             // 糖水液体名称/描述
-            var swName = I18n.Tr("sugarwater.name");
-            var swDesc = I18n.Tr("sugarwater.desc");
+            var swName = WeaponLocalization.Tr("sugarwater.name");
+            var swDesc = WeaponLocalization.Tr("sugarwater.desc");
             if (swName == "sugarwater.name") swName = "Sugar Water";
             if (swDesc == "sugarwater.desc") swDesc = "Sweet sugar water, soothing and energizing.";
             lang.other["sugarwater"] = swName;
@@ -532,8 +533,8 @@ public static class RecipePatch
             InjectItem(lang, "tkfastmt");
 
             // 游戏设置翻译：Locale.GetOther("gameset" + name) -> Language.other
-            lang.other["gamesetnvgkey"] = I18n.Tr("gamesetnvgkey") == "gamesetnvgkey" ? "Night Vision Toggle" : I18n.Tr("gamesetnvgkey");
-            lang.other["gamesetnvgkeydsc"] = I18n.Tr("gamesetnvgkeydsc") == "gamesetnvgkeydsc" ? "Key to toggle night vision on/off" : I18n.Tr("gamesetnvgkeydsc");
+            lang.other["gamesetnvgkey"] = WeaponLocalization.Tr("gamesetnvgkey") == "gamesetnvgkey" ? "Night Vision Toggle" : WeaponLocalization.Tr("gamesetnvgkey");
+            lang.other["gamesetnvgkeydsc"] = WeaponLocalization.Tr("gamesetnvgkeydsc") == "gamesetnvgkeydsc" ? "Key to toggle night vision on/off" : WeaponLocalization.Tr("gamesetnvgkeydsc");
 
             Plugin.Log.LogInfo("[RecipePatch] Recipe translations injected.");
         }
@@ -545,8 +546,8 @@ public static class RecipePatch
 
     private static void InjectItem(Language lang, string itemId)
     {
-        var name = I18n.Tr(itemId + ".name");
-        var desc = I18n.Tr(itemId + ".desc");
+        var name = WeaponLocalization.Tr(itemId + ".name");
+        var desc = WeaponLocalization.Tr(itemId + ".desc");
         if (name != itemId + ".name") lang.main[itemId] = name;
         if (desc != itemId + ".desc") lang.main[itemId + "dsc"] = desc;
     }

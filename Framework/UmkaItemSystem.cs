@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -22,8 +23,8 @@ public static class UmkaItemSystem
     public const string BaseGameItemId = "bruisekit";
     public const string WearSlotId = "bandolier";
 
-    public static string DisplayName => I18n.Tr("umka.name");
-    public static string Description => I18n.Tr("umka.desc");
+    public static string DisplayName => WeaponLocalization.Tr("umka.name");
+    public static string Description => WeaponLocalization.Tr("umka.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

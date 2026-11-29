@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -23,8 +24,8 @@ public static class Ammo76251BPZItemSystem
     public const string BaseGameItemId = "556round";
     public const GunScript.AmmoType AmmoTypeEnum = GunScript.AmmoType.Rifle;
 
-    public static string DisplayName => I18n.Tr("76251bpz.name");
-    public static string Description => I18n.Tr("76251bpz.desc");
+    public static string DisplayName => WeaponLocalization.Tr("76251bpz.name");
+    public static string Description => WeaponLocalization.Tr("76251bpz.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -190,8 +191,8 @@ public static class Ammo76239SPItemSystem
     public const string BaseGameItemId = "556round";
     public const GunScript.AmmoType AmmoTypeEnum = GunScript.AmmoType.Rifle;
 
-    public static string DisplayName => I18n.Tr("76239sp.name");
-    public static string Description => I18n.Tr("76239sp.desc");
+    public static string DisplayName => WeaponLocalization.Tr("76239sp.name");
+    public static string Description => WeaponLocalization.Tr("76239sp.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -357,8 +358,8 @@ public static class Ammo12g85ItemSystem
     public const string BaseGameItemId = "12gauge";
     public const GunScript.AmmoType AmmoTypeEnum = GunScript.AmmoType.Shotgun;
 
-    public static string DisplayName => I18n.Tr("12g85.name");
-    public static string Description => I18n.Tr("12g85.desc");
+    public static string DisplayName => WeaponLocalization.Tr("12g85.name");
+    public static string Description => WeaponLocalization.Tr("12g85.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -524,8 +525,8 @@ public static class Ammo338UCWItemSystem
     public const string BaseGameItemId = "556round";
     public const GunScript.AmmoType AmmoTypeEnum = GunScript.AmmoType.Rifle;
 
-    public static string DisplayName => I18n.Tr("338ucw.name");
-    public static string Description => I18n.Tr("338ucw.desc");
+    public static string DisplayName => WeaponLocalization.Tr("338ucw.name");
+    public static string Description => WeaponLocalization.Tr("338ucw.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -690,8 +691,8 @@ public static class Ammo50CopperItemSystem
     public const string BaseGameItemId = "556round";
     public const GunScript.AmmoType AmmoTypeEnum = GunScript.AmmoType.Pistol;
 
-    public static string DisplayName => I18n.Tr("50copper.name");
-    public static string Description => I18n.Tr("50copper.desc");
+    public static string DisplayName => WeaponLocalization.Tr("50copper.name");
+    public static string Description => WeaponLocalization.Tr("50copper.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -856,8 +857,8 @@ public static class Ammo45FMJItemSystem
     public const string BaseGameItemId = "556round";
     public const GunScript.AmmoType AmmoTypeEnum = GunScript.AmmoType.Pistol;
 
-    public static string DisplayName => I18n.Tr("45fmj.name");
-    public static string Description => I18n.Tr("45fmj.desc");
+    public static string DisplayName => WeaponLocalization.Tr("45fmj.name");
+    public static string Description => WeaponLocalization.Tr("45fmj.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -1023,8 +1024,8 @@ public static class Ammo919PSOItemSystem
     public const string BaseGameItemId = "556round";
     public const GunScript.AmmoType AmmoTypeEnum = GunScript.AmmoType.Pistol;
 
-    public static string DisplayName => I18n.Tr("919pso.name");
-    public static string Description => I18n.Tr("919pso.desc");
+    public static string DisplayName => WeaponLocalization.Tr("919pso.name");
+    public static string Description => WeaponLocalization.Tr("919pso.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -1190,8 +1191,8 @@ public static class Ammo55645FMJItemSystem
     public const string BaseGameItemId = "556round";
     public const GunScript.AmmoType AmmoTypeEnum = GunScript.AmmoType.Rifle;
 
-    public static string DisplayName => I18n.Tr("55645fmj.name");
-    public static string Description => I18n.Tr("55645fmj.desc");
+    public static string DisplayName => WeaponLocalization.Tr("55645fmj.name");
+    public static string Description => WeaponLocalization.Tr("55645fmj.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -1357,8 +1358,8 @@ public static class Ammo5728SB193ItemSystem
     public const string BaseGameItemId = "556round";
     public const GunScript.AmmoType AmmoTypeEnum = GunScript.AmmoType.Rifle;
 
-    public static string DisplayName => I18n.Tr("5728sb193.name");
-    public static string Description => I18n.Tr("5728sb193.desc");
+    public static string DisplayName => WeaponLocalization.Tr("5728sb193.name");
+    public static string Description => WeaponLocalization.Tr("5728sb193.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -1524,8 +1525,8 @@ public static class Ammo939SP5ItemSystem
     public const string BaseGameItemId = "556round";
     public const GunScript.AmmoType AmmoTypeEnum = GunScript.AmmoType.Rifle;
 
-    public static string DisplayName => I18n.Tr("939sp5.name");
-    public static string Description => I18n.Tr("939sp5.desc");
+    public static string DisplayName => WeaponLocalization.Tr("939sp5.name");
+    public static string Description => WeaponLocalization.Tr("939sp5.desc");
 
     private static Sprite? _cachedIcon;
 

@@ -1,4 +1,5 @@
-﻿using System;
+using CUTarkovWeaponMod.Core;
+using System;
 using System.Collections.Generic;
 using HarmonyLib;
 
@@ -66,7 +67,7 @@ public static class LocalePatch
                 // 检查是否是自定义弹药名称键（如 "76251bpz"）
                 if (AmmoNameKeys.TryGetValue(str, out var i18nKey))
                 {
-                    var translated = I18n.Tr(i18nKey);
+                    var translated = WeaponLocalization.Tr(i18nKey);
                     if (translated != i18nKey) // I18n.Tr 找到了翻译
                     {
                         __result = translated;
@@ -77,7 +78,7 @@ public static class LocalePatch
                 // 检查是否是自定义弹药描述键（如 "76251bpzdsc"）
                 if (AmmoDescKeys.TryGetValue(str, out var descKey))
                 {
-                    var translated = I18n.Tr(descKey);
+                    var translated = WeaponLocalization.Tr(descKey);
                     if (translated != descKey)
                     {
                         __result = translated;
@@ -114,7 +115,7 @@ public static class LocalePatch
             // 注入弹药名称
             foreach (var kvp in AmmoNameKeys)
             {
-                var translated = I18n.Tr(kvp.Value);
+                var translated = WeaponLocalization.Tr(kvp.Value);
                 if (translated != kvp.Value && !lang.main.ContainsKey(kvp.Key))
                 {
                     lang.main[kvp.Key] = translated;
@@ -124,7 +125,7 @@ public static class LocalePatch
             // 注入弹药描述
             foreach (var kvp in AmmoDescKeys)
             {
-                var translated = I18n.Tr(kvp.Value);
+                var translated = WeaponLocalization.Tr(kvp.Value);
                 if (translated != kvp.Value && !lang.main.ContainsKey(kvp.Key))
                 {
                     lang.main[kvp.Key] = translated;

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -25,8 +26,8 @@ public static class TV115ItemSystem
     public const string ItemKey = "tv115";
     public const string BaseGameItemId = "bruisekit"; // 有 Resources prefab
 
-    public static string DisplayName => I18n.Tr("tv115.name");
-    public static string Description => I18n.Tr("tv115.desc");
+    public static string DisplayName => WeaponLocalization.Tr("tv115.name");
+    public static string Description => WeaponLocalization.Tr("tv115.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

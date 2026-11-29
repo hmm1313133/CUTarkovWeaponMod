@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -15,8 +16,8 @@ public static class M4A1Mag560ItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 60;
 
-    public static string DisplayName => I18n.Tr("mag560.name");
-    public static string Description => I18n.Tr("mag560.desc");
+    public static string DisplayName => WeaponLocalization.Tr("mag560.name");
+    public static string Description => WeaponLocalization.Tr("mag560.desc");
 
     private static Sprite? _cachedIcon;
 

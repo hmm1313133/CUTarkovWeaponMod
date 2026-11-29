@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class DynacompItemSystem
     public const string ItemKey = "dynacomp";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("dynacomp.name");
-    public static string Description => I18n.Tr("dynacomp.desc");
+    public static string DisplayName => WeaponLocalization.Tr("dynacomp.name");
+    public static string Description => WeaponLocalization.Tr("dynacomp.desc");
 
     public const float KnockBackMult = 0.92f;   // -8%
 

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -21,8 +22,8 @@ public static class Vipermod1ItemSystem
     public const string ItemKey = "vipermod1";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("vipermod1.name");
-    public static string Description => I18n.Tr("vipermod1.desc");
+    public static string DisplayName => WeaponLocalization.Tr("vipermod1.name");
+    public static string Description => WeaponLocalization.Tr("vipermod1.desc");
 
     public const float KnockBackMult = 1.10f;    // 后坐力 +10%
     public const float AimTimeDelta = -0.42f;    // 瞄准速度 -0.42s
@@ -143,8 +144,8 @@ public static class CtrItemSystem
     public const string ItemKey = "ctr";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("ctr.name");
-    public static string Description => I18n.Tr("ctr.desc");
+    public static string DisplayName => WeaponLocalization.Tr("ctr.name");
+    public static string Description => WeaponLocalization.Tr("ctr.desc");
 
     public const float KnockBackMult = 0.82f;    // 后坐力 -18%
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%（散布 -2.5%）
@@ -266,8 +267,8 @@ public static class Ds150fdeItemSystem
     public const string ItemKey = "ds150fde";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("ds150fde.name");
-    public static string Description => I18n.Tr("ds150fde.desc");
+    public static string DisplayName => WeaponLocalization.Tr("ds150fde.name");
+    public static string Description => WeaponLocalization.Tr("ds150fde.desc");
 
     public const float KnockBackMult = 0.835f;   // 后坐力 -16.5%
     public const float SpreadMult = 0.97f;       // 精准度 +3%（散布 -3%）
@@ -389,8 +390,8 @@ public static class AcsItemSystem
     public const string ItemKey = "acs";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("acs.name");
-    public static string Description => I18n.Tr("acs.desc");
+    public static string DisplayName => WeaponLocalization.Tr("acs.name");
+    public static string Description => WeaponLocalization.Tr("acs.desc");
 
     public const float KnockBackMult = 0.75f;    // 后坐力 -25%
     public const float AimTimeDelta = -0.12f;    // 瞄准速度 -0.12s
@@ -511,8 +512,8 @@ public static class MoefgItemSystem
     public const string ItemKey = "moefg";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("moefg.name");
-    public static string Description => I18n.Tr("moefg.desc");
+    public static string DisplayName => WeaponLocalization.Tr("moefg.name");
+    public static string Description => WeaponLocalization.Tr("moefg.desc");
 
     public const float KnockBackMult = 0.80f;    // 后坐力 -20%
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%（散布 -2.5%）
@@ -634,8 +635,8 @@ public static class MoefdeItemSystem
     public const string ItemKey = "moefde";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("moefde.name");
-    public static string Description => I18n.Tr("moefde.desc");
+    public static string DisplayName => WeaponLocalization.Tr("moefde.name");
+    public static string Description => WeaponLocalization.Tr("moefde.desc");
 
     public const float KnockBackMult = 0.80f;    // 后坐力 -20%
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%
@@ -757,8 +758,8 @@ public static class MoesgItemSystem
     public const string ItemKey = "moesg";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("moesg.name");
-    public static string Description => I18n.Tr("moesg.desc");
+    public static string DisplayName => WeaponLocalization.Tr("moesg.name");
+    public static string Description => WeaponLocalization.Tr("moesg.desc");
 
     public const float KnockBackMult = 0.80f;    // 后坐力 -20%
     public const float SpreadMult = 0.975f;      // 精准度 +2.5%

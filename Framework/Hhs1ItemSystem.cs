@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -28,8 +29,8 @@ public static class Hhs1ItemSystem
     public const string ItemKey = "hhs1";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("hhs1.name");
-    public static string Description => I18n.Tr("hhs1.desc");
+    public static string DisplayName => WeaponLocalization.Tr("hhs1.name");
+    public static string Description => WeaponLocalization.Tr("hhs1.desc");
 
     private const string IconSubPath = "guns/common/hhs1.png";
 

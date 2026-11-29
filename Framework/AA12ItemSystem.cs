@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -30,8 +31,8 @@ public static class AA12ItemSystem
     private const float ConditionLossPerShot = 0.556f; // 100/180 ≈ 180发损坏
     private const float DesiredGasTime = 0.21f;
 
-    public static string DisplayName => I18n.Tr("aa12.name");
-    public static string Description => I18n.Tr("aa12.desc");
+    public static string DisplayName => WeaponLocalization.Tr("aa12.name");
+    public static string Description => WeaponLocalization.Tr("aa12.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedNoMagIcon;

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -27,8 +28,8 @@ public static class MoeAkmItemSystem
     public const string ItemKey = "moeakm";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("moeakm.name");
-    public static string Description => I18n.Tr("moeakm.desc");
+    public static string DisplayName => WeaponLocalization.Tr("moeakm.name");
+    public static string Description => WeaponLocalization.Tr("moeakm.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.99f;      // -1%

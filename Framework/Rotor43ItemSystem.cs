@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -29,8 +30,8 @@ public static class Rotor43ItemSystem
     public const string ItemKey = "rotor43";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("rotor43.name");
-    public static string Description => I18n.Tr("rotor43.desc");
+    public static string DisplayName => WeaponLocalization.Tr("rotor43.name");
+    public static string Description => WeaponLocalization.Tr("rotor43.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.975f;   // 后坐力 -2.5%

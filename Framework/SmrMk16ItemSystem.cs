@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -26,8 +27,8 @@ public static class SmrMk16ItemSystem
     public const string ItemKey = "smrmk16";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("smrmk16.name");
-    public static string Description => I18n.Tr("smrmk16.desc");
+    public static string DisplayName => WeaponLocalization.Tr("smrmk16.name");
+    public static string Description => WeaponLocalization.Tr("smrmk16.desc");
 
     // 效果参数（用户指定）
     public const float ConditionLossMult = 0.99f;   // -1%

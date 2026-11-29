@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -21,8 +22,8 @@ public static class TV110ItemSystem
     public const string ItemKey = "tv110";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("tv110.name");
-    public static string Description => I18n.Tr("tv110.desc");
+    public static string DisplayName => WeaponLocalization.Tr("tv110.name");
+    public static string Description => WeaponLocalization.Tr("tv110.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

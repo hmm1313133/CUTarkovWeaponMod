@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -25,8 +26,8 @@ public static class ZhukovSItemSystem
     public const string ItemKey = "zhukovs";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("zhukovs.name");
-    public static string Description => I18n.Tr("zhukovs.desc");
+    public static string DisplayName => WeaponLocalization.Tr("zhukovs.name");
+    public static string Description => WeaponLocalization.Tr("zhukovs.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.81f;   // 后坐力 -19%

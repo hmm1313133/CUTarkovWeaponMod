@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -27,8 +28,8 @@ public static class DtkpItemSystem
     public const string ItemKey = "dtkp";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("dtkp.name");
-    public static string Description => I18n.Tr("dtkp.desc");
+    public static string DisplayName => WeaponLocalization.Tr("dtkp.name");
+    public static string Description => WeaponLocalization.Tr("dtkp.desc");
 
     public const float KnockBackMult = 0.96f;   // 后坐力 -4%
     public const float LoudnessMult = 0.5f;     // 听力损伤 -50%

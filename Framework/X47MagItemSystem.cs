@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -15,8 +16,8 @@ public static class X47MagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 50;
 
-    public static string DisplayName => I18n.Tr("x47mag.name");
-    public static string Description => I18n.Tr("x47mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("x47mag.name");
+    public static string Description => WeaponLocalization.Tr("x47mag.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedDrumVisual;

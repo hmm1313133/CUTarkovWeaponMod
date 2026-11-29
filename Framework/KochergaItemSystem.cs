@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -25,8 +26,8 @@ public static class KochergaItemSystem
     public const string ItemKey = "kocherga";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("kocherga.name");
-    public static string Description => I18n.Tr("kocherga.desc");
+    public static string DisplayName => WeaponLocalization.Tr("kocherga.name");
+    public static string Description => WeaponLocalization.Tr("kocherga.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.83f;   // 后坐力 -17%

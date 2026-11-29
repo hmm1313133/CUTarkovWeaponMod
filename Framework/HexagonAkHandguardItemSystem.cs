@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -26,8 +27,8 @@ public static class HexagonAkHandguardItemSystem
     public const string ItemKey = "hexagonak_hg";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("hexagonak_hg.name");
-    public static string Description => I18n.Tr("hexagonak_hg.desc");
+    public static string DisplayName => WeaponLocalization.Tr("hexagonak_hg.name");
+    public static string Description => WeaponLocalization.Tr("hexagonak_hg.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.995f;   // 后坐力 -0.5%

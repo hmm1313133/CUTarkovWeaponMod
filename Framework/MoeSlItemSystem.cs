@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -27,8 +28,8 @@ public static class MoeSlItemSystem
     public const string ItemKey = "moesl";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("moesl.name");
-    public static string Description => I18n.Tr("moesl.desc");
+    public static string DisplayName => WeaponLocalization.Tr("moesl.name");
+    public static string Description => WeaponLocalization.Tr("moesl.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.997f;      // -0.3%

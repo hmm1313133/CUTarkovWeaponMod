@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class P90ItemSystem
     public const string ItemKey = "p90";
     public const string BaseGameItemId = "rifle";
 
-    public static string DisplayName => I18n.Tr("p90.name");
-    public static string Description => I18n.Tr("p90.desc");
+    public static string DisplayName => WeaponLocalization.Tr("p90.name");
+    public static string Description => WeaponLocalization.Tr("p90.desc");
 
     // === GunScript 数值 ===
     private const int MagCapacity = 50;

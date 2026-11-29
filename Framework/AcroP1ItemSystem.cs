@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -23,8 +24,8 @@ public static class AcroP1ItemSystem
     public const string ItemKey = "acrop1";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("acrop1.name");
-    public static string Description => I18n.Tr("acrop1.desc");
+    public static string DisplayName => WeaponLocalization.Tr("acrop1.name");
+    public static string Description => WeaponLocalization.Tr("acrop1.desc");
 
     private const string IconSubPath = "guns/common/acro p-1.png";
 

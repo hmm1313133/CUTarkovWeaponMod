@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -26,8 +27,8 @@ public static class Ta01nsnItemSystem
     public const string ItemKey = "ta01nsn";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("ta01nsn.name");
-    public static string Description => I18n.Tr("ta01nsn.desc");
+    public static string DisplayName => WeaponLocalization.Tr("ta01nsn.name");
+    public static string Description => WeaponLocalization.Tr("ta01nsn.desc");
 
     private const string IconSubPath = "guns/common/ta01nsn.png";
 

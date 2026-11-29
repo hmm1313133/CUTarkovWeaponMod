@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -18,8 +19,8 @@ public static class GlockG3PortItemSystem
     public const string ItemKey = "g3port";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("g3port.name");
-    public static string Description => I18n.Tr("g3port.desc");
+    public static string DisplayName => WeaponLocalization.Tr("g3port.name");
+    public static string Description => WeaponLocalization.Tr("g3port.desc");
 
     public const float AimTimeDelta = 0.02f;    // 瞄准速度 +0.02s
     public const float KnockBackMult = 0.90f;   // 后坐力 -10%

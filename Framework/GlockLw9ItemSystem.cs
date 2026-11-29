@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -18,8 +19,8 @@ public static class GlockLw9ItemSystem
     public const string ItemKey = "lw9";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("lw9.name");
-    public static string Description => I18n.Tr("lw9.desc");
+    public static string DisplayName => WeaponLocalization.Tr("lw9.name");
+    public static string Description => WeaponLocalization.Tr("lw9.desc");
 
     public const float AimTimeDelta = 0.03f;    // 瞄准速度 +0.03s
     public const float KnockBackMult = 0.88f;   // 后坐力 -12%

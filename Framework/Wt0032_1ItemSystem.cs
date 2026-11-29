@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -22,8 +23,8 @@ public static class Wt0032_1ItemSystem
     public const string ItemKey = "wt0032_1";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("wt0032_1.name");
-    public static string Description => I18n.Tr("wt0032_1.desc");
+    public static string DisplayName => WeaponLocalization.Tr("wt0032_1.name");
+    public static string Description => WeaponLocalization.Tr("wt0032_1.desc");
 
     private const float Weight = 0.1f;
     private const int Value = 0;

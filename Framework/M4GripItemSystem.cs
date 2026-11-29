@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -21,8 +22,8 @@ public static class Td120001ItemSystem
     public const string ItemKey = "td120001";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("td120001.name");
-    public static string Description => I18n.Tr("td120001.desc");
+    public static string DisplayName => WeaponLocalization.Tr("td120001.name");
+    public static string Description => WeaponLocalization.Tr("td120001.desc");
 
     public const float KnockBackMult = 0.985f;   // 后坐力 -1.5%
     public const float AimTimeDelta = -0.09f;    // 瞄准速度 -0.09s
@@ -143,8 +144,8 @@ public static class StarkArrgItemSystem
     public const string ItemKey = "starkarrg";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("starkarrg.name");
-    public static string Description => I18n.Tr("starkarrg.desc");
+    public static string DisplayName => WeaponLocalization.Tr("starkarrg.name");
+    public static string Description => WeaponLocalization.Tr("starkarrg.desc");
 
     public const float KnockBackMult = 0.98f;    // 后坐力 -2%
     public const float AimTimeDelta = -0.10f;     // 瞄准速度 -0.1s
@@ -265,8 +266,8 @@ public static class MiadItemSystem
     public const string ItemKey = "miad";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("miad.name");
-    public static string Description => I18n.Tr("miad.desc");
+    public static string DisplayName => WeaponLocalization.Tr("miad.name");
+    public static string Description => WeaponLocalization.Tr("miad.desc");
 
     public const float KnockBackMult = 0.99f;    // 后坐力 -1%
     public const float AimTimeDelta = -0.06f;    // 瞄准速度 -0.06s
@@ -387,8 +388,8 @@ public static class F1st2pcItemSystem
     public const string ItemKey = "f1st2pc";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("f1st2pc.name");
-    public static string Description => I18n.Tr("f1st2pc.desc");
+    public static string DisplayName => WeaponLocalization.Tr("f1st2pc.name");
+    public static string Description => WeaponLocalization.Tr("f1st2pc.desc");
 
     public const float KnockBackMult = 0.98f;    // 后坐力 -2%
     public const float SpreadMult = 0.99f;       // 精准度 +1%（散布 -1%）
@@ -510,8 +511,8 @@ public static class ErgoItemSystem
     public const string ItemKey = "ergo";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("ergo.name");
-    public static string Description => I18n.Tr("ergo.desc");
+    public static string DisplayName => WeaponLocalization.Tr("ergo.name");
+    public static string Description => WeaponLocalization.Tr("ergo.desc");
 
     public const float KnockBackMult = 0.974f;   // 后坐力 -2.6%
     public const float SpreadMult = 0.98f;       // 精准度 +2%（散布 -2%）

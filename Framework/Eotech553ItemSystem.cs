@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -25,8 +26,8 @@ public static class Eotech553ItemSystem
     public const string ItemKey = "eotech553";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("eotech553.name");
-    public static string Description => I18n.Tr("eotech553.desc");
+    public static string DisplayName => WeaponLocalization.Tr("eotech553.name");
+    public static string Description => WeaponLocalization.Tr("eotech553.desc");
 
     private const string IconSubPath = "guns/common/eotech553.png";
 

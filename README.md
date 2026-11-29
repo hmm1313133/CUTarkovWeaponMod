@@ -22,7 +22,7 @@
 - `Plugin.cs` 改为 `Run(stage, action)` 阶段隔离 + `PatchAllIsolated` 逐类安装。
 - 修复 P0 确定性断供（`<Stats>k__BackingField` 反射、`ConfigureCustomItem` 可见性）、
   3 处漏 `SetTags()`、空 catch、`ContentReload` 断言隔离与地堡注册幂等。
-- 新增 `tests/` 静态回归测试库（30 条，纯逻辑 Link 生产源码）。
+- 新增 `tests/` 静态回归测试库（31 条，纯逻辑 Link 生产源码）。
 - 物品 id/prefab 清单收敛到 `WeaponItems.All`，图标链路收敛到 `WeaponAssets`（PNG IHDR 反算 PPU）。
 
 ### 工作区改动（未发布，基于 v2.0.0.2）
@@ -821,7 +821,7 @@ CUTarkovWeaponMod/
 │   ├── WeaponDiagnostics.cs               # 启动自检与汇总
 │   ├── WeaponStateSerializer.cs / WeaponUseAttribute.cs / WeaponMoodles.cs
 │   └── WeaponIds.cs / WeaponLog.cs / Net48Polyfills.cs
-├── tests/CUTarkovWeaponMod.Tests/         # net8.0 零包静态回归 runner（30 条）
+├── tests/CUTarkovWeaponMod.Tests/         # net8.0 零包静态回归 runner（31 条）
 ├── docs/
 │   ├── ITEM_SPEC_AUDIT.md                 # 物品表提取覆盖率与接线清单
 │   └── REGISTRATION_TIMING_AUDIT.md       # 注册时机改造可行性分析
@@ -864,12 +864,12 @@ CUTarkovWeaponMod/
 - **BepInDependency**: 硬依赖医疗模组 `com.yourname.cu.tarkovmedicalmod` 和 CUCoreLib `net.cucorelib`（过渡期保留兼容扩展点，与医疗 v0.5.0 自身保留 `I18n`/`KrokMpHelper` 一致）
 - **Core/ 架构（v2.1.0）**: 单一物品表 `WeaponItems.All`（219 条）驱动 id/prefab 清单；`WeaponAssets` 走官方 `AssetLoader` 并按 PNG IHDR 归一化 PPU；`WeaponExecution` 为唯一权威源；`WeaponSync` 为单一 `SyncEnvelope v3` 通道；`WeaponDiagnostics` 汇总启动 issues
 - **启动阶段化**: `Run(stage, action)` 具名阶段各自 try/catch + 失败去重；`PatchAllIsolated` 逐类隔离安装（HarmonyX 2.9 的 `PatchAll()` 无逐类 try/catch，一个类抛异常会中断后续全部补丁）——医疗 v0.4.5 曾因此 36 个补丁失效
-- **I18n 集成**: 通过 `I18n.RegisterExternalLangDir()` 将武器翻译注入医疗模组翻译系统；`WeaponLocalization.Translator` 已注入，后续可切到自带 `LocaleRegistry` 实现
+- **本地化（P1 已收敛）**: 163 个文件 / 401 处 `I18n.Tr` 统一走 `Core/WeaponLocalization.Tr`，`Plugin.Awake` 注入 `Translator`（过渡期仍指向医疗 `I18n.Tr`，行为零变化）；注册链路增量调 `WeaponLocalization.RegisterSafe` 把翻译后名称发布到 CUCoreLib 官方 `LocaleRegistry`，保留 `ItemI18nRegistry` 兜底。静态回归规则禁止再直接调用 `I18n.Tr(`。`I18n.RegisterExternalLangDir()` 仍用于注入武器 `Lang/` 目录（P2 移除）
 - **ConsoleSpawn 集成**: 通过 `ConsoleSpawnPatch.ExternalItemConfigurer` 回调注册物品配置；`CustomItemPrefabs` 是医疗侧预填 42 条医疗 id 的共享字典，一致性自检只校验武器 id 子集
 - **InternalsVisibleTo**: 医疗模组通过 `InternalsVisibleTo` 暴露 internal 成员给武器模组
 - **CUCoreLib 集成**: 通过 `WeaponCUCoreLibMode` 注册武器到 ItemRegistry，预创建模板缓存绕过 ChooseTemplateId；护甲/头盔/背包注册 WornSprite/Container/MultiWornSprites
 - **KrokMP 兼容**: 使用 `KrokMpHelper.ShouldSpawnLoot` 门控世界生成，`KrokMpHelper.IsMultiplayer` 控制卸弹行为
-- **静态回归**: `tests/` 30 条用例锁定上述架构不变量（禁裸 `PatchAll`、禁空 catch、禁 `<Stats>k__BackingField`、Core 零医疗依赖、版本号一致等）
+- **静态回归**: `tests/` 31 条用例锁定上述架构不变量（禁裸 `PatchAll`、禁空 catch、禁 `<Stats>k__BackingField`、Core 零医疗依赖、版本号一致等）
 - **MeleeSoundCache**: 近战音效在插件启动时一次性预加载，攻击时从内存直接取，避免 I/O 卡顿
 - **护甲减伤系统**: 减伤公式 `伤害/(1+wearableArmor)`，`ArmorConditionPatch` 修复耐久归零后仍提供减伤的原版 bug
 - **护甲双槽位**: 插板胸挂通过 `Body.GetWearableBySlotID` Postfix 补丁实现 outertorso + bandolier 双槽位锁定

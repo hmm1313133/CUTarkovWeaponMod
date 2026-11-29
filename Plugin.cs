@@ -190,7 +190,7 @@ public sealed class Plugin : BaseUnityPlugin
         if (Directory.Exists(langDir))
             Log.LogInfo($"[WeaponMod] Lang files: {string.Join(", ", Directory.GetFiles(langDir, "*.json"))}");
         Log.LogInfo($"[WeaponMod] redrebel.png: {iconPath}, exists={File.Exists(iconPath)}");
-        Log.LogInfo($"[WeaponMod] I18n.Tr(\"redrebel.name\") = \"{I18n.Tr("redrebel.name")}\" (raw key means translations not loaded)");
+        Log.LogInfo($"[WeaponMod] WeaponLocalization.Tr(\"redrebel.name\") = \"{WeaponLocalization.Tr("redrebel.name")}\" (raw key means translations not loaded)");
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -24,8 +25,8 @@ public static class Ac858ItemSystem
     public const string ItemKey = "ac858";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("ac858.name");
-    public static string Description => I18n.Tr("ac858.desc");
+    public static string DisplayName => WeaponLocalization.Tr("ac858.name");
+    public static string Description => WeaponLocalization.Tr("ac858.desc");
 
     public const float KnockBackMult = 0.77f;   // 后坐力 -23%
     public const float AimTimeDelta = 0.02f;    // 开镜速度 +0.02s（减慢）

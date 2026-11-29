@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -26,8 +27,8 @@ public static class LvoaItemSystem
     public const string ItemKey = "lvoa";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("lvoa.name");
-    public static string Description => I18n.Tr("lvoa.desc");
+    public static string DisplayName => WeaponLocalization.Tr("lvoa.name");
+    public static string Description => WeaponLocalization.Tr("lvoa.desc");
 
     // 效果参数（用户指定）
     public const float ConditionLossMult = 0.985f;  // -1.5%

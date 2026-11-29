@@ -33,6 +33,30 @@ public static class WeaponLocalization
     /// </summary>
     public static Func<string, string> Translator { get; set; } = DefaultTranslate;
 
+    /// <summary>
+    /// 统一翻译入口：所有 Framework 代码通过它取文案，不再直接引用医疗 mod 的 I18n。
+    /// Plugin.Awake 把 Translator 注入为 I18n.Tr（过渡期），因此调用本方法与直接调
+    /// I18n.Tr 行为完全一致；后续切到自带 Lang 实现时 160+ 个调用点无需再改。
+    /// </summary>
+    public static string Tr(string key) => (Translator ?? DefaultTranslate)(key);
+
+    /// <summary>自带默认翻译字典的条目数（注入式 Translator 下为 0，仅作启动汇总参考）。</summary>
+    public static int Count => _translations.Count;
+
+    /// <summary>
+    /// 安全地把物品名/描述注册到官方 LocaleRegistry。Register 本身只写字典、不触发
+    /// ContentReloadSession 断言（反编译 LocaleRegistry.cs:58-83 已确认），但注册循环里
+    /// 任何单次异常都不应中断其余 219 个物品，故在此统一隔离并留痕。
+    /// </summary>
+    public static void RegisterSafe(string id, CUCoreLib.Data.CustomItemInfo info)
+    {
+        try { Register(id, info); }
+        catch (Exception ex)
+        {
+            WeaponLog.Warn($"[WeaponLocalization] LocaleRegistry.Register for '{id}' failed: {ex.Message}");
+        }
+    }
+
     public static void Register(string id, CUCoreLib.Data.CustomItemInfo info)
     {
         _infos[id] = info;

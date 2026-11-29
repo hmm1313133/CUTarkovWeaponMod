@@ -793,8 +793,8 @@ public sealed class WeaponCUCoreLibMode
 
                 // 直接设置翻译名称：RefreshAll() 只在语言变化时运行，
                 // 武器模组在医疗模组之后加载，RefreshAll() 已跑过不会重跑。
-                var regName = I18n.Tr(itemId + ".name");
-                var regDesc = I18n.Tr(itemId + ".desc");
+                var regName = WeaponLocalization.Tr(itemId + ".name");
+                var regDesc = WeaponLocalization.Tr(itemId + ".desc");
                 if (regName != itemId + ".name")
                 {
                     plainInfo.fullName = regName;
@@ -805,6 +805,12 @@ public sealed class WeaponCUCoreLibMode
                     plainInfo.description = regDesc;
                     customInfo.description = regDesc;
                 }
+
+                // P1 本地化链路：把翻译后的名称/描述同步注册到 CUCoreLib 官方
+                // LocaleRegistry（语言切换与联机快照交由官方处理）。保留上面的
+                // ItemI18nRegistry + I18n 直写作为过渡期兜底，避免行为回归。
+                // Register 内部无 ContentReload 断言，RegisterSafe 再做逐项异常隔离。
+                WeaponLocalization.RegisterSafe(itemId, customInfo);
 
                 registered++;
             }

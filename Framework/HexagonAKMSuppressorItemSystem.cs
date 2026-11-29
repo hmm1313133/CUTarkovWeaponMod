@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -17,8 +18,8 @@ public static class HexagonAKMSuppressorItemSystem
     public const string ItemKey = "hexagonakm";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("hexagonakm.name");
-    public static string Description => I18n.Tr("hexagonakm.desc");
+    public static string DisplayName => WeaponLocalization.Tr("hexagonakm.name");
+    public static string Description => WeaponLocalization.Tr("hexagonakm.desc");
 
     // 未指定数值的默认设定（可按需调整）
     private const float Weight = 0.1f;

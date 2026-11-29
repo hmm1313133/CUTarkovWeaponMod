@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -33,8 +34,8 @@ public static class LasTac2ItemSystem
     public const string ItemKey = "lastac2";
     public const string BaseGameItemId = "flashlight";
 
-    public static string DisplayName => I18n.Tr("lastac2.name");
-    public static string Description => I18n.Tr("lastac2.desc");
+    public static string DisplayName => WeaponLocalization.Tr("lastac2.name");
+    public static string Description => WeaponLocalization.Tr("lastac2.desc");
 
     // 贴图路径：common/LASTAC 2.png（13x7，PPI 14，与其他配件贴图一致）
     // 叠加贴图同路径（用于枪械贴图合成）

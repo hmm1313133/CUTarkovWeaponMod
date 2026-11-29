@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -25,8 +26,8 @@ public static class KacRisItemSystem
     public const string ItemKey = "kacris";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("kacris.name");
-    public static string Description => I18n.Tr("kacris.desc");
+    public static string DisplayName => WeaponLocalization.Tr("kacris.name");
+    public static string Description => WeaponLocalization.Tr("kacris.desc");
 
     private const float Weight = 0.1f;
     private const int Value = 0;

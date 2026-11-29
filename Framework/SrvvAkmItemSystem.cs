@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -24,8 +25,8 @@ public static class SrvvAkmItemSystem
     public const string ItemKey = "srvvakm";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("srvvakm.name");
-    public static string Description => I18n.Tr("srvvakm.desc");
+    public static string DisplayName => WeaponLocalization.Tr("srvvakm.name");
+    public static string Description => WeaponLocalization.Tr("srvvakm.desc");
 
     public const float KnockBackMult = 0.89f;   // 后坐力 -11%
     public const float AimTimeDelta = 0.04f;    // 瞄准速度 +0.04s（减慢）

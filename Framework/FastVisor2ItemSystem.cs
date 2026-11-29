@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -17,8 +18,8 @@ public static class FastVisor2ItemSystem
     public const string ItemKey = "fastvisor2";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("fastvisor2.name");
-    public static string Description => I18n.Tr("fastvisor2.desc");
+    public static string DisplayName => WeaponLocalization.Tr("fastvisor2.name");
+    public static string Description => WeaponLocalization.Tr("fastvisor2.desc");
 
     // 用户指定
     private const float Weight = 0.35f;

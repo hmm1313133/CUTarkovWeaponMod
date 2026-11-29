@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -22,8 +23,8 @@ public static class SPPCV2ItemSystem
     public const string ItemKey = "sppcv2";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("sppcv2.name");
-    public static string Description => I18n.Tr("sppcv2.desc");
+    public static string DisplayName => WeaponLocalization.Tr("sppcv2.name");
+    public static string Description => WeaponLocalization.Tr("sppcv2.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

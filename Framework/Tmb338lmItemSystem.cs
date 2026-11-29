@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -25,8 +26,8 @@ public static class Tmb338lmItemSystem
     public const string ItemKey = "tmb338lm";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("tmb338lm.name");
-    public static string Description => I18n.Tr("tmb338lm.desc");
+    public static string DisplayName => WeaponLocalization.Tr("tmb338lm.name");
+    public static string Description => WeaponLocalization.Tr("tmb338lm.desc");
 
     public const float KnockBackMult = 0.795f;  // 后坐力 -20.5%
     public const float AimTimeDelta = 0.02f;    // 开镜速度 +0.02s（减慢）

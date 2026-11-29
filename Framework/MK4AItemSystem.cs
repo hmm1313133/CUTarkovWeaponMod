@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -23,8 +24,8 @@ public static class MK4AItemSystem
     public const string ItemKey = "mk4a";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("mk4a.name");
-    public static string Description => I18n.Tr("mk4a.desc");
+    public static string DisplayName => WeaponLocalization.Tr("mk4a.name");
+    public static string Description => WeaponLocalization.Tr("mk4a.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

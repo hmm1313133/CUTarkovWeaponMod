@@ -126,6 +126,32 @@ All notable changes to this project will be documented in this file.
 合并后统一复跑：`dotnet build -c Release` **0 Error / 284 Warning**；
 静态测试 **30 passed / 0 failed**；集成测试 **13 passed / 0 failed / 1 skipped**；`git diff --check` clean。
 
+### P1：本地化链路收敛到自带 Core + 官方 LocaleRegistry
+
+- `Core/WeaponLocalization.cs` 新增 `Tr(string)` 统一入口（内部走注入的 `Translator`）、
+  `Count`、以及 `RegisterSafe`（逐项异常隔离，避免单次注册失败中断 219 个物品）。
+- 批量把 **163 个文件 / 401 处** `I18n.Tr(...)` 收敛为 `WeaponLocalization.Tr(...)`，
+  并补 `using CUTarkovWeaponMod.Core;`；3 处全限定
+  `CUTarkovMedicalMod.Framework.I18n.Tr` 一并消除。`Plugin.Awake` 仍把 `Translator`
+  注入为医疗 `I18n.Tr`，因此**行为零变化**；后续切到自带 `Lang/` 实现时这 163 个调用点无需再改。
+- `Integration/WeaponCUCoreLibMode.cs` 在 I18n 直写名称之后**增量**调用
+  `WeaponLocalization.RegisterSafe(itemId, customInfo)`，把翻译后的名称/描述发布到
+  CUCoreLib 官方 `LocaleRegistry`（语言切换与联机快照交由官方处理）。
+  **保留** `ItemI18nRegistry.CaptureItemInfo` 与 I18n 直写作为过渡期兜底，避免运行时回归。
+  已核对 `LocaleRegistry.Register`（反编译 `LocaleRegistry.cs:58-83`）只写字典、
+  无 `ContentReloadSession.AssertNotActive`；医疗 v0.5.0 的 `MedicalLocalization.Register` 同签名。
+- 静态测试新增一条规则锁定「禁止直接 `I18n.Tr(` + 必须接官方 LocaleRegistry」。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；
+静态测试 **31 passed / 0 failed**；集成测试 **13 passed / 0 failed / 1 skipped**；`git diff --check` clean。
+
+**剩余依赖与链路（P2，需实机日志后再动）**：仍有 198 个文件
+`using CUTarkovMedicalMod.Framework`（`MedicalGrantRequest` 182 文件、`KrokMpHelper` 24 文件、
+`ConsoleSpawnPatch` 9 文件、`ItemI18nRegistry` 1 文件、`HoverDescriptionHelper` 1 文件），
+以及 `Plugin.cs` 的 `I18n.RegisterExternalLangDir` / `I18n.Count`。
+配方 / 键位 / 多人 / 存档横向链路迁到官方 Registry 尚未做——这些涉及运行时时序，
+按前一轮判断等实机双端日志再动。
+
 ---
 
 ## [未发布] - 2026-11-27

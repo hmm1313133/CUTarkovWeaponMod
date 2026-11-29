@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class Glock17ItemSystem
     public const string ItemKey = "glock17";
     public const string BaseGameItemId = "pistol";
 
-    public static string DisplayName => I18n.Tr("glock17.name");
-    public static string Description => I18n.Tr("glock17.desc");
+    public static string DisplayName => WeaponLocalization.Tr("glock17.name");
+    public static string Description => WeaponLocalization.Tr("glock17.desc");
 
     // === GunScript 数值 ===
     private const int MagCapacity = 17;

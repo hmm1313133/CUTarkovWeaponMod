@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -19,8 +20,8 @@ public static class Pvs31aItemSystem
     // Compatible helmets (same as PVS-14 / GPNVG-18)
     private static readonly string[] CompatibleHelmets = { "6b47", "calman", "fastmt", "tkfastmt", "exfil" };
 
-    public static string DisplayName => I18n.Tr("pvs31a.name");
-    public static string Description => I18n.Tr("pvs31a.desc");
+    public static string DisplayName => WeaponLocalization.Tr("pvs31a.name");
+    public static string Description => WeaponLocalization.Tr("pvs31a.desc");
 
     private static Sprite? _cachedIcon;
 

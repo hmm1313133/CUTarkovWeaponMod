@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -19,8 +20,8 @@ public static class AXMCItemSystem
     public const string ItemKey = "axmc";
     public const string BaseGameItemId = "rifle";
 
-    public static string DisplayName => I18n.Tr("axmc.name");
-    public static string Description => I18n.Tr("axmc.desc");
+    public static string DisplayName => WeaponLocalization.Tr("axmc.name");
+    public static string Description => WeaponLocalization.Tr("axmc.desc");
 
     // === GunScript 数值 ===
     private const int MagCapacity = 10;

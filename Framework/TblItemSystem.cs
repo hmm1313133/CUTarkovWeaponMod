@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -28,8 +29,8 @@ public static class TblItemSystem
     public const string ItemKey = "tbl";
     public const string BaseGameItemId = "flashlight";
 
-    public static string DisplayName => I18n.Tr("tbl.name");
-    public static string Description => I18n.Tr("tbl.desc");
+    public static string DisplayName => WeaponLocalization.Tr("tbl.name");
+    public static string Description => WeaponLocalization.Tr("tbl.desc");
 
     private const string IconSubPath = "guns/common/TBL.png";
 

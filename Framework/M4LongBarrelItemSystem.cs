@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -26,8 +27,8 @@ public static class M4LongBarrelItemSystem
     public const string ItemKey = "m4longbarrel";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("m4longbarrel.name");
-    public static string Description => I18n.Tr("m4longbarrel.desc");
+    public static string DisplayName => WeaponLocalization.Tr("m4longbarrel.name");
+    public static string Description => WeaponLocalization.Tr("m4longbarrel.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.94f;   // 后坐力 -6%

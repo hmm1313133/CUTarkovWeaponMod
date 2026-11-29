@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -21,8 +22,8 @@ public static class Dtk1ItemSystem
     public const string ItemKey = "dtk1";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("dtk1.name");
-    public static string Description => I18n.Tr("dtk1.desc");
+    public static string DisplayName => WeaponLocalization.Tr("dtk1.name");
+    public static string Description => WeaponLocalization.Tr("dtk1.desc");
 
     public const float KnockBackMult = 0.88f;   // -12%
 

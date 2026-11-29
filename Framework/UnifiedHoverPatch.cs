@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
@@ -31,7 +32,7 @@ public static class UnifiedHoverPatch
         if (!WeaponItemRegistration.WeaponItemIds.Contains(item.id)) return;
         if (!item.Stats.rec.recognizable) return;
 
-        // 名称已由 I18nRefreshPatch.Prefix 通过 I18n.Tr() 设置
+        // 名称已由 I18nRefreshPatch.Prefix 通过 WeaponLocalization.Tr() 设置
         // 只需处理特效裁剪
         HoverDescriptionHelper.StripEffectsWhenNotExpanded(ref __result);
 

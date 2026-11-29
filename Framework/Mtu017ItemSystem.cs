@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -25,8 +26,8 @@ public static class Mtu017ItemSystem
     public const string ItemKey = "mtu017";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("mtu017.name");
-    public static string Description => I18n.Tr("mtu017.desc");
+    public static string DisplayName => WeaponLocalization.Tr("mtu017.name");
+    public static string Description => WeaponLocalization.Tr("mtu017.desc");
 
     private const float Weight = 0.1f;
     private const int Value = 0;

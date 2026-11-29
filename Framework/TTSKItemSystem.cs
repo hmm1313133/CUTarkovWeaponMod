@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -21,8 +22,8 @@ public static class TTSKItemSystem
     public const string ItemKey = "ttsk";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("ttsk.name");
-    public static string Description => I18n.Tr("ttsk.desc");
+    public static string DisplayName => WeaponLocalization.Tr("ttsk.name");
+    public static string Description => WeaponLocalization.Tr("ttsk.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

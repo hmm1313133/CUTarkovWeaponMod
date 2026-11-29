@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -14,8 +15,8 @@ public static class CobraForegripItemSystem
     public const string ItemKey = "cobra";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("foregrip_cobra.name");
-    public static string Description => I18n.Tr("foregrip_cobra.desc");
+    public static string DisplayName => WeaponLocalization.Tr("foregrip_cobra.name");
+    public static string Description => WeaponLocalization.Tr("foregrip_cobra.desc");
 
     public const float KnockBackMult = 0.995f; // 后坐力 -0.5%
 

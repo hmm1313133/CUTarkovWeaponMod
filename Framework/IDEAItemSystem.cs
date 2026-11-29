@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -22,8 +23,8 @@ public static class IDEAItemSystem
     public const string BaseGameItemId = "bruisekit";
     public const string WearSlotId = "bandolier";
 
-    public static string DisplayName => I18n.Tr("idea.name");
-    public static string Description => I18n.Tr("idea.desc");
+    public static string DisplayName => WeaponLocalization.Tr("idea.name");
+    public static string Description => WeaponLocalization.Tr("idea.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

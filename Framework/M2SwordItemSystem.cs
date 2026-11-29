@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -20,8 +21,8 @@ public static class M2SwordItemSystem
     public const string ItemKey = "m2sword";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("m2sword.name");
-    public static string Description => I18n.Tr("m2sword.desc");
+    public static string DisplayName => WeaponLocalization.Tr("m2sword.name");
+    public static string Description => WeaponLocalization.Tr("m2sword.desc");
 
     private static Sprite? _cachedIcon;
 

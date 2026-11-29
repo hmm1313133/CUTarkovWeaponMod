@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class DeagleItemSystem
     public const string ItemKey = "deagle";
     public const string BaseGameItemId = "pistol";
 
-    public static string DisplayName => I18n.Tr("deagle.name");
-    public static string Description => I18n.Tr("deagle.desc");
+    public static string DisplayName => WeaponLocalization.Tr("deagle.name");
+    public static string Description => WeaponLocalization.Tr("deagle.desc");
 
     // === GunScript 数值 ===
     private const int MagCapacity = 7;

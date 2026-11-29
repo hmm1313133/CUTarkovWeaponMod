@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -15,8 +16,8 @@ public static class ThorItemSystem
     public const string BaseGameItemId = "bruisekit";
     public const string WearSlotId = "outertorso";
 
-    public static string DisplayName => I18n.Tr("thor.name");
-    public static string Description => I18n.Tr("thor.desc");
+    public static string DisplayName => WeaponLocalization.Tr("thor.name");
+    public static string Description => WeaponLocalization.Tr("thor.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

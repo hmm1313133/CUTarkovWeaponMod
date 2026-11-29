@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -24,8 +25,8 @@ public static class PdcItemSystem
     public const string ItemKey = "pdc";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("pdc.name");
-    public static string Description => I18n.Tr("pdc.desc");
+    public static string DisplayName => WeaponLocalization.Tr("pdc.name");
+    public static string Description => WeaponLocalization.Tr("pdc.desc");
 
     // 效果参数（用户指定）
     public const float ConditionLossMult = 0.995f;  // 每发耐久损耗 -0.5%

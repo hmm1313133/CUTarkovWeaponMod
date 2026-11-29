@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -22,8 +23,8 @@ public static class WasrItemSystem
     public const string ItemKey = "wasr";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("handguard_wasr.name");
-    public static string Description => I18n.Tr("handguard_wasr.desc");
+    public static string DisplayName => WeaponLocalization.Tr("handguard_wasr.name");
+    public static string Description => WeaponLocalization.Tr("handguard_wasr.desc");
 
     public const float KnockBackMult = 0.977f;      // -2.3%
     public const float ConditionLossMult = 1.005f;  // +0.5%

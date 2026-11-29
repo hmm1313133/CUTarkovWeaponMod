@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -26,8 +27,8 @@ public static class Monstr2x32ItemSystem
     public const string ItemKey = "monstr2x32";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("monstr2x32.name");
-    public static string Description => I18n.Tr("monstr2x32.desc");
+    public static string DisplayName => WeaponLocalization.Tr("monstr2x32.name");
+    public static string Description => WeaponLocalization.Tr("monstr2x32.desc");
 
     private const string IconSubPath = "guns/common/monstr2x32.png";
 

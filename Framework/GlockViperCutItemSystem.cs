@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -18,8 +19,8 @@ public static class GlockViperCutItemSystem
     public const string ItemKey = "vipercut";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("vipercut.name");
-    public static string Description => I18n.Tr("vipercut.desc");
+    public static string DisplayName => WeaponLocalization.Tr("vipercut.name");
+    public static string Description => WeaponLocalization.Tr("vipercut.desc");
 
     public const float AimTimeDelta = -0.03f;   // 瞄准时间 -0.03s
     public const float KnockBackMult = 0.98f;   // 后坐力 -2%

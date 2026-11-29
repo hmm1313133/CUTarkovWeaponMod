@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -26,8 +27,8 @@ public static class AdarWoodItemSystem
     public const string ItemKey = "adarwood";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("adarwood.name");
-    public static string Description => I18n.Tr("adarwood.desc");
+    public static string DisplayName => WeaponLocalization.Tr("adarwood.name");
+    public static string Description => WeaponLocalization.Tr("adarwood.desc");
 
     // 效果参数（用户指定）
     public const float ConditionLossMult = 1.01f;   // +1%（负面）

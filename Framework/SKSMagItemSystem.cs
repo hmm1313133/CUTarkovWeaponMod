@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -19,8 +20,8 @@ public static class SksA5MagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 20;
 
-    public static string DisplayName => I18n.Tr("sks_a5_mag.name");
-    public static string Description => I18n.Tr("sks_a5_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("sks_a5_mag.name");
+    public static string Description => WeaponLocalization.Tr("sks_a5_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -222,8 +223,8 @@ public static class SksIntegralMagItemSystem
     public const string ItemKey = "sks_integral_mag";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("sks_integral_mag.name");
-    public static string Description => I18n.Tr("sks_integral_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("sks_integral_mag.name");
+    public static string Description => WeaponLocalization.Tr("sks_integral_mag.desc");
 
     private const float Weight = 0.3f;
     private const int Value = 15;

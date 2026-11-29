@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -27,8 +28,8 @@ public static class SpecterDrItemSystem
     public const string ItemKey = "specterdr";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("specterdr.name");
-    public static string Description => I18n.Tr("specterdr.desc");
+    public static string DisplayName => WeaponLocalization.Tr("specterdr.name");
+    public static string Description => WeaponLocalization.Tr("specterdr.desc");
 
     private const string IconSubPath = "guns/common/specterdr.png";
 

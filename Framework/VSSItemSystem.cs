@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class VSSItemSystem
     public const string ItemKey = "vss";
     public const string BaseGameItemId = "rifle";
 
-    public static string DisplayName => I18n.Tr("vss.name");
-    public static string Description => I18n.Tr("vss.desc");
+    public static string DisplayName => WeaponLocalization.Tr("vss.name");
+    public static string Description => WeaponLocalization.Tr("vss.desc");
 
     // === GunScript 数值 ===
     private const int MagCapacity = 30;

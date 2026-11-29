@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class RPDItemSystem
     public const string ItemKey = "rpd";
     public const string BaseGameItemId = "rifle";
 
-    public static string DisplayName => I18n.Tr("rpd.name");
-    public static string Description => I18n.Tr("rpd.desc");
+    public static string DisplayName => WeaponLocalization.Tr("rpd.name");
+    public static string Description => WeaponLocalization.Tr("rpd.desc");
 
     // === GunScript 数值 ===
     private const int MagCapacity = 100;

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class M4A1ItemSystem
     public const string ItemKey = "m4a1";
     public const string BaseGameItemId = "rifle";
 
-    public static string DisplayName => I18n.Tr("m4a1.name");
-    public static string Description => I18n.Tr("m4a1.desc");
+    public static string DisplayName => WeaponLocalization.Tr("m4a1.name");
+    public static string Description => WeaponLocalization.Tr("m4a1.desc");
 
     // === GunScript 数值 ===
     private const int MagCapacity = 30;

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -23,8 +24,8 @@ public static class SixB516ItemSystem
     public const string ItemKey = "6b516";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("6b516.name");
-    public static string Description => I18n.Tr("6b516.desc");
+    public static string DisplayName => WeaponLocalization.Tr("6b516.name");
+    public static string Description => WeaponLocalization.Tr("6b516.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

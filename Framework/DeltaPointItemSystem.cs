@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -23,8 +24,8 @@ public static class DeltaPointItemSystem
     public const string ItemKey = "dp";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("dp.name");
-    public static string Description => I18n.Tr("dp.desc");
+    public static string DisplayName => WeaponLocalization.Tr("dp.name");
+    public static string Description => WeaponLocalization.Tr("dp.desc");
 
     private const string IconSubPath = "guns/common/DP.png";
 

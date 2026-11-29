@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class SKSItemSystem
     public const string ItemKey = "sks";
     public const string BaseGameItemId = "rifle";
 
-    public static string DisplayName => I18n.Tr("sks.name");
-    public static string Description => I18n.Tr("sks.desc");
+    public static string DisplayName => WeaponLocalization.Tr("sks.name");
+    public static string Description => WeaponLocalization.Tr("sks.desc");
 
     // === GunScript 数值 ===
     public const int MagCapacity = 10;

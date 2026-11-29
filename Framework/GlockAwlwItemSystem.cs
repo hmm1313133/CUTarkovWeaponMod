@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -18,8 +19,8 @@ public static class GlockAwlwItemSystem
     public const string ItemKey = "awlw";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("awlw.name");
-    public static string Description => I18n.Tr("awlw.desc");
+    public static string DisplayName => WeaponLocalization.Tr("awlw.name");
+    public static string Description => WeaponLocalization.Tr("awlw.desc");
 
     private const float Weight = 0.1f;
     private const int Value = 0;

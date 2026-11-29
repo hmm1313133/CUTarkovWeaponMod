@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -26,8 +27,8 @@ public static class RazorHdItemSystem
     public const string ItemKey = "razorhd";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("razorhd.name");
-    public static string Description => I18n.Tr("razorhd.desc");
+    public static string DisplayName => WeaponLocalization.Tr("razorhd.name");
+    public static string Description => WeaponLocalization.Tr("razorhd.desc");
 
     private const string IconSubPath = "guns/common/razorhd.png";
 

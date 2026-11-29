@@ -250,5 +250,27 @@ internal static class SourceRules
             Check.DoesNotContain(s, "GetRegisteredItemIds",
                 "differential replay snapshot must not gate the Postfix registration path");
         });
+
+        // ============================================================ P1 本地化链路收敛
+        // 163 个 Framework 文件 + Plugin.cs 的 I18n.Tr( 调用收敛到 WeaponLocalization.Tr(
+        // （Plugin.Awake 把 Translator 注入为 I18n.Tr，行为零变化）；官方 LocaleRegistry
+        // 通过 RegisterSafe 增量接入，保留 ItemI18nRegistry 兜底，避免直接改运行时语义。
+        runner.Add("localization: 统一走 WeaponLocalization.Tr + 官方 LocaleRegistry，禁止直接 I18n.Tr( 调用", () =>
+        {
+            var offenders = new List<string>();
+            foreach (var kv in src.All)
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                if (Regex.IsMatch(code, @"(?<![\w.])I18n\.Tr\s*\(")) offenders.Add(kv.Key);
+            }
+            Check.True(offenders.Count == 0,
+                $"{offenders.Count} file(s) still call medical I18n.Tr directly: " + string.Join(", ", offenders));
+            Check.Contains(src.Read("Plugin.cs"), "WeaponLocalization.Translator",
+                "Plugin.Awake must inject the Translator");
+            Check.Contains(src.Read("Core/WeaponLocalization.cs"), "LocaleRegistry.Register",
+                "official LocaleRegistry path must stay wired");
+            Check.Contains(src.Read("Integration/WeaponCUCoreLibMode.cs"), "WeaponLocalization.RegisterSafe",
+                "registration chain must publish translated names to LocaleRegistry");
+        });
     }
 }

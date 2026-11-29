@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -30,8 +31,8 @@ public static class UasSksItemSystem
     public const string ItemKey = "uas_sks";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("uas_sks.name");
-    public static string Description => I18n.Tr("uas_sks.desc");
+    public static string DisplayName => WeaponLocalization.Tr("uas_sks.name");
+    public static string Description => WeaponLocalization.Tr("uas_sks.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.70f;    // 后坐力 -30%

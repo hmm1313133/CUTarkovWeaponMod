@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -29,7 +30,7 @@ public static class WModLoc
         try
         {
             // 先触发 I18n 语言检测
-            string i18nResult = I18n.Tr(key);
+            string i18nResult = WeaponLocalization.Tr(key);
 
             EnsureFallbackLoaded();
 

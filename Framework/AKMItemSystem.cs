@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class AKMItemSystem
     public const string ItemKey = "akm";
     public const string BaseGameItemId = "rifle";
 
-    public static string DisplayName => I18n.Tr("akm.name");
-    public static string Description => I18n.Tr("akm.desc");
+    public static string DisplayName => WeaponLocalization.Tr("akm.name");
+    public static string Description => WeaponLocalization.Tr("akm.desc");
 
     // === GunScript 数值 ===
     private const int MagCapacity = 30;

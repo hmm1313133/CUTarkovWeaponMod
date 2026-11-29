@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,8 +22,8 @@ public static class RedRebelItemSystem
     public const string ItemKey = "redrebel";
     public const string BaseGameItemId = "bruisekit"; // 有 Resources prefab 的基础物品
 
-    public static string DisplayName => I18n.Tr("redrebel.name");
-    public static string Description => I18n.Tr("redrebel.desc");
+    public static string DisplayName => WeaponLocalization.Tr("redrebel.name");
+    public static string Description => WeaponLocalization.Tr("redrebel.desc");
 
     private static Sprite? _cachedIcon;
 

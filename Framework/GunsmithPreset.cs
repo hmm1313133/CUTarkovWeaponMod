@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,7 +50,7 @@ public static class GunsmithPreset
 
     private static string ShortName(string id)
     {
-        var name = CUTarkovMedicalMod.Framework.I18n.Tr(id + ".name");
+        var name = WeaponLocalization.Tr(id + ".name");
         if (string.IsNullOrEmpty(name) || name == id + ".name")
         {
             if (Item.GlobalItems != null && Item.GlobalItems.TryGetValue(id, out var info))
@@ -70,7 +71,7 @@ public static class GunsmithPreset
 
     private static string GetGunShortName(string gunId)
     {
-        var name = CUTarkovMedicalMod.Framework.I18n.Tr(gunId + ".name");
+        var name = WeaponLocalization.Tr(gunId + ".name");
         if (string.IsNullOrEmpty(name) || name == gunId + ".name")
         {
             if (Item.GlobalItems != null && Item.GlobalItems.TryGetValue(gunId, out var info))

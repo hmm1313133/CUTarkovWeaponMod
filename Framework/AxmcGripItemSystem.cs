@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -25,8 +26,8 @@ public static class AxmcGripItemSystem
     public const string ItemKey = "axmc_grip";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("axmc_grip.name");
-    public static string Description => I18n.Tr("axmc_grip.desc");
+    public static string DisplayName => WeaponLocalization.Tr("axmc_grip.name");
+    public static string Description => WeaponLocalization.Tr("axmc_grip.desc");
 
     public const float AimTimeDelta = -0.33f;   // 瞄准时间 -0.33s（加快开镜）
 

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -18,8 +19,8 @@ public static class GlockSrd9ItemSystem
     public const string ItemKey = "srd9";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("srd9.name");
-    public static string Description => I18n.Tr("srd9.desc");
+    public static string DisplayName => WeaponLocalization.Tr("srd9.name");
+    public static string Description => WeaponLocalization.Tr("srd9.desc");
 
     public const float AimTimeDelta = 0.15f;    // 瞄准速度 +0.15s
     public const float KnockBackMult = 0.98f;   // 后坐力 -2%

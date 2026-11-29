@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -14,8 +15,8 @@ public static class Se5ForegripItemSystem
     public const string ItemKey = "se5";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("foregrip_se5.name");
-    public static string Description => I18n.Tr("foregrip_se5.desc");
+    public static string DisplayName => WeaponLocalization.Tr("foregrip_se5.name");
+    public static string Description => WeaponLocalization.Tr("foregrip_se5.desc");
 
     public const float KnockBackMult = 0.99f; // 后坐力 -1%
 

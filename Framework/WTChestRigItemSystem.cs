@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -22,8 +23,8 @@ public static class WTChestRigItemSystem
     public const string BaseGameItemId = "bruisekit";
     public const string WearSlotId = "bandolier";
 
-    public static string DisplayName => I18n.Tr("wtchestrig.name");
-    public static string Description => I18n.Tr("wtchestrig.desc");
+    public static string DisplayName => WeaponLocalization.Tr("wtchestrig.name");
+    public static string Description => WeaponLocalization.Tr("wtchestrig.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

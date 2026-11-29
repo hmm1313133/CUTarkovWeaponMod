@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -24,8 +25,8 @@ public static class Rotor43762ItemSystem
     public const string ItemKey = "rotor43762";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("rotor43762.name");
-    public static string Description => I18n.Tr("rotor43762.desc");
+    public static string DisplayName => WeaponLocalization.Tr("rotor43762.name");
+    public static string Description => WeaponLocalization.Tr("rotor43762.desc");
 
     public const float KnockBackMult = 0.97f;    // 后坐力 -3%
     public const float LoudnessMult = 0.5f;      // 听力损伤 -50%

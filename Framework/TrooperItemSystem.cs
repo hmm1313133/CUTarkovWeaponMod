@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -15,8 +16,8 @@ public static class TrooperItemSystem
     public const string BaseGameItemId = "bruisekit";
     public const string WearSlotId = "outertorso";
 
-    public static string DisplayName => I18n.Tr("trooper.name");
-    public static string Description => I18n.Tr("trooper.desc");
+    public static string DisplayName => WeaponLocalization.Tr("trooper.name");
+    public static string Description => WeaponLocalization.Tr("trooper.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

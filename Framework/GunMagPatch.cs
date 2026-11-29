@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -29,8 +30,8 @@ public static class AXMCMagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 10;
 
-    public static string DisplayName => I18n.Tr("axmc_mag.name");
-    public static string Description => I18n.Tr("axmc_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("axmc_mag.name");
+    public static string Description => WeaponLocalization.Tr("axmc_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -247,8 +248,8 @@ public static class DVL10MagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 10;
 
-    public static string DisplayName => I18n.Tr("dvl10_mag.name");
-    public static string Description => I18n.Tr("dvl10_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("dvl10_mag.name");
+    public static string Description => WeaponLocalization.Tr("dvl10_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -452,8 +453,8 @@ public static class AKMMagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 30;
 
-    public static string DisplayName => I18n.Tr("akm_mag.name");
-    public static string Description => I18n.Tr("akm_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("akm_mag.name");
+    public static string Description => WeaponLocalization.Tr("akm_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -656,8 +657,8 @@ public static class DeagleMagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 7;
 
-    public static string DisplayName => I18n.Tr("deagle_mag.name");
-    public static string Description => I18n.Tr("deagle_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("deagle_mag.name");
+    public static string Description => WeaponLocalization.Tr("deagle_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -860,8 +861,8 @@ public static class Glock17MagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 17;
 
-    public static string DisplayName => I18n.Tr("glock17_mag.name");
-    public static string Description => I18n.Tr("glock17_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("glock17_mag.name");
+    public static string Description => WeaponLocalization.Tr("glock17_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -1062,8 +1063,8 @@ public static class M4A1MagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 30;
 
-    public static string DisplayName => I18n.Tr("m4a1_mag.name");
-    public static string Description => I18n.Tr("m4a1_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("m4a1_mag.name");
+    public static string Description => WeaponLocalization.Tr("m4a1_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -1264,8 +1265,8 @@ public static class P90MagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 50;
 
-    public static string DisplayName => I18n.Tr("p90_mag.name");
-    public static string Description => I18n.Tr("p90_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("p90_mag.name");
+    public static string Description => WeaponLocalization.Tr("p90_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -1466,8 +1467,8 @@ public static class UMP45MagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 25;
 
-    public static string DisplayName => I18n.Tr("ump45_mag.name");
-    public static string Description => I18n.Tr("ump45_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("ump45_mag.name");
+    public static string Description => WeaponLocalization.Tr("ump45_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -1716,8 +1717,8 @@ public static class RPDMagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 100;
 
-    public static string DisplayName => I18n.Tr("rpd_mag.name");
-    public static string Description => I18n.Tr("rpd_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("rpd_mag.name");
+    public static string Description => WeaponLocalization.Tr("rpd_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -1918,8 +1919,8 @@ public static class USPMagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 12;
 
-    public static string DisplayName => I18n.Tr("usp_mag.name");
-    public static string Description => I18n.Tr("usp_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("usp_mag.name");
+    public static string Description => WeaponLocalization.Tr("usp_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -2103,8 +2104,8 @@ public static class VSSMagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 30;
 
-    public static string DisplayName => I18n.Tr("vss_mag.name");
-    public static string Description => I18n.Tr("vss_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("vss_mag.name");
+    public static string Description => WeaponLocalization.Tr("vss_mag.desc");
 
     private static Sprite? _cachedIcon;
 
@@ -2309,8 +2310,8 @@ public static class AA12MagItemSystem
     public const string BaseGameItemId = "riflemagazine";
     public const int MaxRounds = 20;
 
-    public static string DisplayName => I18n.Tr("aa12_mag.name");
-    public static string Description => I18n.Tr("aa12_mag.desc");
+    public static string DisplayName => WeaponLocalization.Tr("aa12_mag.name");
+    public static string Description => WeaponLocalization.Tr("aa12_mag.desc");
 
     private static Sprite? _cachedIcon;
 

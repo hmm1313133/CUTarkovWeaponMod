@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -25,8 +26,8 @@ public static class Nt4ItemSystem
     public const string ItemKey = "nt4";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("nt4.name");
-    public static string Description => I18n.Tr("nt4.desc");
+    public static string DisplayName => WeaponLocalization.Tr("nt4.name");
+    public static string Description => WeaponLocalization.Tr("nt4.desc");
 
     public const float KnockBackMult = 0.94f;    // 后坐力 -6%
     public const float LoudnessMult = 0.5f;      // 听力损伤 -50%
@@ -180,8 +181,8 @@ public static class SakerItemSystem
     public const string ItemKey = "sakerasr556";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("sakerasr556.name");
-    public static string Description => I18n.Tr("sakerasr556.desc");
+    public static string DisplayName => WeaponLocalization.Tr("sakerasr556.name");
+    public static string Description => WeaponLocalization.Tr("sakerasr556.desc");
 
     public const float KnockBackMult = 0.915f;   // 后坐力 -8.5%
     public const float LoudnessMult = 0.52f;     // 听力损伤 -48%
@@ -335,8 +336,8 @@ public static class Kx3ItemSystem
     public const string ItemKey = "kx3";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("kx3.name");
-    public static string Description => I18n.Tr("kx3.desc");
+    public static string DisplayName => WeaponLocalization.Tr("kx3.name");
+    public static string Description => WeaponLocalization.Tr("kx3.desc");
 
     public const float KnockBackMult = 0.95f;    // 后坐力 -5%
     public const float ConditionLossMult = 0.95f; // 每发耐久损耗 -5%
@@ -488,8 +489,8 @@ public static class Vp09ItemSystem
     public const string ItemKey = "vp09";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("vp09.name");
-    public static string Description => I18n.Tr("vp09.desc");
+    public static string DisplayName => WeaponLocalization.Tr("vp09.name");
+    public static string Description => WeaponLocalization.Tr("vp09.desc");
 
     public const float KnockBackMult = 0.925f;   // 后坐力 -7.5%
     public const float AimTimeDelta = 0.04f;     // 瞄准速度 +0.04s（减慢）

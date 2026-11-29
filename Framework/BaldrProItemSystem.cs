@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -30,8 +31,8 @@ public static class BaldrProItemSystem
     public const string ItemKey = "baldrpro";
     public const string BaseGameItemId = "flashlight";
 
-    public static string DisplayName => I18n.Tr("baldrpro.name");
-    public static string Description => I18n.Tr("baldrpro.desc");
+    public static string DisplayName => WeaponLocalization.Tr("baldrpro.name");
+    public static string Description => WeaponLocalization.Tr("baldrpro.desc");
 
     private const string IconSubPath = "guns/common/baldrpro.png";
 

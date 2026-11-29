@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -19,10 +20,10 @@ public static class ArmorPlateItemSystem
     public const string AdvancedPlateKey = "advancedplate";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string CheapPlateName => I18n.Tr("cheapplate.name");
-    public static string CheapPlateDesc => I18n.Tr("cheapplate.desc");
-    public static string AdvancedPlateName => I18n.Tr("advancedplate.name");
-    public static string AdvancedPlateDesc => I18n.Tr("advancedplate.desc");
+    public static string CheapPlateName => WeaponLocalization.Tr("cheapplate.name");
+    public static string CheapPlateDesc => WeaponLocalization.Tr("cheapplate.desc");
+    public static string AdvancedPlateName => WeaponLocalization.Tr("advancedplate.name");
+    public static string AdvancedPlateDesc => WeaponLocalization.Tr("advancedplate.desc");
 
     private static Sprite? _cachedCheapIcon;
     private static Sprite? _cachedAdvancedIcon;

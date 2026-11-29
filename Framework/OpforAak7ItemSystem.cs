@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -26,8 +27,8 @@ public static class OpforAak7ItemSystem
     public const string ItemKey = "opforaa47";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("opforaa47.name");
-    public static string Description => I18n.Tr("opforaa47.desc");
+    public static string DisplayName => WeaponLocalization.Tr("opforaa47.name");
+    public static string Description => WeaponLocalization.Tr("opforaa47.desc");
 
     // 效果参数（用户指定）
     public const float KnockBackMult = 0.75f;   // 后坐力 -25%

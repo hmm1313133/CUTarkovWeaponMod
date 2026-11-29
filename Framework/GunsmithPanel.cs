@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -797,7 +798,7 @@ public static class GunsmithPanel
     private static string GetGunShortName(Item gun)
     {
         if (gun == null) return "";
-        var name = CUTarkovMedicalMod.Framework.I18n.Tr(gun.id + ".name");
+        var name = WeaponLocalization.Tr(gun.id + ".name");
         if (string.IsNullOrEmpty(name) || name == gun.id + ".name")
             name = gun.Stats.fullName; // I18n 未命中时回退 fullName
         int start = name.IndexOf('【');

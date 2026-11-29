@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -33,8 +34,8 @@ public static class Dvl10SilencedItemSystem
     public const string ItemKey = "dvl10_silenced";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("dvl10_silenced.name");
-    public static string Description => I18n.Tr("dvl10_silenced.desc");
+    public static string DisplayName => WeaponLocalization.Tr("dvl10_silenced.name");
+    public static string Description => WeaponLocalization.Tr("dvl10_silenced.desc");
 
     public const float KnockBackMult = 0.85f;   // 后坐力 -15%
     public const float LoudnessMult = 0.35f;    // 响度 -65%

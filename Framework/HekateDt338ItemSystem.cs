@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -26,8 +27,8 @@ public static class HekateDt338ItemSystem
     public const string ItemKey = "hekate_dt338";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("hekate_dt338.name");
-    public static string Description => I18n.Tr("hekate_dt338.desc");
+    public static string DisplayName => WeaponLocalization.Tr("hekate_dt338.name");
+    public static string Description => WeaponLocalization.Tr("hekate_dt338.desc");
 
     public const float KnockBackMult = 0.95f;   // 后坐力 -5%
     public const float LoudnessMult = 0.35f;    // 听力损伤 -65%

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -19,8 +20,8 @@ public static class Gpnvg18ItemSystem
     // Compatible helmets (same as NVG/PVS-14 - mounts on these helmets only)
     private static readonly string[] CompatibleHelmets = { "6b47", "calman", "fastmt", "tkfastmt", "exfil" };
 
-    public static string DisplayName => I18n.Tr("gpnvg18.name");
-    public static string Description => I18n.Tr("gpnvg18.desc");
+    public static string DisplayName => WeaponLocalization.Tr("gpnvg18.name");
+    public static string Description => WeaponLocalization.Tr("gpnvg18.desc");
 
     private static Sprite? _cachedIcon;
 

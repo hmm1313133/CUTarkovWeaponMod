@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -15,8 +16,8 @@ public static class SlickItemSystem
     public const string BaseGameItemId = "bruisekit";
     public const string WearSlotId = "outertorso";
 
-    public static string DisplayName => I18n.Tr("slick.name");
-    public static string Description => I18n.Tr("slick.desc");
+    public static string DisplayName => WeaponLocalization.Tr("slick.name");
+    public static string Description => WeaponLocalization.Tr("slick.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

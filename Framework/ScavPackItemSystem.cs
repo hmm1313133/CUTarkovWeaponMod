@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -25,8 +26,8 @@ public static class ScavPackItemSystem
     public const string BaseGameItemId = "bruisekit";
     public const string WearSlotId = "back";
 
-    public static string DisplayName => I18n.Tr("scavpack.name");
-    public static string Description => I18n.Tr("scavpack.desc");
+    public static string DisplayName => WeaponLocalization.Tr("scavpack.name");
+    public static string Description => WeaponLocalization.Tr("scavpack.desc");
 
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;

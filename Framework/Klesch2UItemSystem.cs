@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUTarkovMedicalMod.Framework;
@@ -27,8 +28,8 @@ public static class Klesch2UItemSystem
     public const string ItemKey = "klesch2u";
     public const string BaseGameItemId = "flashlight";
 
-    public static string DisplayName => I18n.Tr("klesch2u.name");
-    public static string Description => I18n.Tr("klesch2u.desc");
+    public static string DisplayName => WeaponLocalization.Tr("klesch2u.name");
+    public static string Description => WeaponLocalization.Tr("klesch2u.desc");
 
     // 贴图路径：common/2u.png（13x7，PPI 14；世界显示 PPI 7）
     private const string IconSubPath = "guns/common/2u.png";

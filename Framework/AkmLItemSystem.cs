@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -20,8 +21,8 @@ public static class AkmLItemSystem
     public const string ItemKey = "akml";
     public const string BaseGameItemId = "bruisekit";
 
-    public static string DisplayName => I18n.Tr("akml.name");
-    public static string Description => I18n.Tr("akml.desc");
+    public static string DisplayName => WeaponLocalization.Tr("akml.name");
+    public static string Description => WeaponLocalization.Tr("akml.desc");
 
     public const float ConditionLossMult = 0.97f;   // -3%
 
