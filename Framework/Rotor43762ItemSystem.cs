@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -40,10 +39,10 @@ public static class Rotor43762ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedVisualIcon;
 
-    public static bool IsRotor43762Request(MedicalGrantRequest request) =>
+    public static bool IsRotor43762Request(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsRotor43762Request(request)) return;
         item.id = ItemKey;

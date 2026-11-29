@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -34,10 +33,10 @@ public static class Dtk1ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedVisualIcon;
 
-    public static bool IsRequest(MedicalGrantRequest request) =>
+    public static bool IsRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsRequest(request)) return;
         item.id = ItemKey;

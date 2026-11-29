@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public static class GzhelKItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsGzhelKRequest(MedicalGrantRequest request)
+    public static bool IsGzhelKRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // 减伤58.6%: 1/(1+a) = 0.414, a = 1/0.414 - 1 = 1.4155
@@ -34,7 +33,7 @@ public static class GzhelKItemSystem
     public static int RecognitionMin = 5;
     public static int WearableVisualOffset = 5;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsGzhelKRequest(request)) return;
         item.id = ItemKey;

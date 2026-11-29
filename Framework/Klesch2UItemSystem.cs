@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -50,10 +49,10 @@ public static class Klesch2UItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsKlesch2URequest(MedicalGrantRequest request) =>
+    public static bool IsKlesch2URequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsKlesch2URequest(request)) return;
 

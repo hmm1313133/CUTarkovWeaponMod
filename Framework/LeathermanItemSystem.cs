@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -34,10 +33,10 @@ public static class LeathermanItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsLeathermanRequest(MedicalGrantRequest request)
+    public static bool IsLeathermanRequest(WeaponGrantRequest request)
         => request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsLeathermanRequest(request)) return;
 

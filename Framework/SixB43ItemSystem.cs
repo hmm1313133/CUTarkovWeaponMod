@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -24,7 +23,7 @@ public static class SixB43ItemSystem
     private static Sprite? _cachedDownIcon;
     private static Sprite? _cachedArmIcon;
 
-    public static bool Is6B43Request(MedicalGrantRequest request)
+    public static bool Is6B43Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // 减伤70%: 1/(1+a) = 0.30, a = 1/0.30 - 1 = 2.3333
@@ -36,7 +35,7 @@ public static class SixB43ItemSystem
     public static int RecognitionMin = 5;
     public static int WearableVisualOffset = 5;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is6B43Request(request)) return;
         item.id = ItemKey;

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using BepInEx;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;

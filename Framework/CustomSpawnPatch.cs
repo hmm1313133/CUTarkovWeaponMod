@@ -484,8 +484,12 @@ public static class CustomSpawnPatch
             }
 
             // 配置自定义物品（设置 id、GunScript/AmmoScript 字段、图标等）
-            var request = new MedicalGrantRequest(itemKey, itemKey, 1, "WorldSpawn", prefabName);
-            ConsoleSpawnPatch.ConfigureCustomItem(item, request);
+            var request = new WeaponGrantRequest(itemKey, itemKey, 1, "WorldSpawn", prefabName);
+            if (!WeaponItemRegistration.ConfigureWeaponItem(item, request))
+            {
+                item.id = request.ItemKey;
+                item.SetCondition(1f);
+            }
 
             // 世界生成的弹匣：子弹在 0~满 之间随机
             var ammo = item.GetComponent<AmmoScript>();

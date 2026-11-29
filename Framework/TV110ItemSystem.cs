@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -28,7 +27,7 @@ public static class TV110ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsTV110Request(MedicalGrantRequest request)
+    public static bool IsTV110Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -44,7 +43,7 @@ public static class TV110ItemSystem
     public static float ContainerEncumbranceReduction = 0.4f; // 重量减免 60%
     public static int WearableVisualOffset = 5;         // 穿戴时 sortingOrder 偏移
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsTV110Request(request)) return;
 

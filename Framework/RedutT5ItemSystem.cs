@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -25,7 +24,7 @@ public static class RedutT5ItemSystem
     private static Sprite? _cachedArmIcon;
     private static Sprite? _cachedThighIcon;
 
-    public static bool IsRedutT5Request(MedicalGrantRequest request)
+    public static bool IsRedutT5Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // 减伤56.2%: 1/(1+a) = 0.438, a = 1/0.438 - 1 = 1.2831
@@ -37,7 +36,7 @@ public static class RedutT5ItemSystem
     public static int RecognitionMin = 5;
     public static int WearableVisualOffset = 5;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsRedutT5Request(request)) return;
         item.id = ItemKey;

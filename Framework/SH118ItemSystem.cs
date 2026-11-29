@@ -5,7 +5,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -23,7 +22,7 @@ public static class SH118ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsSH118Request(MedicalGrantRequest request)
+    public static bool IsSH118Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -42,7 +41,7 @@ public static class SH118ItemSystem
     // 约8.8小时损坏：8.8 * 3600 = 31680 秒，每秒衰减 1/31680
     public static float DecayRatePerSecond = 1.0f / 31680.0f;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsSH118Request(request)) return;
 

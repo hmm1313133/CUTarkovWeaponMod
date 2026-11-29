@@ -5,7 +5,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -31,7 +30,7 @@ public static class ReadyPackItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsReadyPackRequest(MedicalGrantRequest request)
+    public static bool IsReadyPackRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -50,7 +49,7 @@ public static class ReadyPackItemSystem
     // 约4.7小时损坏：4.7 * 3600 = 16920 秒，每秒衰减 1/16920
     public static float DecayRatePerSecond = 1.0f / 16920.0f;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsReadyPackRequest(request)) return;
 

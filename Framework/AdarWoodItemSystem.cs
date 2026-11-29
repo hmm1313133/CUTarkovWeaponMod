@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -40,10 +39,10 @@ public static class AdarWoodItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedVisualIcon;
 
-    public static bool IsAdarWoodRequest(MedicalGrantRequest request) =>
+    public static bool IsAdarWoodRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsAdarWoodRequest(request)) return;
         item.id = ItemKey;

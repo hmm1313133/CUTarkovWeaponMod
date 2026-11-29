@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -41,10 +40,10 @@ public static class Eotech553ItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsEotech553Request(MedicalGrantRequest request) =>
+    public static bool IsEotech553Request(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsEotech553Request(request)) return;
 

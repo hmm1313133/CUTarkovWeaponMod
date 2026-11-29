@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -37,10 +36,10 @@ public static class AxmcGripItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsAxmcGripRequest(MedicalGrantRequest request)
+    public static bool IsAxmcGripRequest(WeaponGrantRequest request)
         => request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsAxmcGripRequest(request)) return;
         item.id = ItemKey;

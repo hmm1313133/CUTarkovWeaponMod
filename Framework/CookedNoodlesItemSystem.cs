@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -27,7 +26,7 @@ public static class CookedNoodlesItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest? request = null)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest? request = null)
     {
         if (item == null) return;
         item.id = ItemKey;
@@ -113,7 +112,7 @@ public static class CookedNoodlesItemSystem
 
     public static Sprite? TryLoadIconPublic() => TryLoadIcon();
 
-    public static bool IsCookedNoodlesRequest(MedicalGrantRequest request) =>
+    public static bool IsCookedNoodlesRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     public static void ResizeColliderToSprite(Item item)

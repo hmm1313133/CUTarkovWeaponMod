@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -41,10 +40,10 @@ public static class HekateDt338ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedVisualIcon;
 
-    public static bool IsHekateDt338Request(MedicalGrantRequest request)
+    public static bool IsHekateDt338Request(WeaponGrantRequest request)
         => request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsHekateDt338Request(request)) return;
         item.id = ItemKey;

@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public static class B47ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsB47Request(MedicalGrantRequest request)
+    public static bool IsB47Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // 减伤35%: 1-1/(1+a)=0.35, a=0.538
@@ -34,7 +33,7 @@ public static class B47ItemSystem
     public static int RecognitionMin = 7;
     public static int WearableVisualOffset = 8;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsB47Request(request)) return;
         item.id = ItemKey;

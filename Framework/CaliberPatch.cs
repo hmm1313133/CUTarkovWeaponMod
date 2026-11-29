@@ -299,7 +299,7 @@ public static class AmmoUnloadRoundPatch
             }
 
             // 配置为自定义子弹
-            var request = new MedicalGrantRequest(ammoId, ammoId, 1, "RoundUnload", basePrefabId);
+            var request = new WeaponGrantRequest(ammoId, ammoId, 1, "RoundUnload", basePrefabId);
 
             if (ammoId == Ammo338UCWItemSystem.ItemKey)
                 Ammo338UCWItemSystem.ConfigureSpawnedItem(newItem, request);
@@ -470,7 +470,7 @@ public static class GunRackEjectPatch
             var newItem = go.GetComponent<Item>();
             if (newItem != null)
             {
-                var request = new MedicalGrantRequest(customAmmoId, customAmmoId, 1, "RackEject", basePrefabId);
+                var request = new WeaponGrantRequest(customAmmoId, customAmmoId, 1, "RackEject", basePrefabId);
 
                 if (customAmmoId == Ammo338UCWItemSystem.ItemKey)
                     Ammo338UCWItemSystem.ConfigureSpawnedItem(newItem, request);

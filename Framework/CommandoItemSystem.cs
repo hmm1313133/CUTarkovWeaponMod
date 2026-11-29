@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -29,7 +28,7 @@ public static class CommandoItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsCommandoRequest(MedicalGrantRequest request)
+    public static bool IsCommandoRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -46,7 +45,7 @@ public static class CommandoItemSystem
     // 约7.5小时损坏：7.5 * 3600 = 27000 秒，每秒衰减 1/27000
     public static float DecayRatePerSecond = 1.0f / 27000.0f;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsCommandoRequest(request)) return;
 

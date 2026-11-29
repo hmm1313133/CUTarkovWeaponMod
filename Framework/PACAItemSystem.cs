@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public static class PACAItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsPACARequest(MedicalGrantRequest request)
+    public static bool IsPACARequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     public static float WearableArmor = 0.3231f;
@@ -34,7 +33,7 @@ public static class PACAItemSystem
     public static int WearableVisualOffset = 5;
     public static float DecayRatePerSecond = 1.0f / 18000.0f;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsPACARequest(request)) return;
         item.id = ItemKey;

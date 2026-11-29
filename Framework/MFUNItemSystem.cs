@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public static class MFUNItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsMFUNRequest(MedicalGrantRequest request)
+    public static bool IsMFUNRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // 减伤37.4%: 1/(1+a) = 0.626, a = 1/0.626 - 1 = 0.5974
@@ -35,7 +34,7 @@ public static class MFUNItemSystem
     public static int WearableVisualOffset = 5;
     public static float DecayRatePerSecond = 1.0f / 19800.0f; // ~5.5h
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsMFUNRequest(request)) return;
         item.id = ItemKey;

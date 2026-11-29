@@ -7,8 +7,6 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -43,13 +41,13 @@ public static class AXMCItemSystem
     private static AudioClip? _cachedRackOpenSound;
     private static AudioClip? _cachedRackCloseSound;
 
-    public static bool IsAXMCRequest(MedicalGrantRequest request)
+    public static bool IsAXMCRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 配置生成的物品实例。
     /// </summary>
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsAXMCRequest(request)) return;
 

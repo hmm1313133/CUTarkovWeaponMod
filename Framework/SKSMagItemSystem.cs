@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -25,10 +24,10 @@ public static class SksA5MagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsSksA5MagRequest(MedicalGrantRequest request)
+    public static bool IsSksA5MagRequest(WeaponGrantRequest request)
         => request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsSksA5MagRequest(request)) return;
 
@@ -232,10 +231,10 @@ public static class SksIntegralMagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsSksIntegralMagRequest(MedicalGrantRequest request)
+    public static bool IsSksIntegralMagRequest(WeaponGrantRequest request)
         => request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsSksIntegralMagRequest(request)) return;
         item.id = ItemKey;

@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -57,10 +56,10 @@ public static class BaldrProItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsBaldrProRequest(MedicalGrantRequest request) =>
+    public static bool IsBaldrProRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsBaldrProRequest(request)) return;
 

@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -39,10 +38,10 @@ public static class AcroP1ItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsAcroP1Request(MedicalGrantRequest request) =>
+    public static bool IsAcroP1Request(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsAcroP1Request(request)) return;
 

@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public static class HPCItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsHPCRequest(MedicalGrantRequest request)
+    public static bool IsHPCRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // 减伤62.7%: 1/(1+a) = 0.373, a = 1/0.373 - 1 = 1.6808
@@ -34,7 +33,7 @@ public static class HPCItemSystem
     public static int RecognitionMin = 4;
     public static int WearableVisualOffset = 5;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsHPCRequest(request)) return;
         item.id = ItemKey;

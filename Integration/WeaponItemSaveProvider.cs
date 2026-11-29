@@ -1,8 +1,8 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Linq;
 using System.Reflection;
 using CUCoreLib.Saving;
-using CUTarkovMedicalMod.Framework;
 using CUTarkovWeaponMod.Framework;
 using Newtonsoft.Json.Linq;
 
@@ -114,26 +114,19 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
         // 不配置武器特有字段（射速、伤害、枪管位置、弹匣兼容性等）。
         try
         {
-            // 新版事实：医疗 v0.5.0 把 ConfigureCustomItem 改成 public static，
-            // 旧 NonPublic 反射找不到 → 读档不重配枪械（医疗 CHANGELOG_v0.5.0 P0 修复）。
-            // 优先 Public，保留 NonPublic 作为旧程序集回退。
-            var configureMethod = typeof(ConsoleSpawnPatch).GetMethod(
-                    "ConfigureCustomItem", BindingFlags.Public | BindingFlags.Static)
-                ?? typeof(ConsoleSpawnPatch).GetMethod(
-                    "ConfigureCustomItem", BindingFlags.NonPublic | BindingFlags.Static);
-            // 医疗 mod 版本不匹配时两次 GetMethod 都返回 null：?.Invoke 静默跳过重配且无日志，
-            // 补一条带目标名的 warning 便于排查读档后枪械字段丢失（保持 ?.Invoke 行为不变）。
-            if (configureMethod == null)
-                Plugin.Log.LogWarning(
-                    "[WeaponSave] ConfigureCustomItem not found on ConsoleSpawnPatch " +
-                    $"(Public/Static or NonPublic/Static) for '{item.id}'; gun not reconfigured - check medical mod version.");
-            configureMethod?.Invoke(null,
-                new object[] { item, new MedicalGrantRequest(item.id, item.id, 1, "SaveLoad") });
+            // 依赖收敛：直接调自带配置器，不再反射医疗 mod 的 ConfigureCustomItem。
+            // 医疗旧路径的 else 兜底（item.id / SetCondition）在这里等价保留。
+            var request = new WeaponGrantRequest(item.id, item.id, 1, "SaveLoad");
+            if (!WeaponItemRegistration.ConfigureWeaponItem(item, request))
+            {
+                item.id = request.ItemKey;
+                item.SetCondition(1f);
+            }
         }
         catch (Exception ex)
         {
             Plugin.Log.LogWarning(
-                $"[WeaponSave] ConfigureCustomItem failed for '{item.id}': {ex.Message}");
+                $"[WeaponSave] reconfigure failed for '{item.id}': {ex.Message}");
         }
 
         // 恢复 condition（ConfigureCustomItem 可能将其设为 1.0）

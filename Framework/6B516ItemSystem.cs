@@ -5,7 +5,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -31,7 +30,7 @@ public static class SixB516ItemSystem
     private static Sprite? _cachedWornIcon;
     private static Sprite? _cachedDownIcon;
 
-    public static bool Is6B516Request(MedicalGrantRequest request)
+    public static bool Is6B516Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -47,7 +46,7 @@ public static class SixB516ItemSystem
     public static float ContainerEncumbranceReduction = 0.60f; // 重量减免 40%
     public static int WearableVisualOffset = 5;         // 穿戴时 sortingOrder 偏移
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is6B516Request(request)) return;
 

@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -48,10 +47,10 @@ public static class TblItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsTblRequest(MedicalGrantRequest request) =>
+    public static bool IsTblRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsTblRequest(request)) return;
 

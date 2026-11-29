@@ -7,8 +7,6 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -41,13 +39,13 @@ public static class AA12ItemSystem
     private static AudioClip? _cachedRackOpenSound;
     private static AudioClip? _cachedRackCloseSound;
 
-    public static bool IsAA12Request(MedicalGrantRequest request)
+    public static bool IsAA12Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 配置生成的 AA-12 物品实例。
     /// </summary>
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsAA12Request(request)) return;
 

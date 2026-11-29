@@ -1,9 +1,9 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -34,7 +34,7 @@ public static class Tep300ItemSystem
     /// Configure a spawned TEP-300 item: battery, icon, collider.
     /// Called from ConfigureSpawnedItem and ConfigureWeaponItem.
     /// </summary>
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest? request = null)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest? request = null)
     {
         if (item == null) return;
 
@@ -166,7 +166,7 @@ public static class Tep300ItemSystem
     public static Sprite? TryLoadIconPublic() => TryLoadIcon();
 
     /// <summary>Check if a spawn request is for TEP-300.</summary>
-    public static bool IsTep300Request(MedicalGrantRequest request) =>
+    public static bool IsTep300Request(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     public static void ResizeColliderToSprite(Item item)

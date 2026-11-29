@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -29,7 +28,7 @@ public static class BlackRockItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsBlackRockRequest(MedicalGrantRequest request)
+    public static bool IsBlackRockRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -46,7 +45,7 @@ public static class BlackRockItemSystem
     // 约7小时损坏：7 * 3600 = 25200 秒，每秒衰减 1/25200
     public static float DecayRatePerSecond = 1.0f / 25200.0f;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsBlackRockRequest(request)) return;
 

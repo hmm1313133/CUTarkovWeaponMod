@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public static class UlachItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsUlachRequest(MedicalGrantRequest request)
+    public static bool IsUlachRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // 减伤45%: 1/(1+a) = 0.55, a = 0.82
@@ -34,7 +33,7 @@ public static class UlachItemSystem
     public static int RecognitionMin = 7;
     public static int WearableVisualOffset = 8;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsUlachRequest(request)) return;
         item.id = ItemKey;

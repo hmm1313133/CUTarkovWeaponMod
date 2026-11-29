@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -40,10 +39,10 @@ public static class KochergaItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsKochergaRequest(MedicalGrantRequest request) =>
+    public static bool IsKochergaRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsKochergaRequest(request)) return;
         item.id = ItemKey;

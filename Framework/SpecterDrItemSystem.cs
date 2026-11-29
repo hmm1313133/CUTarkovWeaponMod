@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -43,10 +42,10 @@ public static class SpecterDrItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsSpecterDrRequest(MedicalGrantRequest request) =>
+    public static bool IsSpecterDrRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsSpecterDrRequest(request)) return;
 

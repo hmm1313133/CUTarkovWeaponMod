@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -30,7 +29,7 @@ public static class SPPCV2ItemSystem
     private static Sprite? _cachedWornIcon;
     private static Sprite? _cachedDownIcon;
 
-    public static bool IsSPPCV2Request(MedicalGrantRequest request)
+    public static bool IsSPPCV2Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -46,7 +45,7 @@ public static class SPPCV2ItemSystem
     public static float ContainerEncumbranceReduction = 0.35f; // 重量减免 65%
     public static int WearableVisualOffset = 5;         // 穿戴时 sortingOrder 偏移
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsSPPCV2Request(request)) return;
 

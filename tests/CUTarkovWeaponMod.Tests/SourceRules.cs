@@ -152,14 +152,18 @@ internal static class SourceRules
         });
 
         // ============================================================ 存档重配置
-        // 医疗 v0.5.0 把 ConfigureCustomItem 改成 public static，旧 NonPublic 反射找不到
-        // → 读档不重配枪械（GunScript 射速/伤害/弹匣全丢）。必须优先 BindingFlags.Public。
-        runner.Add("save: ConfigureCustomItem 反射必须含 BindingFlags.Public", () =>
+        // 依赖收敛后读档直接调自带 WeaponItemRegistration.ConfigureWeaponItem（自带
+        // WeaponGrantRequest），不再反射医疗 mod 的 ConfigureCustomItem —— 后者会因
+        // 参数类型不匹配在运行时抛 ArgumentException 被 catch 吞掉，导致枪械不重配。
+        runner.Add("save: 读档必须直接调自带 ConfigureWeaponItem，禁用医疗反射", () =>
         {
             var s = src.Read("Integration/WeaponItemSaveProvider.cs");
-            Check.Contains(s, "ConfigureCustomItem", "restore must reconfigure the gun");
-            Check.Matches(s, @"GetMethod\s*\(\s*""ConfigureCustomItem""\s*,\s*BindingFlags\.Public",
-                "NonPublic-only reflection silently skipped reconfiguration on medical v0.5.0");
+            Check.Contains(s, "WeaponItemRegistration.ConfigureWeaponItem(",
+                "restore must reconfigure the gun through the self-owned configurer");
+            Check.Contains(s, "new WeaponGrantRequest(item.id",
+                "restore must pass a self-owned grant request");
+            Check.DoesNotContain(s, "typeof(ConsoleSpawnPatch)",
+                "medical reflection path would throw on type mismatch and silently skip reconfiguration");
         });
 
         // ============================================================ 三个地堡幂等

@@ -1,10 +1,10 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -104,7 +104,7 @@ public static class AmmoBoxItemSystem
         return sprite;
     }
 
-    public static bool IsAmmoBoxRequest(MedicalGrantRequest request)
+    public static bool IsAmmoBoxRequest(WeaponGrantRequest request)
     {
         if (request == null) return false;
         foreach (var box in Boxes)
@@ -130,7 +130,7 @@ public static class AmmoBoxItemSystem
     /// </summary>
     public static Sprite? TryLoadIconPublic(string boxId) => TryLoadIcon(boxId);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (item == null || request == null) return;
         var box = FindBox(request.ItemKey);

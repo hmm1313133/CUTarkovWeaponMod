@@ -35,13 +35,13 @@ public static class AXMCMagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsAXMCMagRequest(MedicalGrantRequest request)
+    public static bool IsAXMCMagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 配置生成的 AXMC 弹匣物品实例。
     /// </summary>
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsAXMCMagRequest(request)) return;
 
@@ -253,10 +253,10 @@ public static class DVL10MagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsDVL10MagRequest(MedicalGrantRequest request)
+    public static bool IsDVL10MagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsDVL10MagRequest(request)) return;
 
@@ -458,10 +458,10 @@ public static class AKMMagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsAKMMagRequest(MedicalGrantRequest request)
+    public static bool IsAKMMagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsAKMMagRequest(request)) return;
 
@@ -662,10 +662,10 @@ public static class DeagleMagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsDeagleMagRequest(MedicalGrantRequest request)
+    public static bool IsDeagleMagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsDeagleMagRequest(request)) return;
 
@@ -866,10 +866,10 @@ public static class Glock17MagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsGlock17MagRequest(MedicalGrantRequest request)
+    public static bool IsGlock17MagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsGlock17MagRequest(request)) return;
 
@@ -1068,10 +1068,10 @@ public static class M4A1MagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsM4A1MagRequest(MedicalGrantRequest request)
+    public static bool IsM4A1MagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsM4A1MagRequest(request)) return;
 
@@ -1270,10 +1270,10 @@ public static class P90MagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsP90MagRequest(MedicalGrantRequest request)
+    public static bool IsP90MagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsP90MagRequest(request)) return;
 
@@ -1472,10 +1472,10 @@ public static class UMP45MagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsUMP45MagRequest(MedicalGrantRequest request)
+    public static bool IsUMP45MagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsUMP45MagRequest(request)) return;
 
@@ -1722,10 +1722,10 @@ public static class RPDMagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsRPDMagRequest(MedicalGrantRequest request)
+    public static bool IsRPDMagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsRPDMagRequest(request)) return;
 
@@ -1924,10 +1924,10 @@ public static class USPMagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsUSPMagRequest(MedicalGrantRequest request)
+    public static bool IsUSPMagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsUSPMagRequest(request)) return;
 
@@ -2109,10 +2109,10 @@ public static class VSSMagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsVSSMagRequest(MedicalGrantRequest request)
+    public static bool IsVSSMagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsVSSMagRequest(request)) return;
 
@@ -2315,10 +2315,10 @@ public static class AA12MagItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsAA12MagRequest(MedicalGrantRequest request)
+    public static bool IsAA12MagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsAA12MagRequest(request)) return;
 
@@ -2835,7 +2835,7 @@ public static class GunUnloadMagPatch
             }
 
             // 配置自定义弹匣
-            var request = new MedicalGrantRequest(magId, magId, 1, "MagUnload", usedMagPrefabId);
+            var request = new WeaponGrantRequest(magId, magId, 1, "MagUnload", usedMagPrefabId);
             if (magId == AXMCMagItemSystem.ItemKey)
                 AXMCMagItemSystem.ConfigureSpawnedItem(newItem, request);
             else if (magId == DVL10MagItemSystem.ItemKey)

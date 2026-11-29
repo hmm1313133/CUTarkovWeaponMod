@@ -5,7 +5,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -31,7 +30,7 @@ public static class LK3FItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsLK3FRequest(MedicalGrantRequest request)
+    public static bool IsLK3FRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -50,7 +49,7 @@ public static class LK3FItemSystem
     // 约4小时损坏：4 * 3600 = 14400 秒，每秒衰减 1/14400
     public static float DecayRatePerSecond = 1.0f / 14400.0f;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsLK3FRequest(request)) return;
 

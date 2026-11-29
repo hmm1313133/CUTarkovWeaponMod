@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -30,10 +29,10 @@ public static class T7ThermalItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsT7Request(MedicalGrantRequest request)
+    public static bool IsT7Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsT7Request(request)) return;
         item.id = ItemKey;

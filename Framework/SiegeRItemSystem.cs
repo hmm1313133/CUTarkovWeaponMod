@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -31,7 +30,7 @@ public static class SiegeRItemSystem
     private static Sprite? _cachedArmIcon;
     private static Sprite? _cachedDownIcon;
 
-    public static bool IsSiegeRRequest(MedicalGrantRequest request)
+    public static bool IsSiegeRRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -47,7 +46,7 @@ public static class SiegeRItemSystem
     public static float ContainerEncumbranceReduction = 0.3f; // 重量减免 70%
     public static int WearableVisualOffset = 5;         // 穿戴时 sortingOrder 偏移
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsSiegeRRequest(request)) return;
 

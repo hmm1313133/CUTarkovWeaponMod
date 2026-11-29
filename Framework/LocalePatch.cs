@@ -3,8 +3,6 @@ using System;
 using System.Collections.Generic;
 using HarmonyLib;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>

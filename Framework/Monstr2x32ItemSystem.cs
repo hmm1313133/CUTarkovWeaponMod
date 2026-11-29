@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -42,10 +41,10 @@ public static class Monstr2x32ItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsMonstr2x32Request(MedicalGrantRequest request) =>
+    public static bool IsMonstr2x32Request(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsMonstr2x32Request(request)) return;
 

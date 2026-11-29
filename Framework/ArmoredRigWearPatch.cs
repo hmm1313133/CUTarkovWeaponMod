@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 
 namespace CUTarkovWeaponMod.Framework;

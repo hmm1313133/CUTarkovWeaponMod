@@ -3,7 +3,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using BepInEx;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -25,10 +24,10 @@ public static class GlockBigStickMagItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedGunIcon;
 
-    public static bool IsBigStickMagRequest(MedicalGrantRequest request)
+    public static bool IsBigStickMagRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsBigStickMagRequest(request)) return;
 

@@ -7,8 +7,6 @@ using BepInEx;
 using HarmonyLib;
 using UnityEngine;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 // ===== 7.62x51mm BPZ FMJ (DVL-10) =====
@@ -29,10 +27,10 @@ public static class Ammo76251BPZItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool Is76251BPZRequest(MedicalGrantRequest request)
+    public static bool Is76251BPZRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is76251BPZRequest(request)) return;
 
@@ -196,10 +194,10 @@ public static class Ammo76239SPItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool Is76239SPRequest(MedicalGrantRequest request)
+    public static bool Is76239SPRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is76239SPRequest(request)) return;
 
@@ -363,10 +361,10 @@ public static class Ammo12g85ItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool Is12g85Request(MedicalGrantRequest request)
+    public static bool Is12g85Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is12g85Request(request)) return;
 
@@ -530,10 +528,10 @@ public static class Ammo338UCWItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool Is338UCWRequest(MedicalGrantRequest request)
+    public static bool Is338UCWRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is338UCWRequest(request)) return;
 
@@ -696,10 +694,10 @@ public static class Ammo50CopperItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool Is50CopperRequest(MedicalGrantRequest request)
+    public static bool Is50CopperRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is50CopperRequest(request)) return;
 
@@ -862,10 +860,10 @@ public static class Ammo45FMJItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool Is45FMJRequest(MedicalGrantRequest request)
+    public static bool Is45FMJRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is45FMJRequest(request)) return;
 
@@ -1029,10 +1027,10 @@ public static class Ammo919PSOItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool Is919PSORequest(MedicalGrantRequest request)
+    public static bool Is919PSORequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is919PSORequest(request)) return;
 
@@ -1196,10 +1194,10 @@ public static class Ammo55645FMJItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool Is55645FMJRequest(MedicalGrantRequest request)
+    public static bool Is55645FMJRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is55645FMJRequest(request)) return;
 
@@ -1363,10 +1361,10 @@ public static class Ammo5728SB193ItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool Is5728SB193Request(MedicalGrantRequest request)
+    public static bool Is5728SB193Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is5728SB193Request(request)) return;
 
@@ -1530,10 +1528,10 @@ public static class Ammo939SP5ItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool Is939SP5Request(MedicalGrantRequest request)
+    public static bool Is939SP5Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!Is939SP5Request(request)) return;
 

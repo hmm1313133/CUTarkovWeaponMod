@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -34,10 +33,10 @@ public static class Vipermod1ItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsVipermod1Request(MedicalGrantRequest request) =>
+    public static bool IsVipermod1Request(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsVipermod1Request(request)) return;
         item.id = ItemKey;
@@ -157,10 +156,10 @@ public static class CtrItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsCtrRequest(MedicalGrantRequest request) =>
+    public static bool IsCtrRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsCtrRequest(request)) return;
         item.id = ItemKey;
@@ -280,10 +279,10 @@ public static class Ds150fdeItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsDs150fdeRequest(MedicalGrantRequest request) =>
+    public static bool IsDs150fdeRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsDs150fdeRequest(request)) return;
         item.id = ItemKey;
@@ -402,10 +401,10 @@ public static class AcsItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsAcsRequest(MedicalGrantRequest request) =>
+    public static bool IsAcsRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsAcsRequest(request)) return;
         item.id = ItemKey;
@@ -525,10 +524,10 @@ public static class MoefgItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsMoefgRequest(MedicalGrantRequest request) =>
+    public static bool IsMoefgRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsMoefgRequest(request)) return;
         item.id = ItemKey;
@@ -648,10 +647,10 @@ public static class MoefdeItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsMoefdeRequest(MedicalGrantRequest request) =>
+    public static bool IsMoefdeRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsMoefdeRequest(request)) return;
         item.id = ItemKey;
@@ -771,10 +770,10 @@ public static class MoesgItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsMoesgRequest(MedicalGrantRequest request) =>
+    public static bool IsMoesgRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsMoesgRequest(request)) return;
         item.id = ItemKey;

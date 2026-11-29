@@ -2,7 +2,6 @@ using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;

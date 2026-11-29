@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public static class DRDItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsDRDRequest(MedicalGrantRequest request)
+    public static bool IsDRDRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // 减伤35.8%: 1/(1+a) = 0.642, a = 1/0.642 - 1 = 0.5576
@@ -35,7 +34,7 @@ public static class DRDItemSystem
     public static int WearableVisualOffset = 5;
     public static float DecayRatePerSecond = 1.0f / 19800.0f; // ~5.5h
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsDRDRequest(request)) return;
         item.id = ItemKey;

@@ -7,8 +7,6 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -43,14 +41,14 @@ public static class SKSItemSystem
     private static AudioClip? _cachedRackOpenSound;
     private static AudioClip? _cachedRackCloseSound;
 
-    public static bool IsSKSRequest(MedicalGrantRequest request)
+    public static bool IsSKSRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 配置生成的 SKS 物品实例。
     /// 克隆 rifle 预制体后修改 GunScript 字段。
     /// </summary>
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsSKSRequest(request)) return;
 

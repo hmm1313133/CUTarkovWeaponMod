@@ -5,7 +5,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -32,7 +31,7 @@ public static class ScavPackItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsScavPackRequest(MedicalGrantRequest request)
+    public static bool IsScavPackRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -51,7 +50,7 @@ public static class ScavPackItemSystem
     // 约5小时损坏：5 * 3600 = 18000 秒，每秒衰减 1/18000
     public static float DecayRatePerSecond = 1.0f / 18000.0f;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsScavPackRequest(request)) return;
 

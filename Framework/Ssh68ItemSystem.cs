@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public static class Ssh68ItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsSsh68Request(MedicalGrantRequest request)
+    public static bool IsSsh68Request(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // 减伤33%: 1-1/(1+a)=0.33, a=0.493
@@ -34,7 +33,7 @@ public static class Ssh68ItemSystem
     public static int RecognitionMin = 7;
     public static int WearableVisualOffset = 8;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsSsh68Request(request)) return;
         item.id = ItemKey;

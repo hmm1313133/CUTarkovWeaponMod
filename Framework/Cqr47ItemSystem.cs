@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -45,10 +44,10 @@ public static class Cqr47ItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsCqr47Request(MedicalGrantRequest request) =>
+    public static bool IsCqr47Request(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsCqr47Request(request)) return;
         item.id = ItemKey;

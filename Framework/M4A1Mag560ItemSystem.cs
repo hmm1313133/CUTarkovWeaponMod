@@ -3,7 +3,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using BepInEx;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -21,10 +20,10 @@ public static class M4A1Mag560ItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsMag560Request(MedicalGrantRequest request)
+    public static bool IsMag560Request(WeaponGrantRequest request)
         => request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsMag560Request(request)) return;
 

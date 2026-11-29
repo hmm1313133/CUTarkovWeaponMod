@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -25,7 +24,7 @@ public static class Pvs31aItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsPvs31aRequest(MedicalGrantRequest request)
+    public static bool IsPvs31aRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     public static float Weight = 0.24f;
@@ -43,7 +42,7 @@ public static class Pvs31aItemSystem
         return false;
     }
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsPvs31aRequest(request)) return;
         item.id = ItemKey;

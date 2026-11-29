@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -42,10 +41,10 @@ public static class Ta01nsnItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsTa01nsnRequest(MedicalGrantRequest request) =>
+    public static bool IsTa01nsnRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsTa01nsnRequest(request)) return;
 

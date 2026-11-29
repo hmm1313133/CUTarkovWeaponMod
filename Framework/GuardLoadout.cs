@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using HarmonyLib;
 using UnityEngine;
@@ -171,8 +172,12 @@ internal static class GuardLoadout
         if (!ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemId, out var prefabName))
             return;
 
-        var request = new MedicalGrantRequest(itemId, itemId, 1, "GuardDrop", prefabName);
-        ConsoleSpawnPatch.ConfigureCustomItem(item, request);
+        var request = new WeaponGrantRequest(itemId, itemId, 1, "GuardDrop", prefabName);
+        if (!WeaponItemRegistration.ConfigureWeaponItem(item, request))
+        {
+            item.id = request.ItemKey;
+            item.SetCondition(1f);
+        }
     }
 
     private static string PickWeapon()

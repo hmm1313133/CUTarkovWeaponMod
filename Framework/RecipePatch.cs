@@ -6,8 +6,6 @@ using CUCoreLib.Registries;
 using HarmonyLib;
 using UnityEngine;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>

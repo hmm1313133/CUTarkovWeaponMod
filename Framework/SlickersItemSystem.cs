@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -26,7 +25,7 @@ public static class SlickersItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest? request = null)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest? request = null)
     {
         if (item == null) return;
 
@@ -131,7 +130,7 @@ public static class SlickersItemSystem
 
     public static Sprite? TryLoadIconPublic() => TryLoadIcon();
 
-    public static bool IsSlickersRequest(MedicalGrantRequest request) =>
+    public static bool IsSlickersRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     public static void ResizeColliderToSprite(Item item)

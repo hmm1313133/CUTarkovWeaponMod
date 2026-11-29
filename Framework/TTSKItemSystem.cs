@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -28,7 +27,7 @@ public static class TTSKItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsTTSKRequest(MedicalGrantRequest request)
+    public static bool IsTTSKRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -44,7 +43,7 @@ public static class TTSKItemSystem
     public static float ContainerEncumbranceReduction = 0.5f; // 重量减免 50%
     public static int WearableVisualOffset = 5;           // 穿戴时 sortingOrder 偏移
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsTTSKRequest(request)) return;
 

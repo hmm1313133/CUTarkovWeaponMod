@@ -1,9 +1,9 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -29,7 +29,7 @@ public static class ProFlexItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest? request = null)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest? request = null)
     {
         if (item == null) return;
 
@@ -149,7 +149,7 @@ public static class ProFlexItemSystem
 
     public static Sprite? TryLoadIconPublic() => TryLoadIcon();
 
-    public static bool IsProFlexRequest(MedicalGrantRequest request) =>
+    public static bool IsProFlexRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     public static void ResizeColliderToSprite(Item item)

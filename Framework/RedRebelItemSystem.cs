@@ -8,8 +8,6 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -27,10 +25,10 @@ public static class RedRebelItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsRedRebelRequest(MedicalGrantRequest request)
+    public static bool IsRedRebelRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsRedRebelRequest(request)) return;
 

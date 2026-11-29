@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -29,7 +28,7 @@ public static class IDEAItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsIDEARequest(MedicalGrantRequest request)
+    public static bool IsIDEARequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -46,7 +45,7 @@ public static class IDEAItemSystem
     // 约4小时损坏：4 * 3600 = 14400 秒，每秒衰减 1/14400
     public static float DecayRatePerSecond = 1.0f / 14400.0f;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsIDEARequest(request)) return;
 

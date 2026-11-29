@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -43,10 +42,10 @@ public static class ZhukovSItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsZhukovSRequest(MedicalGrantRequest request) =>
+    public static bool IsZhukovSRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsZhukovSRequest(request)) return;
         item.id = ItemKey;

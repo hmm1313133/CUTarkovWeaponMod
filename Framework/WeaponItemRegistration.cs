@@ -60,8 +60,12 @@ public static class WeaponItemRegistration
         foreach (var spec in WeaponItems.All)
             prefabs[spec.Id] = spec.Prefab;
 
-        // 2. 设置外部物品配置器
-        ConsoleSpawnPatch.ExternalItemConfigurer = ConfigureWeaponItem;
+        // 2. 设置外部物品配置器。医疗 mod 的委托仍是 MedicalGrantRequest，
+        // 这里做一次边界适配：转成自带的 WeaponGrantRequest 后再进入 219 个配置器。
+        // 这是全库唯一保留医疗类型编译期引用的地方（医疗 mod 保持不动）。
+        ConsoleSpawnPatch.ExternalItemConfigurer = (item, request) =>
+            ConfigureWeaponItem(item, new WeaponGrantRequest(
+                request.ItemKey, request.DisplayName, request.Count, request.Source, request.GameItemId));
 
         // 3. 配件安装条件注册
         // MOE AKM 护木需要 Leatherman 工具钳才能安装
@@ -206,7 +210,7 @@ public static class WeaponItemRegistration
             Plugin.Log.LogWarning($"[WeaponRegistration] Copied gun useAction to network item '{item.id}'.");
         }
 
-        var request = new MedicalGrantRequest(item.id, item.id, 1, "network", item.id);
+        var request = new WeaponGrantRequest(item.id, item.id, 1, "network", item.id);
         return ConfigureWeaponItem(item, request);
     }
 
@@ -214,7 +218,7 @@ public static class WeaponItemRegistration
     /// 配置枪械/弹匣/弹药物品实例。
     /// 返回 true 表示已处理，false 表示不是枪械物品（交给其他处理器）。
     /// </summary>
-    internal static bool ConfigureWeaponItem(Item item, MedicalGrantRequest request)
+    internal static bool ConfigureWeaponItem(Item item, WeaponGrantRequest request)
     {
         // 枪械
         if (MP133ItemSystem.IsMP133Request(request))

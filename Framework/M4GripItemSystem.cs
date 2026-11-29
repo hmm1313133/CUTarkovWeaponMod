@@ -1,7 +1,6 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -34,10 +33,10 @@ public static class Td120001ItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsTd120001Request(MedicalGrantRequest request) =>
+    public static bool IsTd120001Request(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsTd120001Request(request)) return;
         item.id = ItemKey;
@@ -156,10 +155,10 @@ public static class StarkArrgItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsStarkArrgRequest(MedicalGrantRequest request) =>
+    public static bool IsStarkArrgRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsStarkArrgRequest(request)) return;
         item.id = ItemKey;
@@ -278,10 +277,10 @@ public static class MiadItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsMiadRequest(MedicalGrantRequest request) =>
+    public static bool IsMiadRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsMiadRequest(request)) return;
         item.id = ItemKey;
@@ -401,10 +400,10 @@ public static class F1st2pcItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsF1st2pcRequest(MedicalGrantRequest request) =>
+    public static bool IsF1st2pcRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsF1st2pcRequest(request)) return;
         item.id = ItemKey;
@@ -524,10 +523,10 @@ public static class ErgoItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsErgoRequest(MedicalGrantRequest request) =>
+    public static bool IsErgoRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsErgoRequest(request)) return;
         item.id = ItemKey;

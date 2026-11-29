@@ -1,7 +1,5 @@
 ﻿using System;
 using HarmonyLib;
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>

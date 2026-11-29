@@ -7,8 +7,6 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -43,10 +41,10 @@ public static class RPDItemSystem
     private static AudioClip? _cachedRackOpenSound;
     private static AudioClip? _cachedRackCloseSound;
 
-    public static bool IsRPDRequest(MedicalGrantRequest request)
+    public static bool IsRPDRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsRPDRequest(request)) return;
 

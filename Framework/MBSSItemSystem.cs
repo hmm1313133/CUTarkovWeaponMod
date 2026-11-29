@@ -7,7 +7,6 @@ using BepInEx;
 using CUCoreLib.Data;
 using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -36,7 +35,7 @@ public static class MBSSItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsMBSSRequest(MedicalGrantRequest request)
+    public static bool IsMBSSRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -50,7 +49,7 @@ public static class MBSSItemSystem
     public static float ContainerMaxWeightPerItem = 1f; // 单物品最大重量 1u
     public static int WearableVisualOffset = 5;         // 穿戴时 sortingOrder 偏移
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsMBSSRequest(request)) return;
 

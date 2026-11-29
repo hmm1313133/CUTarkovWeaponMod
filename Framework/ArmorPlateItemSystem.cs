@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -28,10 +27,10 @@ public static class ArmorPlateItemSystem
     private static Sprite? _cachedCheapIcon;
     private static Sprite? _cachedAdvancedIcon;
 
-    public static bool IsCheapPlateRequest(MedicalGrantRequest request)
+    public static bool IsCheapPlateRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(CheapPlateKey, StringComparison.OrdinalIgnoreCase);
 
-    public static bool IsAdvancedPlateRequest(MedicalGrantRequest request)
+    public static bool IsAdvancedPlateRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(AdvancedPlateKey, StringComparison.OrdinalIgnoreCase);
 
     // === 数值 ===
@@ -41,7 +40,7 @@ public static class ArmorPlateItemSystem
     public static int AdvancedValue = 22;
     public static int RecognitionMin = 2;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (IsCheapPlateRequest(request))
         {

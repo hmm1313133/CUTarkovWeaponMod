@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public static class ExfilItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedWornIcon;
 
-    public static bool IsExfilRequest(MedicalGrantRequest request)
+    public static bool IsExfilRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     // 减伤40%: 1-1/(1+a)=0.4, a=0.667
@@ -34,7 +33,7 @@ public static class ExfilItemSystem
     public static int RecognitionMin = 7;
     public static int WearableVisualOffset = 8;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsExfilRequest(request)) return;
         item.id = ItemKey;

@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -28,10 +27,10 @@ public static class GlockAwlwItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsAwlwRequest(MedicalGrantRequest request) =>
+    public static bool IsAwlwRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsAwlwRequest(request)) return;
         item.id = ItemKey;

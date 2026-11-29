@@ -3,7 +3,6 @@ using CUTarkovWeaponMod.Core;
 using System;
 using System.Linq;
 using System.Reflection;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;

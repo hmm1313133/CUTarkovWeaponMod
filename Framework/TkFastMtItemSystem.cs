@@ -1,9 +1,9 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -29,7 +29,7 @@ public static class TkFastMtItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest? request = null)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest? request = null)
     {
         if (item == null) return;
         item.id = ItemKey;
@@ -141,7 +141,7 @@ public static class TkFastMtItemSystem
 
     public static Sprite? TryLoadIconPublic() => TryLoadIcon();
 
-    public static bool IsTkFastMtRequest(MedicalGrantRequest request) =>
+    public static bool IsTkFastMtRequest(WeaponGrantRequest request) =>
         request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
     public static void ResizeColliderToSprite(Item item)

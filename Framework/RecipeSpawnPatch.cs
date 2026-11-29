@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 
 using HarmonyLib;
@@ -143,8 +144,12 @@ public static class RecipeSpawnPatch
                 }
 
                 // 配置自定义物品（复用 ConsoleSpawnPatch 的逻辑）
-                var request = new MedicalGrantRequest(resultId, resultId, 1, "RecipeSpawn", prefabName);
-                ConsoleSpawnPatch.ConfigureCustomItem(item, request);
+                var request = new WeaponGrantRequest(resultId, resultId, 1, "RecipeSpawn", prefabName);
+                if (!WeaponItemRegistration.ConfigureWeaponItem(item, request))
+                {
+                    item.id = request.ItemKey;
+                    item.SetCondition(1f);
+                }
 
                 // 设置耐久（复刻原版：condition = resultCondition * conditionMult）
                 item.condition = resultCondition * conditionMult;

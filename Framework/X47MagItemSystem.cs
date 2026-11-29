@@ -3,7 +3,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using BepInEx;
-using CUTarkovMedicalMod.Framework;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -22,10 +21,10 @@ public static class X47MagItemSystem
     private static Sprite? _cachedIcon;
     private static Sprite? _cachedDrumVisual;
 
-    public static bool IsX47MagRequest(MedicalGrantRequest request)
+    public static bool IsX47MagRequest(WeaponGrantRequest request)
         => request != null && request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsX47MagRequest(request)) return;
 

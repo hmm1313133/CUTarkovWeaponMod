@@ -7,8 +7,6 @@ using BepInEx;
 using HarmonyLib;
 using UnityEngine;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -26,10 +24,10 @@ public static class M2SwordItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsM2SwordRequest(MedicalGrantRequest request)
+    public static bool IsM2SwordRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsM2SwordRequest(request)) return;
 

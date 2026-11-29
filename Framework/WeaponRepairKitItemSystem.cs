@@ -6,8 +6,6 @@ using BepInEx;
 using HarmonyLib;
 using UnityEngine;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -29,10 +27,10 @@ public static class WeaponRepairKitItemSystem
 
     private static Sprite? _cachedIcon;
 
-    public static bool IsRepairKitRequest(MedicalGrantRequest request)
+    public static bool IsRepairKitRequest(WeaponGrantRequest request)
         => request.ItemKey.Equals(ItemKey, StringComparison.OrdinalIgnoreCase);
 
-    public static void ConfigureSpawnedItem(Item item, MedicalGrantRequest request)
+    public static void ConfigureSpawnedItem(Item item, WeaponGrantRequest request)
     {
         if (!IsRepairKitRequest(request)) return;
 
