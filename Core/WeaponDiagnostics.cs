@@ -25,21 +25,24 @@ public static class WeaponDiagnostics
         _log = log;
         // 顺带注入全局 WeaponLog，使其它 Core 文件在 Plugin.cs 未定稿时也能正常输出日志。
         WeaponLog.Source = log;
+        _issues.Clear();
     }
 
     public static IReadOnlyList<string> Issues => _issues;
 
     /// <summary>
-    /// 通用自检：清空 issues，安全枚举本程序集类型；任何类型加载异常由
-    /// SafeTypes 内部吞掉（空 catch 检查），不再引用任何领域类型。
+    /// 通用自检：安全枚举本程序集类型，并把单一物品表的一致性结果汇入 issues。
+    /// 不清空 issues —— 之前 Run(stage,...) 阶段累积的失败项必须保留到启动汇总。
+    /// 只校验权威数据（Id / Prefab），不触碰 Tags/Weight/Value 等推断玩法数值。
     /// </summary>
     public static void Validate()
     {
-        _issues.Clear();
         try
         {
             var asm = typeof(WeaponDiagnostics).Assembly;
             foreach (var _ in SafeTypes(asm)) { /* 触发一次类型枚举，异常一律静默降级 */ }
+            foreach (var issue in WeaponCatalogConsistency.Validate())
+                Issue(issue);
         }
         catch (Exception ex)
         {

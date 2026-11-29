@@ -3,9 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using CUTarkovMedicalMod.Framework;
+using CUTarkovWeaponMod.Core;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
+// 数据层单一事实来源：id 清单与 id→prefab 映射已收敛到 CUTarkovWeaponMod.Core.WeaponItems，
+// 禁止再在本文件（或任何其它文件）手写第二份 id 清单 / prefab 赋值。
+// 仅使用权威数据 Id / Prefab；玩法数值与注册时机（Item.SetupItems Postfix、
+// ConfigureWeaponItem 分发、EnsureRegisteredInItemTable）本阶段保持不动。
 
 /// <summary>
 /// 枪械物品注册系统。
@@ -14,447 +19,46 @@ namespace CUTarkovWeaponMod.Framework;
 public static class WeaponItemRegistration
 {
     /// <summary>
-    /// 所有武器物品 ID 集合（16 枪械/近战 + 31 护甲/插板 + 10 弹匣 + 9 弹药 = 66 个）。
-    /// 用于 CUCoreLib 模式下将武器物品注册到 ItemRegistry。
+    /// 所有武器物品 ID 集合。已从 CUTarkovWeaponMod.Core.WeaponItems.Ids 派生（单一事实来源），
+    /// 不再手写第二份 id 清单；保留 public static readonly 可见性供其它文件消费。
     /// </summary>
-    public static readonly HashSet<string> WeaponItemIds = new(StringComparer.OrdinalIgnoreCase)
-    {
-        // 枪械/近战
-        MP133ItemSystem.ItemKey, MP153ItemSystem.ItemKey, SKSItemSystem.ItemKey,
-        SksA5MagItemSystem.ItemKey, SksIntegralMagItemSystem.ItemKey,
-        UasSksItemSystem.ItemKey, TapcoIntrafuseItemSystem.ItemKey,
-        HexagonSksItemSystem.ItemKey, Wt0032_1ItemSystem.ItemKey,
-        SksMcItemSystem.ItemKey, Mtu017ItemSystem.ItemKey,
-        SrvvAkmItemSystem.ItemKey, Dtk4mItemSystem.ItemKey, DtkpItemSystem.ItemKey,
-        Ac858ItemSystem.ItemKey, HekateDt338ItemSystem.ItemKey, Tmb338lmItemSystem.ItemKey,
-        Tsm338lmItemSystem.ItemKey, AxmcGripItemSystem.ItemKey,
-        Dvl10SilencedItemSystem.ItemKey,
-        AXMCItemSystem.ItemKey, DVL10ItemSystem.ItemKey, AKMItemSystem.ItemKey,
-        DeagleItemSystem.ItemKey, Glock17ItemSystem.ItemKey, M4A1ItemSystem.ItemKey,
-        P90ItemSystem.ItemKey, UMP45ItemSystem.ItemKey, RPDItemSystem.ItemKey,
-        RedRebelItemSystem.ItemKey, M2SwordItemSystem.ItemKey, USPItemSystem.ItemKey,
-        VSSItemSystem.ItemKey,
-        AA12ItemSystem.ItemKey,
-        // 护甲/胸挂
-        MBSSItemSystem.ItemKey,
-        TV115ItemSystem.ItemKey,
-        TV110ItemSystem.ItemKey,
-        SPPCV2ItemSystem.ItemKey,
-        MK4AItemSystem.ItemKey,
-        SiegeRItemSystem.ItemKey,
-        SixB516ItemSystem.ItemKey,
-        TTSKItemSystem.ItemKey,
-        AVSTEItemSystem.ItemKey,
-        LV119ItemSystem.ItemKey,
-        SixB45ItemSystem.ItemKey,
-        IDEAItemSystem.ItemKey,
-        BankRobberItemSystem.ItemKey,
-        Type56ItemSystem.ItemKey,
-        WTChestRigItemSystem.ItemKey,
-        LBCRItemSystem.ItemKey,
-        CommandoItemSystem.ItemKey,
-        UmkaItemSystem.ItemKey,
-        BlackRockItemSystem.ItemKey,
-        PACAItemSystem.ItemKey,
-        MFUNItemSystem.ItemKey,
-        DRDItemSystem.ItemKey,
-        ThorItemSystem.ItemKey,
-        TrooperItemSystem.ItemKey,
-        SixB13ItemSystem.ItemKey,
-        HPCItemSystem.ItemKey,
-        GzhelKItemSystem.ItemKey,
-        RedutT5ItemSystem.ItemKey,
-        SlickItemSystem.ItemKey,
-        HGridItemSystem.ItemKey,
-        SixB43ItemSystem.ItemKey,
-        ArmorPlateItemSystem.CheapPlateKey,
-        ArmorPlateItemSystem.AdvancedPlateKey,
-        RysTItemSystem.ItemKey,
-        ExfilItemSystem.ItemKey,
-        UlachItemSystem.ItemKey,
-        B47ItemSystem.ItemKey,
-        Ssh68ItemSystem.ItemKey,
-        CalmanItemSystem.ItemKey,
-        LK3FItemSystem.ItemKey,
-        FastMtItemSystem.ItemKey,
-        Pvs14ItemSystem.ItemKey,
-        Gpnvg18ItemSystem.ItemKey,
-        Pvs31aItemSystem.ItemKey,
-        T7ThermalItemSystem.ItemKey,
-        ReadyPackItemSystem.ItemKey,
-        PartizanItemSystem.ItemKey,
-        DayPackItemSystem.ItemKey,
-        BerkutItemSystem.ItemKey,
-        ScavPackItemSystem.ItemKey,
-        MysteryRanch2DayItemSystem.ItemKey,
-        PilgrimItemSystem.ItemKey,
-        SsoAttack2ItemSystem.ItemKey,
-        SH118ItemSystem.ItemKey,
-        LBT2670ItemSystem.ItemKey,
-        // 弹匣
-        AXMCMagItemSystem.ItemKey, DVL10MagItemSystem.ItemKey, AKMMagItemSystem.ItemKey,
-        DeagleMagItemSystem.ItemKey, Glock17MagItemSystem.ItemKey, M4A1MagItemSystem.ItemKey,
-        M4A1Mag560ItemSystem.ItemKey,
-        P90MagItemSystem.ItemKey, UMP45MagItemSystem.ItemKey, RPDMagItemSystem.ItemKey,
-        USPMagItemSystem.ItemKey, X47MagItemSystem.ItemKey,
-        VSSMagItemSystem.ItemKey,
-        AA12MagItemSystem.ItemKey,
-        GlockBigStickMagItemSystem.ItemKey, GlockG50MagItemSystem.ItemKey,
-        Ammo76251BPZItemSystem.ItemKey, Ammo76239SPItemSystem.ItemKey, Ammo12g85ItemSystem.ItemKey,
-        Ammo338UCWItemSystem.ItemKey, Ammo50CopperItemSystem.ItemKey, Ammo45FMJItemSystem.ItemKey,
-        Ammo919PSOItemSystem.ItemKey, Ammo55645FMJItemSystem.ItemKey, Ammo5728SB193ItemSystem.ItemKey,
-        Ammo939SP5ItemSystem.ItemKey,
-        // 弹药盒（不在世界刷新，仅注册/控制台/配方）
-        "box_338ucw", "box_76251bpz", "box_50copper", "box_12g85",
-        "box_76239sp", "box_55645fmj", "box_939sp5", "box_45fmj",
-        "box_919pso", "box_5728sb193",
-        WeaponRepairKitItemSystem.ItemKey,
-        Tep300ItemSystem.ItemKey,
-        ProFlexItemSystem.ItemKey,
-        CrackersItemSystem.ItemKey,
-        CroutonsItemSystem.ItemKey,
-        SlickersItemSystem.ItemKey,
-        TarkerItemSystem.ItemKey,
-        AlyonkaItemSystem.ItemKey,
-        SugarItemSystem.ItemKey,
-        IskraItemSystem.ItemKey,
-        MreItemSystem.ItemKey,
-        PeasItemSystem.ItemKey,
-        NoodlesItemSystem.ItemKey,
-        CookedNoodlesItemSystem.ItemKey,
-        TkFastMtItemSystem.ItemKey,
-        FastVisorItemSystem.ItemKey,
-        FastVisor2ItemSystem.ItemKey,
-        HexagonAKMSuppressorItemSystem.ItemKey,
-        DynacompItemSystem.ItemKey,
-        Dtk1ItemSystem.ItemKey,
-        MoeAkmItemSystem.ItemKey,
-        MoeSlItemSystem.ItemKey,
-        ViperItemSystem.ItemKey,
-        KacRisItemSystem.ItemKey,
-        SmrMk16ItemSystem.ItemKey,
-        AdarWoodItemSystem.ItemKey,
-        LvoaItemSystem.ItemKey,
-        M4LongBarrelItemSystem.ItemKey,
-        Rotor43ItemSystem.ItemKey,
-        Nt4ItemSystem.ItemKey,
-        SakerItemSystem.ItemKey,
-        Kx3ItemSystem.ItemKey,
-        Vp09ItemSystem.ItemKey,
-        Rotor43762ItemSystem.ItemKey,
-        HexagonAkHandguardItemSystem.ItemKey,
-        B10mB19ItemSystem.ItemKey,
-        WasrItemSystem.ItemKey,
-        AkmLItemSystem.ItemKey,
-        Rk3ItemSystem.ItemKey,
-        Mg47ItemSystem.ItemKey,
-        Ags74ItemSystem.ItemKey,
-        Td120001ItemSystem.ItemKey,
-        StarkArrgItemSystem.ItemKey,
-        MiadItemSystem.ItemKey,
-        F1st2pcItemSystem.ItemKey,
-        ErgoItemSystem.ItemKey,
-        Vipermod1ItemSystem.ItemKey,
-        CtrItemSystem.ItemKey,
-        Ds150fdeItemSystem.ItemKey,
-        AcsItemSystem.ItemKey,
-        MoefgItemSystem.ItemKey,
-        MoefdeItemSystem.ItemKey,
-        MoesgItemSystem.ItemKey,
-        PdcItemSystem.ItemKey,
-        MrsItemSystem.ItemKey,
-        Eotech553ItemSystem.ItemKey,
-        Hhs1ItemSystem.ItemKey,
-        SpecterDrItemSystem.ItemKey,
-        Monstr2x32ItemSystem.ItemKey,
-        Ta01nsnItemSystem.ItemKey,
-        RazorHdItemSystem.ItemKey,
-        Pm2ItemSystem.ItemKey,
-        OpforAak7ItemSystem.ItemKey,
-        KochergaItemSystem.ItemKey,
-        ZhukovSItemSystem.ItemKey,
-        Cqr47ItemSystem.ItemKey,
-        LasTac2ItemSystem.ItemKey,
-        Klesch2UItemSystem.ItemKey,
-        BaldrProItemSystem.ItemKey,
-        TblItemSystem.ItemKey,
-        // 前握把（垂直握把）
-        ShiftForegripItemSystem.ItemKey,
-        Se5ForegripItemSystem.ItemKey,
-        Rk0ForegripItemSystem.ItemKey,
-        Rk2ForegripItemSystem.ItemKey,
-        B25ur1ForegripItemSystem.ItemKey,
-        CobraForegripItemSystem.ItemKey,
-        P2ForegripItemSystem.ItemKey,
-        AfgForegripItemSystem.ItemKey,
-        LeathermanItemSystem.ItemKey,
-        WeaponRoomKeycardItemSystem.ItemKey,
-        BlueAreaKeycardItemSystem.ItemKey,
-        RedAreaKeycardItemSystem.ItemKey,
-        // 格洛克配件（套筒/基座/枪管/枪口）
-        GlockViperCutItemSystem.ItemKey,
-        GlockPs9ItemSystem.ItemKey,
-        GlockUm3ItemSystem.ItemKey,
-        GlockAwlwItemSystem.ItemKey,
-        GlockG3PortItemSystem.ItemKey,
-        GlockLw9ItemSystem.ItemKey,
-        GlockOsprey9ItemSystem.ItemKey,
-        GlockSrd9ItemSystem.ItemKey,
-        // 战术速瞄
-        DeltaPointItemSystem.ItemKey,
-        AcroP1ItemSystem.ItemKey,
-        // P90 枪口消音器
-        P90AttenuatorItemSystem.ItemKey,
-        // UMP 枪口消音器
-        UmpOemItemSystem.ItemKey,
-    };
+    public static readonly HashSet<string> WeaponItemIds =
+        new(WeaponItems.Ids, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>判断是否为武器模组自定义物品 ID</summary>
-    public static bool IsWeaponItem(string id) => WeaponItemIds.Contains(id);
+    public static bool IsWeaponItem(string id) => WeaponItems.IsWeaponItem(id);
+
+    /// <summary>
+    /// 一致性断言（fail-fast）：单一物品表必须为 219 条且每条 Prefab 非空，否则拒绝注册，
+    /// 与 WeaponItems 静态构造对重复 id 的 fail-fast 策略一致。
+    /// 仅校验权威数据（Id 数量 / Prefab），不触碰任何推断玩法数值。
+    /// </summary>
+    private static void ValidateWeaponCatalog()
+    {
+        if (WeaponItems.All.Count != 219)
+            throw new InvalidOperationException(
+                $"[WeaponCatalog] WeaponItems.All.Count = {WeaponItems.All.Count}, expected 219; " +
+                "single source of truth is inconsistent, registration aborted (fail-fast).");
+        foreach (var spec in WeaponItems.All)
+            if (string.IsNullOrEmpty(spec.Prefab))
+                throw new InvalidOperationException(
+                    $"[WeaponCatalog] spec {spec.Id} has empty Prefab; registration aborted (fail-fast).");
+    }
 
     /// <summary>
     /// 注册所有枪械物品到控制台生成系统和物品配置系统。
     /// </summary>
     public static void Register()
     {
+        // 一致性断言：单一物品表条目数与 Prefab 完整性（fail-fast）
+        ValidateWeaponCatalog();
+
         // 1. 注册枪械/弹匣/弹药的预制体映射到 ConsoleSpawnPatch
         var prefabs = ConsoleSpawnPatch.CustomItemPrefabs;
 
-        // 枪械类
-        prefabs[MP133ItemSystem.ItemKey] = "shotgun";
-        prefabs[MP153ItemSystem.ItemKey] = "shotgun";
-        prefabs[SKSItemSystem.ItemKey] = "rifle";
-        prefabs[SksA5MagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[SksIntegralMagItemSystem.ItemKey] = "bruisekit";
-        prefabs[UasSksItemSystem.ItemKey] = "bruisekit";
-        prefabs[TapcoIntrafuseItemSystem.ItemKey] = "bruisekit";
-        prefabs[HexagonSksItemSystem.ItemKey] = "bruisekit";
-        prefabs[Wt0032_1ItemSystem.ItemKey] = "bruisekit";
-        prefabs[SksMcItemSystem.ItemKey] = "bruisekit";
-        prefabs[Mtu017ItemSystem.ItemKey] = "bruisekit";
-        prefabs[SrvvAkmItemSystem.ItemKey] = "bruisekit";
-        prefabs[Dtk4mItemSystem.ItemKey] = "bruisekit";
-        prefabs[DtkpItemSystem.ItemKey] = "bruisekit";
-        prefabs[Ac858ItemSystem.ItemKey] = "bruisekit";
-        prefabs[HekateDt338ItemSystem.ItemKey] = "bruisekit";
-        prefabs[Tmb338lmItemSystem.ItemKey] = "bruisekit";
-        prefabs[Tsm338lmItemSystem.ItemKey] = "bruisekit";
-        prefabs[AxmcGripItemSystem.ItemKey] = "bruisekit";
-        prefabs[Dvl10SilencedItemSystem.ItemKey] = "bruisekit";
-        prefabs[AXMCItemSystem.ItemKey] = "rifle";
-        prefabs[DVL10ItemSystem.ItemKey] = "rifle";
-        prefabs[AKMItemSystem.ItemKey] = "rifle";
-        prefabs[DeagleItemSystem.ItemKey] = "pistol";
-        prefabs[Glock17ItemSystem.ItemKey] = "pistol";
-        prefabs[M4A1ItemSystem.ItemKey] = "rifle";
-        prefabs[P90ItemSystem.ItemKey] = "rifle";
-        prefabs[UMP45ItemSystem.ItemKey] = "rifle";
-        prefabs[RPDItemSystem.ItemKey] = "rifle";
-        prefabs[RedRebelItemSystem.ItemKey] = "bruisekit";
-        prefabs[M2SwordItemSystem.ItemKey] = "bruisekit";
-        prefabs[USPItemSystem.ItemKey] = "pistol";
-        prefabs[VSSItemSystem.ItemKey] = "rifle";
-        prefabs[AA12ItemSystem.ItemKey] = "rifle";
-
-        // 配件
-        prefabs[HexagonAKMSuppressorItemSystem.ItemKey] = "bruisekit";
-        prefabs[DynacompItemSystem.ItemKey] = "bruisekit";
-        prefabs[Dtk1ItemSystem.ItemKey] = "bruisekit";
-        prefabs[MoeAkmItemSystem.ItemKey] = "bruisekit";
-        prefabs[MoeSlItemSystem.ItemKey] = "bruisekit";
-        prefabs[ViperItemSystem.ItemKey] = "bruisekit";
-        prefabs[KacRisItemSystem.ItemKey] = "bruisekit";
-        prefabs[SmrMk16ItemSystem.ItemKey] = "bruisekit";
-        prefabs[AdarWoodItemSystem.ItemKey] = "bruisekit";
-        prefabs[LvoaItemSystem.ItemKey] = "bruisekit";
-        prefabs[M4LongBarrelItemSystem.ItemKey] = "bruisekit";
-        prefabs[Rotor43ItemSystem.ItemKey] = "bruisekit";
-        prefabs[Nt4ItemSystem.ItemKey] = "bruisekit";
-        prefabs[SakerItemSystem.ItemKey] = "bruisekit";
-        prefabs[Kx3ItemSystem.ItemKey] = "bruisekit";
-        prefabs[Vp09ItemSystem.ItemKey] = "bruisekit";
-        prefabs[Rotor43762ItemSystem.ItemKey] = "bruisekit";
-        prefabs[HexagonAkHandguardItemSystem.ItemKey] = "bruisekit";
-        prefabs[B10mB19ItemSystem.ItemKey] = "bruisekit";
-        prefabs[WasrItemSystem.ItemKey] = "bruisekit";
-        prefabs[AkmLItemSystem.ItemKey] = "bruisekit";
-        prefabs[Rk3ItemSystem.ItemKey] = "bruisekit";
-        prefabs[Mg47ItemSystem.ItemKey] = "bruisekit";
-        prefabs[Ags74ItemSystem.ItemKey] = "bruisekit";
-        prefabs[Td120001ItemSystem.ItemKey] = "bruisekit";
-        prefabs[StarkArrgItemSystem.ItemKey] = "bruisekit";
-        prefabs[MiadItemSystem.ItemKey] = "bruisekit";
-        prefabs[F1st2pcItemSystem.ItemKey] = "bruisekit";
-        prefabs[ErgoItemSystem.ItemKey] = "bruisekit";
-        prefabs[Vipermod1ItemSystem.ItemKey] = "bruisekit";
-        prefabs[CtrItemSystem.ItemKey] = "bruisekit";
-        prefabs[Ds150fdeItemSystem.ItemKey] = "bruisekit";
-        prefabs[AcsItemSystem.ItemKey] = "bruisekit";
-        prefabs[MoefgItemSystem.ItemKey] = "bruisekit";
-        prefabs[MoefdeItemSystem.ItemKey] = "bruisekit";
-        prefabs[MoesgItemSystem.ItemKey] = "bruisekit";
-        prefabs[PdcItemSystem.ItemKey] = "bruisekit";
-        prefabs[MrsItemSystem.ItemKey] = MrsItemSystem.BaseGameItemId;
-        prefabs[Eotech553ItemSystem.ItemKey] = Eotech553ItemSystem.BaseGameItemId;
-        prefabs[Hhs1ItemSystem.ItemKey] = Hhs1ItemSystem.BaseGameItemId;
-        prefabs[SpecterDrItemSystem.ItemKey] = SpecterDrItemSystem.BaseGameItemId;
-        prefabs[Monstr2x32ItemSystem.ItemKey] = Monstr2x32ItemSystem.BaseGameItemId;
-        prefabs[Ta01nsnItemSystem.ItemKey] = Ta01nsnItemSystem.BaseGameItemId;
-        prefabs[RazorHdItemSystem.ItemKey] = RazorHdItemSystem.BaseGameItemId;
-        prefabs[Pm2ItemSystem.ItemKey] = Pm2ItemSystem.BaseGameItemId;
-        prefabs[OpforAak7ItemSystem.ItemKey] = "bruisekit";
-        prefabs[KochergaItemSystem.ItemKey] = "bruisekit";
-        prefabs[ZhukovSItemSystem.ItemKey] = "bruisekit";
-        prefabs[Cqr47ItemSystem.ItemKey] = "bruisekit";
-        prefabs[LasTac2ItemSystem.ItemKey] = LasTac2ItemSystem.BaseGameItemId;
-        prefabs[Klesch2UItemSystem.ItemKey] = Klesch2UItemSystem.BaseGameItemId;
-        prefabs[BaldrProItemSystem.ItemKey] = BaldrProItemSystem.BaseGameItemId;
-        prefabs[TblItemSystem.ItemKey] = TblItemSystem.BaseGameItemId;
-        prefabs[ShiftForegripItemSystem.ItemKey] = "bruisekit";
-        prefabs[Se5ForegripItemSystem.ItemKey] = "bruisekit";
-        prefabs[Rk0ForegripItemSystem.ItemKey] = "bruisekit";
-        prefabs[Rk2ForegripItemSystem.ItemKey] = "bruisekit";
-        prefabs[B25ur1ForegripItemSystem.ItemKey] = "bruisekit";
-        prefabs[CobraForegripItemSystem.ItemKey] = "bruisekit";
-        prefabs[P2ForegripItemSystem.ItemKey] = "bruisekit";
-        prefabs[AfgForegripItemSystem.ItemKey] = "bruisekit";
-        // 格洛克配件（套筒/基座/枪管/枪口）
-        prefabs[GlockViperCutItemSystem.ItemKey] = "bruisekit";
-        prefabs[GlockPs9ItemSystem.ItemKey] = "bruisekit";
-        prefabs[GlockUm3ItemSystem.ItemKey] = "bruisekit";
-        prefabs[GlockAwlwItemSystem.ItemKey] = "bruisekit";
-        prefabs[GlockG3PortItemSystem.ItemKey] = "bruisekit";
-        prefabs[GlockLw9ItemSystem.ItemKey] = "bruisekit";
-        prefabs[GlockOsprey9ItemSystem.ItemKey] = "bruisekit";
-        prefabs[GlockSrd9ItemSystem.ItemKey] = "bruisekit";
-        // 战术速瞄
-        prefabs[DeltaPointItemSystem.ItemKey] = "bruisekit";
-        prefabs[AcroP1ItemSystem.ItemKey] = "bruisekit";
-        // P90 枪口消音器
-        prefabs[P90AttenuatorItemSystem.ItemKey] = "bruisekit";
-        // UMP 枪口消音器
-        prefabs[UmpOemItemSystem.ItemKey] = "bruisekit";
-
-        // 工具
-        prefabs[LeathermanItemSystem.ItemKey] = "bruisekit";
-        prefabs[WeaponRoomKeycardItemSystem.ItemKey] = "bruisekit";
-        prefabs[BlueAreaKeycardItemSystem.ItemKey] = "bruisekit";
-        prefabs[RedAreaKeycardItemSystem.ItemKey] = "bruisekit";
-
-        // 护甲/胸挂
-        prefabs[MBSSItemSystem.ItemKey] = "bruisekit";
-        prefabs[TV115ItemSystem.ItemKey] = "bruisekit";
-        prefabs[TV110ItemSystem.ItemKey] = "bruisekit";
-        prefabs[SPPCV2ItemSystem.ItemKey] = "bruisekit";
-        prefabs[MK4AItemSystem.ItemKey] = "bruisekit";
-        prefabs[SiegeRItemSystem.ItemKey] = "bruisekit";
-        prefabs[SixB516ItemSystem.ItemKey] = "bruisekit";
-        prefabs[TTSKItemSystem.ItemKey] = "bruisekit";
-        prefabs[AVSTEItemSystem.ItemKey] = "bruisekit";
-        prefabs[LV119ItemSystem.ItemKey] = "bruisekit";
-        prefabs[SixB45ItemSystem.ItemKey] = "bruisekit";
-        prefabs[IDEAItemSystem.ItemKey] = "bruisekit";
-        prefabs[BankRobberItemSystem.ItemKey] = "bruisekit";
-        prefabs[Type56ItemSystem.ItemKey] = "bruisekit";
-        prefabs[WTChestRigItemSystem.ItemKey] = "bruisekit";
-        prefabs[LBCRItemSystem.ItemKey] = "bruisekit";
-        prefabs[CommandoItemSystem.ItemKey] = "bruisekit";
-        prefabs[UmkaItemSystem.ItemKey] = "bruisekit";
-        prefabs[BlackRockItemSystem.ItemKey] = "bruisekit";
-        prefabs[PACAItemSystem.ItemKey] = "bruisekit";
-        prefabs[MFUNItemSystem.ItemKey] = "bruisekit";
-        prefabs[DRDItemSystem.ItemKey] = "bruisekit";
-        prefabs[ThorItemSystem.ItemKey] = "bruisekit";
-        prefabs[TrooperItemSystem.ItemKey] = "bruisekit";
-        prefabs[SixB13ItemSystem.ItemKey] = "bruisekit";
-        prefabs[HPCItemSystem.ItemKey] = "bruisekit";
-        prefabs[GzhelKItemSystem.ItemKey] = "bruisekit";
-        prefabs[RedutT5ItemSystem.ItemKey] = "bruisekit";
-        prefabs[SlickItemSystem.ItemKey] = "bruisekit";
-        prefabs[HGridItemSystem.ItemKey] = "bruisekit";
-        prefabs[SixB43ItemSystem.ItemKey] = "bruisekit";
-        prefabs[ArmorPlateItemSystem.CheapPlateKey] = "bruisekit";
-        prefabs[ArmorPlateItemSystem.AdvancedPlateKey] = "bruisekit";
-        prefabs[RysTItemSystem.ItemKey] = "bruisekit";
-        prefabs[ExfilItemSystem.ItemKey] = "bruisekit";
-        prefabs[UlachItemSystem.ItemKey] = "bruisekit";
-        prefabs[B47ItemSystem.ItemKey] = "bruisekit";
-        prefabs[Ssh68ItemSystem.ItemKey] = "bruisekit";
-        prefabs[CalmanItemSystem.ItemKey] = "bruisekit";
-        prefabs[LK3FItemSystem.ItemKey] = "bruisekit";
-        prefabs[FastMtItemSystem.ItemKey] = "bruisekit";
-        prefabs[Pvs14ItemSystem.ItemKey] = "bruisekit";
-        prefabs[Gpnvg18ItemSystem.ItemKey] = "bruisekit";
-        prefabs[Pvs31aItemSystem.ItemKey] = "bruisekit";
-        prefabs[T7ThermalItemSystem.ItemKey] = "bruisekit";
-        prefabs[ReadyPackItemSystem.ItemKey] = "bruisekit";
-        prefabs[PartizanItemSystem.ItemKey] = "bruisekit";
-        prefabs[DayPackItemSystem.ItemKey] = "bruisekit";
-        prefabs[BerkutItemSystem.ItemKey] = "bruisekit";
-        prefabs[ScavPackItemSystem.ItemKey] = "bruisekit";
-        prefabs[MysteryRanch2DayItemSystem.ItemKey] = "bruisekit";
-        prefabs[PilgrimItemSystem.ItemKey] = "bruisekit";
-        prefabs[SsoAttack2ItemSystem.ItemKey] = "bruisekit";
-        prefabs[SH118ItemSystem.ItemKey] = "bruisekit";
-        prefabs[LBT2670ItemSystem.ItemKey] = "bruisekit";
-
-        // 弹匣类
-        prefabs[AXMCMagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[DVL10MagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[AKMMagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[X47MagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[DeagleMagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[Glock17MagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[GlockBigStickMagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[GlockG50MagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[M4A1MagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[M4A1Mag560ItemSystem.ItemKey] = "riflemagazine";
-        prefabs[P90MagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[UMP45MagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[RPDMagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[USPMagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[VSSMagItemSystem.ItemKey] = "riflemagazine";
-        prefabs[AA12MagItemSystem.ItemKey] = "riflemagazine";
-
-        // 弹药类
-        prefabs[Ammo76251BPZItemSystem.ItemKey] = "556round";
-        prefabs[Ammo76239SPItemSystem.ItemKey] = "556round";
-        prefabs[Ammo12g85ItemSystem.ItemKey] = "12gauge";
-        prefabs[Ammo338UCWItemSystem.ItemKey] = "556round";
-        prefabs[Ammo50CopperItemSystem.ItemKey] = "556round";
-        prefabs[Ammo45FMJItemSystem.ItemKey] = "556round";
-        prefabs[Ammo919PSOItemSystem.ItemKey] = "556round";
-        prefabs[Ammo55645FMJItemSystem.ItemKey] = "556round";
-        prefabs[Ammo5728SB193ItemSystem.ItemKey] = "556round";
-        prefabs[Ammo939SP5ItemSystem.ItemKey] = "556round";
-        // 弹药盒：使用弹匣预制体（可装退弹，但禁止插枪）
-        prefabs["box_338ucw"] = "riflemagazine";
-        prefabs["box_76251bpz"] = "riflemagazine";
-        prefabs["box_50copper"] = "riflemagazine";
-        prefabs["box_12g85"] = "riflemagazine";
-        prefabs["box_76239sp"] = "riflemagazine";
-        prefabs["box_55645fmj"] = "riflemagazine";
-        prefabs["box_939sp5"] = "riflemagazine";
-        prefabs["box_45fmj"] = "riflemagazine";
-        prefabs["box_919pso"] = "riflemagazine";
-        prefabs["box_5728sb193"] = "riflemagazine";
-        prefabs[WeaponRepairKitItemSystem.ItemKey] = "bruisekit";
-        prefabs[Tep300ItemSystem.ItemKey] = "bruisekit";
-        prefabs[ProFlexItemSystem.ItemKey] = "bruisekit";
-        prefabs[CrackersItemSystem.ItemKey] = "bread";
-        prefabs[CroutonsItemSystem.ItemKey] = "bread";
-        prefabs[SlickersItemSystem.ItemKey] = "chocolatebar";
-        prefabs[TarkerItemSystem.ItemKey] = "burger";
-        prefabs[AlyonkaItemSystem.ItemKey] = "chocolatebar";
-        prefabs[SugarItemSystem.ItemKey] = "bread";
-        prefabs[IskraItemSystem.ItemKey] = "burger";
-        prefabs[MreItemSystem.ItemKey] = "burger";
-        prefabs[PeasItemSystem.ItemKey] = "bread";
-        prefabs[NoodlesItemSystem.ItemKey] = "bread";
-        prefabs[CookedNoodlesItemSystem.ItemKey] = "bread";
-        prefabs[TkFastMtItemSystem.ItemKey] = "bruisekit";
-        prefabs[FastVisorItemSystem.ItemKey] = "bruisekit";
-        prefabs[FastVisor2ItemSystem.ItemKey] = "bruisekit";
+        // id→prefab 映射统一从 WeaponItems.All 派生，禁止再手写第二份逐行赋值。
+        foreach (var spec in WeaponItems.All)
+            prefabs[spec.Id] = spec.Prefab;
 
         // 2. 设置外部物品配置器
         ConsoleSpawnPatch.ExternalItemConfigurer = ConfigureWeaponItem;
@@ -571,6 +175,7 @@ public static class WeaponItemRegistration
         // ToolSystem.RegisterPrerequisite(LaserItemSystem.ItemKey, MoeAkmItemSystem.ItemKey);
 
         Plugin.Log.LogInfo("[WeaponRegistration] Registered weapon items in console spawn system.");
+        Plugin.Log?.LogInfo($"[WeaponCatalog] registered {WeaponItems.All.Count} specs from single source of truth.");
     }
 
     /// <summary>网络生成的自定义物品：按 item.id 重新应用枪械配置。</summary>
