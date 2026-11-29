@@ -209,12 +209,16 @@ public static class AimSystem
     private static readonly Dictionary<int, float> AimProgressMap = new();
     private static readonly Dictionary<int, float> AimTimeCache = new();
 
-    /// <summary>缓存容量上限；超过后整体清空（瞄准进度是瞬态数据，清空无副作用）。</summary>
+    /// <summary>
+    /// 缓存容量上限。AimTimeCache 是派生数据，整体 Clear 只会触发重算，无副作用；
+    /// 但 AimProgressMap 存的是正在累积的瞄准进度，整表 Clear 会让下一帧 TryGetValue miss
+    /// 从 0 重算（开镜进度突然掉回 0），故 UpdateAim 改为只淘汰单个旧条目（审查结论 #6）。
+    /// </summary>
     private const int MaxAimCacheEntries = 256;
 
-    // 缓存瞄准键位（KeyBinds.GetBind 是字典查找，每帧调用有开销）
-    private static KeyCode _cachedAimBind;
-    private static bool _cachedAimBindSet;
+    // 审查结论 #7：不再永久缓存 iteminteract 键位（玩家在设置里改键后旧键仍生效）。
+    // 对齐 NvgKeybindPatch.CurrentKey / GunsmithKeybindPatch.CurrentKey，每次访问实时读取。
+    private static KeyCode AimKeyBind => KeyBinds.GetBind("iteminteract");
     private static int _cachedAimGunId = int.MinValue;
     private static GunScript? _cachedAimGun;
 
@@ -301,7 +305,18 @@ public static class AimSystem
             progress = Mathf.MoveTowards(progress, 0f, Time.deltaTime * AimDecayPerSecond);
         }
 
-        if (AimProgressMap.Count >= MaxAimCacheEntries) AimProgressMap.Clear();
+        // 审查结论 #6：容量满时整表 Clear 会把其它枪的进度一起抹掉，下一帧 TryGetValue miss
+        // 从 0 重算 → 开镜进度突然掉回 0。改为只淘汰一个非当前 key 的旧条目，
+        // 随后无条件把当前 key 的 progress 写回，保证正在瞄准的枪连续。
+        if (AimProgressMap.Count >= MaxAimCacheEntries && !AimProgressMap.ContainsKey(key))
+        {
+            int? evictKey = null;
+            foreach (var k in AimProgressMap.Keys)
+            {
+                if (k != key) { evictKey = k; break; }
+            }
+            if (evictKey.HasValue) AimProgressMap.Remove(evictKey.Value);
+        }
         AimProgressMap[key] = progress;
     }
 
@@ -434,9 +449,8 @@ public static class AimSystem
                 return;
             }
 
-            // 右键瞄准输入
-            if (!_cachedAimBindSet) { _cachedAimBind = KeyBinds.GetBind("iteminteract"); _cachedAimBindSet = true; }
-            bool aiming = Input.GetKey(_cachedAimBind);
+            // 右键瞄准输入：审查结论 #7，每帧动态读取键位，改键后立即生效。
+            bool aiming = Input.GetKey(AimKeyBind);
 
             // 更新瞄准进度
             UpdateAim(handItem, aiming);

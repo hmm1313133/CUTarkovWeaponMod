@@ -17,9 +17,9 @@ public static class AimMovementPatch
     // 记录每 body 上一帧速度 y，用于判断"本帧刚起跳"
     private static readonly Dictionary<Body, float> LastVelY = new();
 
-    // 缓存瞄准键位（KeyBinds.GetBind 是字典查找，每物理帧对每个 body 调用开销大）
-    private static KeyCode _cachedAimBind;
-    private static bool _cachedAimBindSet;
+    // 审查结论 #7：不再永久缓存 iteminteract 键位（玩家在设置里改键后开镜/瞄准减速仍认旧键）。
+    // 对齐 NvgKeybindPatch.CurrentKey / GunsmithKeybindPatch.CurrentKey，每次访问实时读取。
+    private static KeyCode AimKeyBind => KeyBinds.GetBind("iteminteract");
     private static int _lastVelYPruneCounter;
 
     private static bool IsAiming(Body body)
@@ -27,8 +27,7 @@ public static class AimMovementPatch
         if (body == null) return false;
         var handItem = body.GetItem(body.handSlot);
         if (handItem == null || handItem.GetComponent<GunScript>() == null) return false;
-        if (!_cachedAimBindSet) { _cachedAimBind = KeyBinds.GetBind("iteminteract"); _cachedAimBindSet = true; }
-        return Input.GetKey(_cachedAimBind);
+        return Input.GetKey(AimKeyBind);
     }
 
     // 手动注册（见 Plugin.cs）

@@ -52,13 +52,16 @@ public static class GunsmithKeybindPatch
         try
         {
             // 方式1（ModOptionsRegistry 设置菜单显示）+ 方式2（直接加入 Settings.settings 确保持久化）
-            ModOptionKeybindHelper.RegisterKeybind(
+            // 仅当 SettingKeybind 真正写入 Settings.settings 才算成功；失败保持 _registered=false，
+            // 让 Plugin.Update 的每帧 Tick() 继续重试（Awake 时 Settings 未就绪不再导致改键永久丢失）。
+            bool ok = ModOptionKeybindHelper.RegisterKeybind(
                 SettingName,
                 "Gunsmith Panel",
                 "Open/close the gunsmith modification panel.",
                 KeyCode.G,
                 value => { /* 值由 CUCoreLib 写入 Settings，CurrentKey 自动读取 */ });
 
+            if (!ok) return;
             _registered = true;
             ModOptionLocaleInjector.Inject(); // 注入设置选项中英文翻译
             Plugin.Log.LogInfo($"[GunsmithKeybind] Registered gunsmith panel key (name={SettingName}, default=G).");

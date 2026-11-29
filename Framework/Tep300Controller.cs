@@ -188,32 +188,65 @@ public static class Tep300Controller
     [HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.LateUpdate))]
     public static class AudioAdjustPatch
     {
+        // 审查结论 #10：缓存未加偏移的原始 Volume；_volumeAdjusted 标记「已戴上耳机并应用偏移」状态。
+        private static float _baseVolume;
+        private static bool _volumeAdjusted;
+        // 同源问题：SoundCutoff 也需缓存原始值，否则每帧累乘 CutoffPowered 会逐步压向 50 且摘下不恢复。
+        private static float _baseCutoff;
+        private static bool _cutoffAdjusted;
+
         [HarmonyPostfix]
         public static void Postfix()
         {
             var headset = GetEquipped();
             var config = GetConfig();
-            if (headset == null || config == null) return;
 
+            // 先取 mixer：摘下耳机时也需要它来恢复原始 Volume。
             var mixer = WorldGeneration.world?.soundMixerGroup?.audioMixer;
             if (mixer == null) return;
 
+            // 审查结论 #10：摘下耳机（不再装备）时只在状态变化处恢复原始 Volume，
+            // 不每帧覆写玩家在设置里调过的音量。
+            if (headset == null || config == null)
+            {
+                if (_volumeAdjusted)
+                {
+                    mixer.SetFloat("Volume", _baseVolume);
+                    _volumeAdjusted = false;
+                }
+                if (_cutoffAdjusted)
+                {
+                    mixer.SetFloat("SoundCutoff", _baseCutoff);
+                    _cutoffAdjusted = false;
+                }
+                return;
+            }
+
+            // 戴上耳机（状态变化）时缓存原始 Volume；之后每帧只写 base + offset，绝不重读自己写过的值。
+            if (!_volumeAdjusted)
+            {
+                if (!mixer.GetFloat("Volume", out float original)) return;
+                _baseVolume = original;
+                _volumeAdjusted = true;
+            }
+
             bool powered = headset.condition > 0f;
 
-            // 调整音量（dB 偏移）
-            if (mixer.GetFloat("Volume", out float vol))
-            {
-                float offset = powered ? config.Value.VolOffsetPowered : config.Value.VolOffsetUnpowered;
-                mixer.SetFloat("Volume", vol + offset);
-            }
+            // 调整音量（dB 偏移）：基于缓存的原始值，避免读上一帧自己写的值导致逐帧发散。
+            float offset = powered ? config.Value.VolOffsetPowered : config.Value.VolOffsetUnpowered;
+            mixer.SetFloat("Volume", _baseVolume + offset);
 
-            // 有电时降低 SoundCutoff 模拟降噪
-            if (powered && mixer.GetFloat("SoundCutoff", out float cutoff))
+            // 有电时降低 SoundCutoff 模拟降噪：与 Volume 同源（审查结论 #10），
+            // 基于缓存的原始 cutoff，避免每帧读自己上帧写的值累乘 CutoffPowered 逐步压向 50。
+            if (!_cutoffAdjusted)
             {
-                float t = Mathf.InverseLerp(50f, 22000f, cutoff);
-                t *= config.Value.CutoffPowered;
-                mixer.SetFloat("SoundCutoff", Mathf.Lerp(50f, 22000f, t));
+                if (!mixer.GetFloat("SoundCutoff", out float originalCutoff)) return;
+                _baseCutoff = originalCutoff;
+                _cutoffAdjusted = true;
             }
+            float baseT = Mathf.InverseLerp(50f, 22000f, _baseCutoff);
+            float targetT = powered ? baseT * config.Value.CutoffPowered : baseT;
+            mixer.SetFloat("SoundCutoff", Mathf.Lerp(50f, 22000f, targetT));
 
             // 鱼眼效应减轻（不管有无电量）
             var pc = PlayerCamera.main;

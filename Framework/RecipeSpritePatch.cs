@@ -104,6 +104,13 @@ public static class RecipeSpritePatch
         SsoAttack2ItemSystem.ItemKey,
         SH118ItemSystem.ItemKey,
         LBT2670ItemSystem.ItemKey,
+        // 配方产物集合必须与 RecipePatch 的 AddRecipe/AddRepairRecipe 对齐：
+        // 以下 5 个 id 有产出配方却漏登记，Prefix 会放行原版 → Resources.Load 返回 null → 合成 UI 空引用/错误图标。
+        CookedNoodlesItemSystem.ItemKey, // 食物配方（:320）
+        TkFastMtItemSystem.ItemKey,      // 头盔配方（:387）
+        LeathermanItemSystem.ItemKey,    // 工具配方（:398）
+        AVSTEItemSystem.ItemKey,         // 护甲修复配方（:462）
+        TTSKItemSystem.ItemKey,          // 护甲修复配方（:466）
     };
 
     // 弹匣 ItemKey → 图标文件名的映射（文件名不含扩展名）
@@ -258,12 +265,9 @@ public static class RecipeSpritePatch
     private static Sprite? GetFallbackSprite(string ammoId)
     {
         _ = ammoId; // 保留参数签名供调用方统一
-        // 尝试从缓存的其他弹药图标中选一个
-        foreach (var kvp in _spriteCache)
-        {
-            if (kvp.Value != null)
-                return kvp.Value;
-        }
+        // 不再从 _spriteCache 返回任意图标（可能把护甲图标贴到弹药/食物配方上），
+        // 且旧逻辑会短路掉调用方 `?? GetBaseGameSprite(resultId)` 的正确原版同类兜底。
+        // 返回 null 让 GetBaseGameSprite 真正生效；行为最简单、最可预测。
         return null;
     }
 

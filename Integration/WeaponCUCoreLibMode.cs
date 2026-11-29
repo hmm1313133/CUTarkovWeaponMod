@@ -343,16 +343,7 @@ public sealed class WeaponCUCoreLibMode
                     registerIcon = SixB43ItemSystem.TryLoadIconPublic();
                     SixB43ItemSystem.RegisterWithCUCoreLib(customInfo);
                 }
-                else if (itemId == ArmorPlateItemSystem.CheapPlateKey)
-                {
-                    registerIcon = ArmorPlateItemSystem.TryLoadCheapIconPublic();
-                    ArmorPlateItemSystem.RegisterCheapPlateWithCUCoreLib(customInfo);
-                }
-                else if (itemId == ArmorPlateItemSystem.AdvancedPlateKey)
-                {
-                    registerIcon = ArmorPlateItemSystem.TryLoadAdvancedIconPublic();
-                    ArmorPlateItemSystem.RegisterAdvancedPlateWithCUCoreLib(customInfo);
-                }
+                // cheapplate/advancedplate 已在链首（:177-186）命中，此处为永久不可达的重复分支，已删除。
                 else if (itemId == RysTItemSystem.ItemKey)
                 {
                     registerIcon = RysTItemSystem.TryLoadIconPublic();

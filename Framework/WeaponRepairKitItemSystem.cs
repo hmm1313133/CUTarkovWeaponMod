@@ -160,8 +160,10 @@ public static class WeaponRepairKitItemSystem
     /// </summary>
     private static void RepairKitUseAction(Body body, Item item)
     {
-        // 多人模式守卫：仅本地玩家执行
-        if (KrokMpHelper.IsMultiplayer && body != PlayerCamera.main?.body) return;
+        // 多人模式守卫：只由权威端（主机/服务器）施加效果（High）。
+        // 旧写法 body != PlayerCamera.main?.body 在专用服务器（无本地 PlayerCamera.main，恒为 null）会吞掉全部维修，
+        // 监听主机上的远程 Body 重放也会被吞；改用 ShouldApplyUseEffect（同 CaliberPatch.cs:219）。
+        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.ShouldApplyUseEffect(body, item)) return;
 
         // 套件已耗尽
         if (item.condition <= 0f) return;

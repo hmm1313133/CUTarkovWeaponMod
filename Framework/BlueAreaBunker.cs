@@ -43,24 +43,42 @@ public static class BlueAreaBunker
     };
 
     // 新版事实：StructureRegistry.RegisterFromJson 首行有 ContentReloadSession.AssertNotActive，
-    // 重复调用会重复注册；幂等守卫 + 失败复位以便下次重试（对应医疗 v0.5.0 注册隔离）。
+    // 重复调用会重复注册；幂等守卫（对应医疗 v0.5.0 注册隔离）。
     private static bool _registered;
+
+    // 按子项幂等：每个 RegisterXxx() 各自的成功标志，失败只影响未完成子项，不整体复位重跑（High）。
+    private static bool _doorAndReaderRegistered;
+    private static bool _smu06BagsRegistered;
+    private static bool _autoMedRegistered;
+    private static bool _structureRegistered;
 
     public static void Register()
     {
         if (_registered) return;
-        _registered = true;
+
+        // 依次调用；每个子项成功后才置位，失败只留该子项未完成，下次 Register() 只补未完成的。
+        if (!_doorAndReaderRegistered) _doorAndReaderRegistered = TryRegisterStep("door & reader", RegisterBlueDoorAndReader);
+        if (!_smu06BagsRegistered) _smu06BagsRegistered = TryRegisterStep("SMU06 bags", RegisterSmu06Bags);
+        if (!_autoMedRegistered) _autoMedRegistered = TryRegisterStep("auto med system", RegisterAutoMedSystem);
+        if (!_structureRegistered) _structureRegistered = TryRegisterStep("structure", RegisterBlueAreaStructure);
+
+        // 全部子项完成才置「全部完成」快捷标志，后续 Register() 直接返回。
+        if (_doorAndReaderRegistered && _smu06BagsRegistered && _autoMedRegistered && _structureRegistered)
+            _registered = true;
+    }
+
+    /// <summary>单个注册子项：成功返回 true 并置位，失败仅记日志、不复位其它子项。</summary>
+    private static bool TryRegisterStep(string label, Action step)
+    {
         try
         {
-            RegisterBlueDoorAndReader();
-            RegisterSmu06Bags();
-            RegisterAutoMedSystem();
-            RegisterBlueAreaStructure();
+            step();
+            return true;
         }
         catch (Exception ex)
         {
-            _registered = false; // 复位守卫，允许下次重试
-            Plugin.Log.LogWarning($"[BlueAreaBunker] Register() failed (target '{BunkerId}'): {ex}");
+            Plugin.Log.LogWarning($"[BlueAreaBunker] Register step '{label}' failed (target '{BunkerId}'): {ex}");
+            return false;
         }
     }
 
@@ -342,7 +360,9 @@ public class BlueCardReaderDevice : MonoBehaviour
                 if (building.id != BlueAreaBunker.BlueDoorId) continue;
 
                 building.Backgroundify();
-                cardItem.SetCondition(Mathf.Clamp(cardItem.condition - 0.05f, 0f, 1f));
+                // 与 BlueAreaKeycardItemSystem.cs:17 描述「每次使用损耗 2%（50 次）」及武器室/红卡一致：
+                // 旧值 0.05f(5%/20 次) 与描述矛盾，改为 0.02f（Medium）。
+                cardItem.SetCondition(Mathf.Clamp(cardItem.condition - 0.02f, 0f, 1f));
                 Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
                 Plugin.Log.LogInfo($"[BlueAreaBunker] Blue area keycard condition: {cardItem.condition:P}.");
                 return;

@@ -55,13 +55,16 @@ public static class GunHotkeysKeybindPatch
 
         try
         {
-            ModOptionKeybindHelper.RegisterKeybind(
+            // 仅当 SettingKeybind 真正写入 Settings.settings 才算成功；失败保持 _registered=false，
+            // 让 Plugin.Update 的每帧 Tick() 继续重试（Awake 时 Settings 未就绪不再导致改键永久丢失）。
+            bool ok = ModOptionKeybindHelper.RegisterKeybind(
                 CheckAmmoSettingName,
                 "Check Ammo",
                 "Check the ammo count of the held gun.",
                 KeyCode.C,
                 value => { });
 
+            if (!ok) return;
             _registered = true;
             ModOptionLocaleInjector.Inject();
             Plugin.Log.LogInfo("[GunHotkeys] Registered 'Check Ammo' (default C); rack/unload/safety follow vanilla marksman bindings.");

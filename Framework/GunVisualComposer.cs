@@ -1628,15 +1628,20 @@ public static class GunVisualComposer
         }
 
         // 1. 计算扩展后的画布边界（配件可能伸出枪械贴图边界，如消音器伸出枪口）
+        // 审查结论 #4：绘制按 dw = (int)(aw * layer.Scale) 放大、擦除边界也按 *scale，
+        // 这里必须同口径乘 Scale，否则放大层（如 SKS 的 scale=1.5f）边缘被 dx >= newW 裁掉。
         int minX = 0, minY = 0, maxX = baseW, maxY = baseH;
         bool anyLayer = false;
         foreach (var layer in overlays)
         {
             if (layer.Texture == null) continue;
-            int l = layer.CenterX - layer.Texture.width / 2;
-            int b = layer.CenterY - layer.Texture.height / 2;
-            int r = layer.CenterX + layer.Texture.width / 2;
-            int t = layer.CenterY + layer.Texture.height / 2;
+            float effScale = layer.Scale > 0f ? layer.Scale : 1f;   // Scale<=0 按 1f，与绘制循环一致
+            int dw = (int)(layer.Texture.width * effScale);
+            int dh = (int)(layer.Texture.height * effScale);
+            int l = layer.CenterX - dw / 2;
+            int b = layer.CenterY - dh / 2;
+            int r = layer.CenterX + dw / 2;
+            int t = layer.CenterY + dh / 2;
             if (l < minX) minX = l;
             if (b < minY) minY = b;
             if (r > maxX) maxX = r;
@@ -1675,6 +1680,9 @@ public static class GunVisualComposer
             if (layer.HasErase)
             {
                 // 支持不对称擦除边界；否则用对称 EraseW/EraseH（以 center 为中心）
+                // 审查结论 #4：擦除边界（显式 EraseLeftX 等在层定义处已按 *scale 计算）与画布/绘制
+                // 统一使用同一个有效缩放口径，避免放大层的擦除范围与画布边界不一致。
+                float effScale = layer.Scale > 0f ? layer.Scale : 1f;
                 float fEl, fEb, fEr, fEt;
                 if (layer.EraseLeftX.HasValue)
                 {
@@ -1685,10 +1693,10 @@ public static class GunVisualComposer
                 }
                 else
                 {
-                    fEl = layer.CenterX - layer.EraseW / 2f;
-                    fEr = layer.CenterX + layer.EraseW / 2f;
-                    fEb = layer.CenterY - layer.EraseH / 2f;
-                    fEt = layer.CenterY + layer.EraseH / 2f;
+                    fEl = layer.CenterX - layer.EraseW * effScale / 2f;
+                    fEr = layer.CenterX + layer.EraseW * effScale / 2f;
+                    fEb = layer.CenterY - layer.EraseH * effScale / 2f;
+                    fEt = layer.CenterY + layer.EraseH * effScale / 2f;
                 }
                 int el = (int)Math.Floor(fEl) + offX;
                 int er = (int)Math.Ceiling(fEr) + offX;

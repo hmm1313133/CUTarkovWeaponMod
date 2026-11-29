@@ -156,6 +156,12 @@ public static class WeaponCacheBunker
         M4A1Mag560ItemSystem.ItemKey,
         GlockBigStickMagItemSystem.ItemKey,
         GlockG50MagItemSystem.ItemKey,
+        // === 补齐：已注册但此前无任何掉落池/配方来源的配件 ===
+        // 来源：Core/WeaponItemSpec.cs 的 WeaponItems.Attachment（89 条）中有、本掉落池曾漏掉的 3 个 id。
+        // 其中 pdc 是 WeaponItemRegistration.cs:127-139 里 8 个光学瞄具的前提，缺它玩家永远装不上这 8 个瞄具。
+        M4LongBarrelItemSystem.ItemKey,   // m4longbarrel：M4 长枪管
+        PdcItemSystem.ItemKey,            // pdc：AKM 导轨防尘盖（8 个光学瞄具前置）
+        SksIntegralMagItemSystem.ItemKey, // sks_integral_mag：SKS 10 发弹仓改件
         // === 工具/维修 ===
         LeathermanItemSystem.ItemKey,
         WeaponRepairKitItemSystem.ItemKey,
@@ -211,23 +217,44 @@ public static class WeaponCacheBunker
     // 幂等守卫避免重复注册（对应医疗 v0.5.0 注册隔离）。
     private static bool _registered;
 
+    // 按子项幂等：每个 RegisterXxx() 各自的成功标志，某个子项抛异常只影响它自己，
+    // 不会整体复位后重跑把 1~3 已成功条目重复注册（High）。
+    private static bool _cacheBoxRegistered;
+    private static bool _optionalBoxRegistered;
+    private static bool _largeBoxRegistered;
+    private static bool _doorAndReaderRegistered;
+    private static bool _bunkerStructureRegistered;
+
     /// <summary>注册武器物资箱 + 地堡结构。</summary>
     public static void Register()
     {
         if (_registered) return;
-        _registered = true;
+
+        // 依次调用；每个子项成功后才置位，失败只留该子项未完成，下次 Register() 只补未完成的。
+        if (!_cacheBoxRegistered) _cacheBoxRegistered = TryRegisterStep("weapon cache box", RegisterWeaponCacheBox);
+        if (!_optionalBoxRegistered) _optionalBoxRegistered = TryRegisterStep("optional weapon cache box", RegisterOptionalWeaponCacheBox);
+        if (!_largeBoxRegistered) _largeBoxRegistered = TryRegisterStep("large weapon cache box", RegisterLargeWeaponCacheBox);
+        if (!_doorAndReaderRegistered) _doorAndReaderRegistered = TryRegisterStep("door & reader", RegisterDoorAndReader);
+        if (!_bunkerStructureRegistered) _bunkerStructureRegistered = TryRegisterStep("bunker structure", RegisterBunker);
+
+        // 全部子项完成才置「全部完成」快捷标志，后续 Register() 直接返回。
+        if (_cacheBoxRegistered && _optionalBoxRegistered && _largeBoxRegistered &&
+            _doorAndReaderRegistered && _bunkerStructureRegistered)
+            _registered = true;
+    }
+
+    /// <summary>单个注册子项：成功返回 true 并置位，失败仅记日志、不复位其它子项。</summary>
+    private static bool TryRegisterStep(string label, Action step)
+    {
         try
         {
-            RegisterWeaponCacheBox();
-            RegisterOptionalWeaponCacheBox();
-            RegisterLargeWeaponCacheBox();
-            RegisterDoorAndReader();
-            RegisterBunker();
+            step();
+            return true;
         }
         catch (Exception ex)
         {
-            _registered = false; // 复位守卫，允许下次重试
-            Plugin.Log.LogWarning($"[WeaponCacheBunker] Register() failed (target '{BunkerId}'): {ex}");
+            Plugin.Log.LogWarning($"[WeaponCacheBunker] Register step '{label}' failed (target '{BunkerId}'): {ex}");
+            return false;
         }
     }
 
@@ -630,7 +657,8 @@ public class WeaponCacheBoxDrop : MonoBehaviour
         // 多人客户端：仅上报服务器（服务器端销毁箱子+掉落+广播其他客户端），
         // 本地跳过掉落，防止与服务器 Utils.Create 同步的物品重复。
         // 带上本箱子的建筑 ID（小箱/大箱/可选箱三种不同），否则服务器按小箱 ID 找不到大箱。
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
+        // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（Critical）。
+        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
         {
             WeaponMpSync.ReportBunkerBox(transform.position, _building != null ? _building.id : null);
             return;
@@ -699,7 +727,8 @@ public class LargeWeaponCacheBoxDrop : MonoBehaviour
         if (_building == null || _building.health >= 0.5f) return;
 
         // 多人客户端：仅上报服务器，本地跳过掉落（同 WeaponCacheBoxDrop）
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
+        // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（Critical）。
+        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
         {
             WeaponMpSync.ReportBunkerBox(transform.position, _building != null ? _building.id : null);
             return;
@@ -818,7 +847,8 @@ public class CardReaderDevice : MonoBehaviour
 
                 // 多人客户端：上报服务器（服务器端扣钥匙卡耐久 + 开门 + 广播其他客户端）。
                 // 主机端 KrokMP 建筑状态同步（backgroundified）与物品状态同步自动传播，无需上报。
-                if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
+                // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（Critical）。
+                if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
                     WeaponMpSync.ReportKeycardUse(cardItem, cardItem.condition, building.transform.position);
 
                 Plugin.Log.LogInfo($"[WeaponCacheBunker] Weapon room keycard condition: {cardItem.condition:P}.");
@@ -872,13 +902,13 @@ public static class BunkerWallTilePatch
     private static void EnsureBulletproofSteelRegistered()
     {
         if (_tileRegistered) return;
-        _tileRegistered = true;
 
         try
         {
             var sprite = LoadTileSprite("bulletproof_steel");
             if (sprite == null)
             {
+                _tileRegistered = false; // 贴图未就绪：保持未注册，下次 Prefix 可重试（Medium）
                 Plugin.Log.LogWarning("[WeaponCacheBunker] bulletproof_steel.png not found; bunker walls will stay as heatresistantalloy.");
                 return;
             }
@@ -896,10 +926,13 @@ public static class BunkerWallTilePatch
                 NoVariation = true,
                 SpawnAmount = 0f,
             });
+            // 仅在注册成功后置位；sprite 缺失/异常两条失败路径复位，避免本局所有地堡 H 墙永不替换（Medium）。
+            _tileRegistered = true;
             Plugin.Log.LogInfo("[WeaponCacheBunker] Registered bulletproof_steel tile (index 36, health 90000).");
         }
         catch (Exception ex)
         {
+            _tileRegistered = false; // 异常路径复位，允许后续重试
             Plugin.Log.LogWarning($"[WeaponCacheBunker] Bulletproof steel tile registration failed: {ex.Message}");
         }
     }
@@ -967,13 +1000,15 @@ public static class BunkerWallTilePatch
 
 
 /// <summary>
-/// 防弹加强钢 tile 减伤补丁：对所有伤害（爆炸、挖掘、近战等）统一降低 75%。
+/// 防弹加强钢 tile 减伤补丁：当前实现为承受 95% 伤害（减免 5%）。
+/// 注意：本类注释与 Plugin.cs:278 安装注释仍写「降低 75% / 只承受 25%」，与 DamageMultiplier=0.95f 矛盾；
+/// 目标数值需由设计确认，若设计目标是承受 25%，需同步修改本常量与上述两处注释。
 /// 由 Plugin.Awake 手动注册。
 /// </summary>
 public static class BunkerTileDamagePatch
 {
     private const ushort BulletproofSteelTileIndex = 36;
-    private const float DamageMultiplier = 0.95f; // 按需求调整：承受 95% 伤害
+    private const float DamageMultiplier = 0.95f; // 当前实现：承受 95% 伤害（减免 5%）；若目标为承受 25% 请改常量并同步两处注释
 
     public static void Prefix(Vector2Int pos, ref float dmg)
     {

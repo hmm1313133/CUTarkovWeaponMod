@@ -275,7 +275,8 @@ public sealed class Plugin : BaseUnityPlugin
             new HarmonyMethod(typeof(BunkerWallTilePatch), "Prefix"),
             null, "[WeaponCacheBunker] PlaceStructure (bulletproof-steel walls)");
 
-        // 防弹加强钢 tile 减伤补丁（爆炸/挖掘/近战伤害只承受 25%）
+        // 防弹加强钢 tile 减伤补丁（当前实现承受 95% 伤害 / 减免 5%；
+        // 若设计目标为承受 25%，需同步修改 BunkerTileDamagePatch.DamageMultiplier 与本注释）
         PatchIfExists(harmony,
             AccessTools.Method(typeof(WorldGeneration), "DamageBlock",
                 new[] { typeof(Vector2Int), typeof(float), typeof(bool), typeof(bool), typeof(bool) }),
@@ -319,6 +320,7 @@ public sealed class Plugin : BaseUnityPlugin
         TacticalDeviceKeybindPatch.Tick();
         GunsmithKeybindPatch.Tick();
         GunHotkeysKeybindPatch.Tick();
+        ScopeZoomKeybindPatch.Tick(); // Awake 也补上倍率键：确保 Settings.LoadSettings 之前完成（原来仅在 Update 里）
         Log.LogInfo("[WeaponMod] Keybinds registered in Awake.");
     }
 

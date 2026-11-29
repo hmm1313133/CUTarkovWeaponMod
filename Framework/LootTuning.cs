@@ -69,6 +69,7 @@ public static class LootTuning
         "weaponroom_keycard", "bluearea_keycard", "redarea_keycard",
         "leatherman", "weaponrepairkit",
         "vss", "pvs31a",
+        "cookednoodles", // 仅合成获取，与 VanillaBlockPatch.HiddenFromLootPoolIds 对齐；不进 food 池
     };
 
     /// <summary>
@@ -173,9 +174,10 @@ public static class LootTuning
             (Tep300ItemSystem.ItemKey, 2f), (ProFlexItemSystem.ItemKey, 1f),
         });
 
-        // 食物：原版池内均匀
+        // 食物：原版池内均匀；以 Excluded 为准，隐藏项（cookednoodles）权重置 0，
+        // 避免它仍占 1/11 份额却因 IsExcluded 被剔除、白白稀释其余 10 种食物约 9%。
         foreach (var id in Food)
-            w[id] = 1f;
+            w[id] = IsExcluded(id) ? 0f : 1f;
 
         return w;
     }
@@ -340,7 +342,9 @@ public static class LootTuning
 
             if (IntFreqField != null)
             {
-                IntFreqField.SetValue(info, frequency >= 0.5f ? 1 : 0);
+                // 概率 roll 保留小数语义：旧 >=0.5?1:0 把 <0.5 的频率（如 aa12 0.000676）全压成 0，
+                // 导致 DropPool 注入 0 条，且 PoolInjectionAvailable 仍为 true 使隐藏兜底/告警都不触发。
+                IntFreqField.SetValue(info, frequency > 0f && UnityEngine.Random.value < frequency ? 1 : 0);
                 PoolInjectionAvailable = true;
                 NoteMode("int-fallback");
                 return true;

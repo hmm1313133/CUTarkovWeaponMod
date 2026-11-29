@@ -121,6 +121,12 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
                     "ConfigureCustomItem", BindingFlags.Public | BindingFlags.Static)
                 ?? typeof(ConsoleSpawnPatch).GetMethod(
                     "ConfigureCustomItem", BindingFlags.NonPublic | BindingFlags.Static);
+            // 医疗 mod 版本不匹配时两次 GetMethod 都返回 null：?.Invoke 静默跳过重配且无日志，
+            // 补一条带目标名的 warning 便于排查读档后枪械字段丢失（保持 ?.Invoke 行为不变）。
+            if (configureMethod == null)
+                Plugin.Log.LogWarning(
+                    "[WeaponSave] ConfigureCustomItem not found on ConsoleSpawnPatch " +
+                    $"(Public/Static or NonPublic/Static) for '{item.id}'; gun not reconfigured - check medical mod version.");
             configureMethod?.Invoke(null,
                 new object[] { item, new MedicalGrantRequest(item.id, item.id, 1, "SaveLoad") });
         }

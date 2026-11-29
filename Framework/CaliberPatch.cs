@@ -227,15 +227,17 @@ public static class AmmoUnloadRoundPatch
             var body = PlayerCamera.main?.body;
             if (body != null)
             {
-                if (KrokMpHelper.IsMultiplayer && KrokMpHelper.IsHost)
+                // 主机或专用服务器（IsServer=true/IsHost=false）都是权威端，不能只认 IsHost（High）。
+                if (KrokMpHelper.IsMultiplayer && (KrokMpHelper.IsHost || KrokMpHelper.IsServer))
                 {
-                    // 主机：Utils.Create 走 CUCoreLib ItemRegistry + KrokMP 自动同步到客户端
+                    // 主机/服务器：Utils.Create 走 CUCoreLib ItemRegistry + KrokMP 自动同步到客户端
                     var go = Utils.Create(expectedAmmoId, __instance.transform.position, 0f);
                     if (go != null) go.AddComponent<FreshItemDrop>();
                 }
-                else if (KrokMpHelper.IsMultiplayer)
+                // 纯客户端（IsMultiplayer && !IsHost && !IsServer）才上报；专用服务器不应被误判为客户端（High）。
+                else if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
                 {
-                    // 客户端：不本地创建（Instantiate 不同步会与服务器创建的重复），
+                    // 纯客户端：不本地创建（Instantiate 不同步会与服务器创建的重复），
                     // 上报服务器：服务器更新弹匣 rounds + Utils.Create 子弹同步回来。
                     // 上报失败（弹匣无网络 syncId / 通道不可用）时退回单机行为，避免子弹丢失。
                     bool reported = WeaponMpSync.ReportUnloadRound(magItem, __instance.rounds - 1,

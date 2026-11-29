@@ -144,3 +144,48 @@ Harmony 补丁实际安装/执行顺序、`Item.SetupItems` 两个 Postfix 的�
 
 参照 `docs/REGISTRATION_TIMING_AUDIT.md` §5 的回退判据与 `CHANGELOG.md` v2.1.0 的
 「必须实机确认」清单一起执行。
+
+---
+
+## 本轮修复执行结果（四个并行子代理 + 主代理收尾）
+
+**改动面**：34 个生产文件，`+369 / −144`；另有 `docs/GAMEPLAY_AUDIT.md`、
+`tests/CUTarkovWeaponMod.Integration/`（4 个文件）与 `tests/README.md`。
+**合并后统一复跑**（并行子代理各自编译时看到的是混合工作树，以主代理复跑为准）：
+
+| 验证 | 结果 |
+|---|---|
+| `dotnet build CUTarkovWeaponMod.csproj -c Release` | **0 Error / 284 Warning**（既有 nullable，`Core/` 零告警） |
+| `dotnet run --project tests/CUTarkovWeaponMod.Tests -c Release` | **30 passed / 0 failed（ALL GREEN）** |
+| `dotnet run --project tests/CUTarkovWeaponMod.Integration -c Release` | **13 passed / 0 failed / 1 skipped** |
+| `git diff --check` | clean |
+
+**红线核对**：`Framework/SuppressorSystem.cs` 的 diff hunk 仅落在 1127 / 1138 / 2356 / 3339，
+**1580–1770 的联机控制流一个字节未动**；`Plugin.cs` 只加了 1 行
+（`RegisterKeybinds()` 补 `ScopeZoomKeybindPatch.Tick()`）；`Lang/zh_CN.json` 仅 8 条数值改动。
+
+**主代理补修 3 处**：
+1. `Plugin.cs:278` 安装注释「只承受 25%」→ 与 `DamageMultiplier = 0.95f` 一致（L13 只剩常量待产品决策）；
+2. `Framework/Tep300Controller.cs` 的 `SoundCutoff` 段与 R12 的 Volume 是**同一种逐帧累乘** bug
+   （每帧读自己上帧写的值再乘 `CutoffPowered`，逐步压向 50 且摘下不恢复），按同一思路缓存
+   `_baseCutoff` / `_cutoffAdjusted` 并在摘下时恢复 —— 这是审查清单未点名、由 fix-a 发现后补修的同源问题；
+3. `tests/README.md` 里「当前 1 条 FAIL」的过时段落改为「已修复（红灯→全绿）」。
+
+**部分修复 / 仍登记**：
+- **G8**：`SuppressorSystem.cs` 的注释已改为「需先安装任一改装护木」，但玩家可见提示由
+  `Framework/GunsmithPanel.cs` / `Framework/ToolSystem.cs` 依据 `GetForegripMissingPrereq`
+  返回的 3 个 ID 生成，这两个文件不在修复范围内 → 玩家仍只看到 3 个护木名。要彻底修需让
+  提示与 `HandguardSlotIds` 同源，登记为后续项。
+- **R17**（`WeaponMpSync.cs` 三个未使用的全量广播去重字段）：低优先，未修。
+- **L13**：常量 `0.95f` 未改（承受 95% 还是 25% 需用户决定），三处注释已统一。
+- **G4**：`AimCrosshair` 分母取 `0.42f` 是 `HipFireSpreadMap` 上限近似值；
+  `GetCurrentSpread` 还会乘 `GetEffectiveSpreadMult`，个别配件可能略超并被 `Clamp01` 夹到 MaxGap，属预期。
+- **L3**：`cookednoodles` / `leatherman` 补进 `CustomArmorIds` 后在 `equipment/` 目录找不到自定义 PNG，
+  会回退 `GetBaseGameSprite` 的通用 `riflemagazine` 图标；不再空引用，但图标不精确，需实机确认可接受。
+
+**fix 子代理报告的实机待确认点**（键位持久化重试、倍率键改键重启、`RestoreAfterLoad` 瞬时失败重试、
+EN↔中文切换文案刷新、`ConfigureCustomItem` 找不到时的 warning、专用服务器地堡/退弹/NVG 权威、
+地堡双次 `Register()` 不重复、防弹钢贴图缺失后重试、新补 3 个弹匣/3 个配件能刷出、
+蓝卡 50 次、换局 NVG 环境光不残留、热换 NVG 视觉档位刷新、配方二次进入不翻倍、
+旧版 CUCoreLib int 回退概率 roll、两个插板删重复分支后正常）——全部并入 `CHANGELOG.md`
+v2.1.0 的「必须实机确认」清单，静态验证不能替代。

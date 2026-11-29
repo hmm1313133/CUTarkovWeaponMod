@@ -170,6 +170,11 @@ public static class CustomSpawnPatch
         UMP45MagItemSystem.ItemKey,   // ump45_mag
         RPDMagItemSystem.ItemKey,     // rpd_mag
         USPMagItemSystem.ItemKey,     // usp_mag
+        // 补齐非隐藏弹匣：TrySpawnRandomMag 是唯一活着的弹匣世界来源，缺这 3 个会永远刷不出。
+        // x47mag/mag560/bigstick_mag/g50_mag 属仅制作/配件刷新池（VanillaBlockPatch），继续排除。
+        SksA5MagItemSystem.ItemKey,   // sks_a5_mag
+        VSSMagItemSystem.ItemKey,     // vss_mag
+        AA12MagItemSystem.ItemKey,    // aa12_mag
     };
 
     // === 护甲/胸挂分类列表（价值加权随机） ===

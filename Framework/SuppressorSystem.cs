@@ -1127,7 +1127,9 @@ public static class SuppressorSystem
     /// 前握把的安装前提（条件化）：仅 AKM 系枪需要先装改装护木（任一非 WASR 护木），
     /// 其他枪（如 M4A1 等原厂带下导轨）无前提。
     /// WASR 护木特殊：装 WASR 后不可装前握把，故不算满足前提。
-    /// 返回缺失的前提配件 ID 列表（已满足返回空列表）。
+    /// 审查结论 #9：实际 HandguardSlotIds(:276-291) 接受 12 个非 WASR 护木，
+    /// 提示文案应为「需先安装任一改装护木」，不要按下面 3 个代表 ID 枚举全部可选护木。
+    /// 返回缺失的前提配件 ID 列表（已满足返回空列表）；返回集合逻辑不变。
     /// </summary>
     public static List<string> GetForegripMissingPrereq(Item gunItem, string attachmentId)
     {
@@ -1138,7 +1140,8 @@ public static class SuppressorSystem
         if (gunItem.id.IndexOf("akm", StringComparison.OrdinalIgnoreCase) < 0) return missing;
         if (!HasAnyHandguardExceptWasr(gunItem))
         {
-            // 列出所有可选 AKM 护木（与战术设备的 OR 前提组保持一致）
+            // 审查结论 #9：仅保留 3 个代表 ID 供 OR 前提组使用；提示文案统一为「需先安装任一改装护木」。
+            // 实际 HandguardSlotIds 接受 12 个非 WASR 护木，勿按此列表枚举全部可选护木。
             missing.Add(MoeAkmItemSystem.ItemKey);
             missing.Add(HexagonAkHandguardItemSystem.ItemKey);
             missing.Add(AkmLItemSystem.ItemKey);
@@ -2356,7 +2359,9 @@ public static class SuppressorSystem
                 }
 
                 // ===== 瞄准系统：根据瞄准进度调整散布 =====
-                // 未瞄准(0)→×2.5，瞄准满(1)→×1.0（回到武器原版精准度）
+                // 审查结论 #9：实际是 AimSystem.GetSpreadMultAt 的 ease-out Lerp，区间为
+                // 未瞄准(0)→腰射倍率（AimSystem.cs:35-38：5.5/4.0/3.0/2.0，或 HipFireSpreadMap 派生值），
+                // 瞄准满(1)→开镜倍率（AimSystem.cs:83-104：0.50~0.70，默认 0.60），并非 ×2.5→×1.0。
                 // 霰弹枪：瞄准系统仍生效（霰弹枪也要瞄准），但配件精度增益无效
                 bool shotgun = IsShotgun(gunItem);
                 float aimMult = AimSystem.GetEffectiveSpreadMult(gunItem);
@@ -3339,7 +3344,7 @@ public static class SuppressorSystem
                     __instance.loudness *= LoudnessMult;
                     __instance.knockBack *= KnockBackMult;                       // 后坐力 -1.5%
                     __instance.conditionLossPerShot *= ConditionLossMult;        // 每发耐久损耗 +10%
-                    if (!shotgun) __instance.verticalSpread *= SuppressorSpreadMult; // 精准度 -5%
+                    if (!shotgun) __instance.verticalSpread *= SuppressorSpreadMult; // 审查结论 #9：常量已改 1.00（:33），不再降低精度
                     var silenced = GetSilencedSoundForGun(gunItem);
                     if (silenced != null)
                         __instance.fireSound = silenced;

@@ -151,8 +151,13 @@ public static class NightVisionController
             _nvgCacheFrameCounter++;
             if (_cachedNvg == null || _nvgCacheFrameCounter % 30 == 0)
             {
+                var previousNvg = _cachedNvg;
                 _cachedNvg = GetEquippedNVG();
                 _cachedDrainRate = GetDrainRateForItem(_cachedNvg);
+                // 换 NVG 型号时重新调用 ApplyNvgProfile() 刷新视觉档位（vignette/绿光/环境光），
+                // 否则沿用旧型号档位；环境光由 NVGAmbientLightPatch 每帧按 _cur* 重放（Medium）。
+                if (!object.ReferenceEquals(previousNvg, _cachedNvg))
+                    ApplyNvgProfile();
             }
 
             if (_cachedNvg == null)
@@ -554,6 +559,16 @@ public static class NightVisionController
         TurnOff();
         ThermalVisionController.Shutdown();
         _initialized = false;
+        // 复位所有静态状态：_origsSaved 若不清，换局后再开/关 NVG 会把上局 AmbientLight
+        // 原值写进新场景；同时清缓存引用避免持有已销毁对象（Medium）。
+        _nvgActive = false;
+        _cachedNvg = null;
+        _cachedDrainRate = StandardDrainRate;
+        _nvgCacheFrameCounter = 0;
+        _origsSaved = false;
+        _ambientLight = null;
+        _origAmbientIntensity = 0f;
+        _origAmbientColor = Color.white;
     }
 
     // ─── WearWearable helmet check (called via manual Harmony patch) ───
@@ -609,7 +624,8 @@ public static class NightVisionController
         if (item == null) return true;
 
         // 多人模式：客户端跳过头盔兼容检查（KrokMP 同步 WearWearable，客户端可能头盔尚未同步）
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost) return true;
+        // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（High）。
+        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer) return true;
 
         var id = item.id;
         if (!id.Equals("pvs14", StringComparison.OrdinalIgnoreCase) &&

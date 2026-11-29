@@ -93,6 +93,39 @@ All notable changes to this project will be documented in this file.
   两个 `Item.SetupItems` Postfix 的先后、ContentReload 热重载重放、物品/背包图标尺寸。
   回退判据见 `docs/REGISTRATION_TIMING_AUDIT.md` §5。
 
+### 玩法逻辑审查与修复（详见 `docs/GAMEPLAY_AUDIT.md`）
+
+三个只读子代理分块审查 245 个生产 `.cs`，共发现 **50 条**可静态判定的逻辑问题
+（Critical 6 / High 13 / Medium 31）。另经反编译 `Assembly-CSharp/Item.cs:21/202/80` 核实
+`Item.condition` 是 **0~1**，推翻了 `JamChancePatch` 里「怀疑 0~100」的误判——
+「60 耐久几乎全卡」的真因是 `JamChanceFinalPatch.Postfix` 覆写，不是量纲。
+
+按「静态可安全修 / 需实机日志 / 需产品决策」三档处理，本轮修复 **34 个生产文件（+369/−144）**：
+- **Critical**：`JamChanceFinalPatch.Postfix` 缺 `InFire` 守卫导致每发 3 次卡壳判定（实际 `1-(1-p)^3`）；
+  专用服务器 `!IsHost` 误判（地堡不掉战利品、退弹幽灵子弹、NVG/弹挂校验被绕过）。
+- **High**：中文 8 条前握把开镜描述整组旧值、合成画布未算 `Scale` 裁切贴图、
+  `RecipeSpritePatch` 任意缓存图标屏蔽正确兜底 + 漏 5 个配方产物、
+  三个地堡 `Register()` 幂等整体复位导致重复注册、TEP-300 音量每帧累乘发散、
+  跨体守卫吞掉维修套件、5 个键位改键不持久化、蓝/红区以外的 `!IsHost` 统一。
+- **Medium（节选）**：`LootTuning` 旧版 int 回退把 <0.5 小数频率压成 0、`CustomMagIds` 缺 3 个弹匣、
+  `WeaponPartIds` 漏 `pdc`（8 个光学瞄具前提）、蓝卡扣 5% 而描述 2%、
+  配方追加无重入防护、NVG 静态状态跨局残留、瞄准缓存满 256 清空正在开镜的枪、
+  键位恢复一次性失败永久禁用、scopezoom 翻译/持久化缺失。
+
+**只登记不改（需实机双端日志）**：`ci`/`mg` 消息与 `ReportConsumeItem` 死链、
+`SuppressorSystem.cs:1606` 全局提前 return（联机物品复制）、`IsTogetherInstalled` 晚加载、
+30s 全量 `fs` 漏字段、卸配件电量、Together 重连/会话缓存、蓝红区多人门控、AA-12 `feedType` 口径。
+**需产品决策**：存档 schema 版本策略、防弹钢减伤目标值（`0.95f` 还是 `0.25f`）。
+
+新增 `tests/CUTarkovWeaponMod.Integration/`（net8.0、零 NuGet）：用 `Assembly.Load(byte[])` +
+`AssemblyResolve` 真实加载 7 个游戏/依赖程序集，做**程序集级契约校验**——官方 API 签名、
+56 个 Harmony/AccessTools 目标、`CustomItemInfo.SpriteScale` 默认值 `1f`、219 条物品表，
+**13 passed / 0 failed / 1 skipped**。边界写进 README：这是契约校验，不是运行时功能验证，
+不能实例化 `MonoBehaviour`/`Item`、不能执行 Harmony patch、不能跑 `Update`/联机双端。
+
+合并后统一复跑：`dotnet build -c Release` **0 Error / 284 Warning**；
+静态测试 **30 passed / 0 failed**；集成测试 **13 passed / 0 failed / 1 skipped**；`git diff --check` clean。
+
 ---
 
 ## [未发布] - 2026-11-27

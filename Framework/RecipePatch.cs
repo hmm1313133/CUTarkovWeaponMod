@@ -33,6 +33,9 @@ namespace CUTarkovWeaponMod.Framework;
 [HarmonyPatch(typeof(Recipes), nameof(Recipes.SetUpRecipes))]
 public static class RecipePatch
 {
+    // 一次性守卫：SetUpRecipes 可能被重复进入（读档/场景重载），防止自定义配方被反复追加。
+    private static bool _recipesAdded;
+
     [HarmonyPostfix]
     public static void Postfix()
     {
@@ -44,6 +47,11 @@ public static class RecipePatch
                 Plugin.Log.LogWarning("[RecipePatch] Recipes.recipes is null!");
                 return;
             }
+
+            // 一次性守卫：移除循环只删 cookednoodles 等隐藏项，其余约 50 条自定义配方
+            // 在重复进入 SetUpRecipes（读档/场景重载）时会被反复追加而翻倍。
+            // 配方已追加过则整体跳过；首次进入的行为保持不变。
+            if (_recipesAdded) return;
 
             // === 移除被封禁的原版配方 ===
             // 必须在添加自定义配方之前执行，确保索引连续
@@ -480,6 +488,8 @@ public static class RecipePatch
                 Specific(ArmorPlateItemSystem.AdvancedPlateKey, 5));
 
             Plugin.Log.LogInfo("[RecipePatch] Added 19 armor repair recipes.");
+
+            _recipesAdded = true; // 全部自定义配方追加完成；重复进入 SetUpRecipes 不再追加
 
             // 注入自定义弹药名称到 Language.main 字典
             LocalePatch.InjectCustomEntries();

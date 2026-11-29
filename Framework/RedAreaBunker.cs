@@ -35,25 +35,45 @@ public static class RedAreaBunker
     // 属于"改池子极易改错位置、权重注释与实际脱钩"的死代码，已删除。掉落池请改 EquipmentCrateDrop 内的表。
 
     // 新版事实：StructureRegistry.RegisterFromJson 首行有 ContentReloadSession.AssertNotActive，
-    // 重复调用会重复注册；幂等守卫 + 失败复位以便下次重试（对应医疗 v0.5.0 注册隔离）。
+    // 重复调用会重复注册；幂等守卫（对应医疗 v0.5.0 注册隔离）。
     private static bool _registered;
+
+    // 按子项幂等：每个 RegisterXxx() 各自的成功标志，失败只影响未完成子项，不整体复位重跑（High）。
+    private static bool _doorAndReaderRegistered;
+    private static bool _equipmentCrateRegistered;
+    private static bool _ammoCrateRegistered;
+    private static bool _ammoCrateOptionalRegistered;
+    private static bool _structureRegistered;
 
     public static void Register()
     {
         if (_registered) return;
-        _registered = true;
+
+        // 依次调用；每个子项成功后才置位，失败只留该子项未完成，下次 Register() 只补未完成的。
+        if (!_doorAndReaderRegistered) _doorAndReaderRegistered = TryRegisterStep("door & reader", RegisterRedDoorAndReader);
+        if (!_equipmentCrateRegistered) _equipmentCrateRegistered = TryRegisterStep("equipment crate", RegisterEquipmentCrate);
+        if (!_ammoCrateRegistered) _ammoCrateRegistered = TryRegisterStep("ammo crate", () => RegisterAmmoCrate(AmmoCrateId, optional: false));
+        if (!_ammoCrateOptionalRegistered) _ammoCrateOptionalRegistered = TryRegisterStep("optional ammo crate", () => RegisterAmmoCrate(AmmoCrateOptionalId, optional: true));
+        if (!_structureRegistered) _structureRegistered = TryRegisterStep("structure", RegisterRedAreaStructure);
+
+        // 全部子项完成才置「全部完成」快捷标志，后续 Register() 直接返回。
+        if (_doorAndReaderRegistered && _equipmentCrateRegistered && _ammoCrateRegistered &&
+            _ammoCrateOptionalRegistered && _structureRegistered)
+            _registered = true;
+    }
+
+    /// <summary>单个注册子项：成功返回 true 并置位，失败仅记日志、不复位其它子项。</summary>
+    private static bool TryRegisterStep(string label, Action step)
+    {
         try
         {
-            RegisterRedDoorAndReader();
-            RegisterEquipmentCrate();
-            RegisterAmmoCrate(AmmoCrateId, optional: false);
-            RegisterAmmoCrate(AmmoCrateOptionalId, optional: true);
-            RegisterRedAreaStructure();
+            step();
+            return true;
         }
         catch (Exception ex)
         {
-            _registered = false; // 复位守卫，允许下次重试
-            Plugin.Log.LogWarning($"[RedAreaBunker] Register() failed (target '{BunkerId}'): {ex}");
+            Plugin.Log.LogWarning($"[RedAreaBunker] Register step '{label}' failed (target '{BunkerId}'): {ex}");
+            return false;
         }
     }
 
