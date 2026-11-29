@@ -264,3 +264,26 @@ v2.1.0 的「必须实机确认」清单，静态验证不能替代。
 
 新增静态规则 `cleanup:` 锁定四点。仍建议实机跑一次 `weapondiag icons` + `localize`
 确认 `assetLoader.failed=0` / `name.untranslated=0`，但不阻塞后续工作。
+
+---
+
+## 第 56 条 Critical（联机）：客机无法进入世界
+
+用户主客机双端日志 +「卸载 WeaponMod 后客机即可进入」的对照实验确认。
+双端 WeaponMod **零 Error / 零 Warning**（`61 patches 0 failed`、`219/219 图标`），
+不是崩溃，是 worldgen / body 状态冲突。
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 客机连上并完成 worldgen（主机收到 `FinishedWorldgen`），但卡在 `WorldMP.cs:601-610` 的 `FinishWorldGeneration` 等待循环，服务器每 0.5s 重发 `BodyTeleportPacket NB`（241 次 / 60s），最终被主机超时踢线 |
+| 证据 | 双端日志固定时钟偏移 +37.7s；客机 `LootPool injected 28` vs 主机 `4`；客机 `Registered 219 items` ×2 vs 主机 ×1；`VanillaBlock` 销毁 32 次 vs 13 次；`[KeycardGrant]` 精确落在 `WorldPlacePlayer` → `[join] world clear` → `Finished worldgen` 之间 |
+| 根因 | `WeaponExecution.IsClientOnly` 没覆盖三条 worldgen 钩子：`KeycardStartGrantPatch`（客户端造 3 张钥匙卡 + AutoPickUpItem）、`OnItemsSetup()`（客户端重跑 219 次频率/模板/结构注册）、`ItemStartBlockPatch`（客户端销毁世界物品） |
+| 修复 | 三处加 `IsClientOnly` 守卫；客机保留 `ItemRegistry.Register` 图标 + `LocaleRegistry` 名称查表，跳过频率/模板/结构重复注册；单机与主机行为不变 |
+| 验证 | 静态规则 `mp:` 锁定；实机判据见 `CHANGELOG.md` |
+
+**仍需实机复验**：重新部署双端，确认客机 `Finished worldgen` 后不再有
+`BodyTeleportPacket NB`、能进世界；双端 `LootPool injected` 都回到 `4`；
+单机新开一局仍拿到 3 张钥匙卡。
+
+**已知取舍**：纯客户端暂时拿不到起始钥匙卡，彻底修法应由主机对 `ScavPlayer.AllPlayers`
+发放或通过 `WeaponMpSync` 下发，不影响本轮「能进世界」的判定。

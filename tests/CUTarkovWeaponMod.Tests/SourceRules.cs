@@ -442,5 +442,30 @@ internal static class SourceRules
             Check.True(medicalRequestUsers.Count == 0,
                 "medical grant request leaked back into production code: " + string.Join(", ", medicalRequestUsers));
         });
+
+        // ============================================================ 多人客机 worldgen 权威守卫
+        // 2026-11-29 主客机双端日志 + 卸载对照：客机在 FinishWorldGeneration / Item.SetupItems /
+        // Item.Start 三条 worldgen 钩子上执行主机专属的造物 / 注册 / 销毁，破坏 Together 的
+        // rejoin baseline 与 seed 重放，卡在 WorldMP 等待循环（BodyTeleportPacket NB 无限重发），
+        // 最终被主机超时踢线。单机 / 主机 / 专用服务器 IsClientOnly=false，行为不变。
+        runner.Add("mp: 三条 worldgen 钩子必须有 IsClientOnly 守卫（客机进世界回归锁）", () =>
+        {
+            var keycard = SourceIndex.CodeOnly(src.Read("Framework/KeycardStartGrantPatch.cs"));
+            Check.Contains(keycard, "if (WeaponExecution.IsClientOnly) return;",
+                "FinishWorldGeneration Postfix must not create keycards on pure clients");
+            var vanilla = SourceIndex.CodeOnly(src.Read("Framework/VanillaBlockPatch.cs"));
+            Check.Contains(vanilla, "if (WeaponExecution.IsClientOnly) return;",
+                "Item.Start block patch must not destroy world items on pure clients");
+            var wccm = SourceIndex.CodeOnly(src.Read("Integration/WeaponCUCoreLibMode.cs"));
+            Check.Contains(wccm, "bool isClientOnly = WeaponExecution.IsClientOnly;",
+                "OnItemsSetup must compute the client-only flag");
+            Check.Contains(wccm, "if (isClientOnly)", "client must skip loot-frequency registration");
+            Check.Contains(wccm, "if (!isClientOnly && CustomInstantiate.GetOrCreateTemplate",
+                "client must skip 219 template instantiations in the worldgen window");
+            Check.Contains(wccm, "LootTuning.TryRegisterWithFrequency",
+                "host/server loot frequency registration must stay intact");
+            Check.Contains(wccm, "ItemRegistry.Register(itemId, customInfo, registerIcon);",
+                "client must keep icon/name lookup registration for synced custom items");
+        });
     }
 }

@@ -446,6 +446,70 @@ R1/R2/R3/R5/R6/R7/R23/R24 仍需双端日志。本轮把日志里剩下几项**�
 静态 **38 passed / 0 failed**；集成 **16 passed / 0 failed / 1 skipped**；
 `git diff --check` clean。
 
+### Critical（联机）：客机无法进入世界 —— worldgen 钩子的客户端权威守卫
+
+用户主客机双端日志 + **卸载 WeaponMod 后客机即可正常进入** 的对照实验，确认问题在本 mod。
+WeaponMod 双端零 Error / 零 Warning（`61 patches 0 failed`、`219/219 图标`），
+不是异常崩溃，而是**静默的 worldgen / body 状态冲突**。
+
+**双端日志证据**（两份日志存在固定时钟偏移 +37.7s，客机快；两次尝试一一对应）：
+
+- 客机 `已连接！` → `STARTING GAME` → `GenerateWorld` → `CLIENT: Finished worldgen`；
+  主机也确实收到 `SERVER: Received WorldPlacePlayer` / `Received FinishedWorldgen`。协议握手完成。
+- 但客机从 `CLIENT: Waiting at WorldPlacePlayer` 起出现
+  `BodyTeleportPacket NB NB(ID:28/82, PLRID:1, ...)` **每 0.5s 一次、共 241 次、约 60s**，
+  主机 0 条，最终主机判定客机断开。
+- `BodyTeleportPacket NB` 来自 Together 本体 `SyncBody.cs:624`（每收到一个
+  `CLIENT_BodyTeleportPacket` 打一行），发送端是 `Server_RemindPlayersCurrentState()`；
+  客机卡在 `WorldMP.cs:601-610` 的 `FinishWorldGeneration` 等待循环出不来。
+- 可量化的双端不对称：主机 `LootPool injected 4`（2 次）、客机第 2 次连接 `28`；
+  主机 `[WeaponCUCoreLib] Registered 219 items` 1 次、客机 2 次；
+  主机 `Bulk injected 261` 1 次、客机 2 次；`VanillaBlock` 销毁世界物品主机 13 次、客机 32 次。
+
+**根因**：`Core/WeaponExecution.cs` 的 `IsClientOnly` / `ShouldSpawnLoot` 权威判定
+没有覆盖三条 worldgen 钩子，客机执行了主机专属的事：
+
+1. `Framework/KeycardStartGrantPatch.cs` 的 `FinishWorldGeneration` Postfix 在客机
+   `Utils.Create` 3 张自定义钥匙卡 + `body.AutoPickUpItem`。Together 用 Prefix 完全替换了
+   `FinishWorldGeneration`，本 Postfix 精确落在 `WorldPlacePlayer` → `[join] world clear`
+   → `Finished worldgen` 的握手窗口内；客户端多出 3 件服务器不知道的物品，
+   让 `FixRejoinBaseline` / inventory sync 永不收敛。
+   （医疗 mod 已删除同类 `FinishWorldGeneration` 发放，且世界生成都过 `ShouldSpawnLoot`。）
+2. `Framework/WeaponItemRegistration.cs` 的 `WeaponItemRegistryPatch.Postfix` 末尾无条件调
+   `Plugin.IntegrationMode?.OnItemsSetup()`；后者每次 `Item.SetupItems` 都重跑 219 次
+   `LootTuning.TryRegisterWithFrequency` / `CustomInstantiate.GetOrCreateTemplate` /
+   `WeaponCacheBunker.Register()`。客机因断线重连跑了 2 次，改写 loot pool（28 vs 4）、
+   在 worldgen 窗口实例化 219 个 GameObject 并消耗全局 `Random.Range`，破坏 seed 重放。
+3. `Framework/VanillaBlockPatch.cs` 的 `ItemStartBlockPatch` 在客机每个 `Item.Start`
+   销毁世界物品，与 Together 的 `[join] world clear` 重复清理，场景对象集合不一致。
+
+**修复**（统一用 `WeaponExecution.IsClientOnly`；单机 / 主机 / 专用服务器均 false，行为不变）：
+
+- `KeycardStartGrantPatch.Postfix` 开头 `if (IsClientOnly) return;`。
+- `VanillaBlockPatch.ItemStartBlockPatch.Postfix` 开头 `if (IsClientOnly) return;`
+  （世界物品交由 `[join] world clear` 按服务器基线统一处理）。
+- `WeaponCUCoreLibMode.OnItemsSetup()` 计算 `bool isClientOnly`：
+  - 客机**保留** `ItemRegistry.Register(id, info, icon)`（无频率）与
+    `WeaponLocalization.RegisterSafe` —— 这是 CUCoreLib 运行时给同步物品换图标/名称的查表，必须留。
+  - 客机**跳过** `TryRegisterWithFrequency` / `TrySetSpawnFrequency`、
+    219 次 `GetOrCreateTemplate`、`WeaponCacheBunker.Register()` 重复调用。
+  - 结构定义仍由 `Plugin.Awake` 的 bunker registrations 阶段在**两端各注册一次**（必须一致），
+    不做成「主机有客机无」。
+- 新增静态规则 `mp:` 锁定三条守卫 + 主机频率注册 + 客机图标查表注册都不被误删。
+
+**验证方法（需实机双端）**：重新部署后进世界，客机日志
+`CLIENT: Finished worldgen, sending message to server.` 之后应**不再出现**
+`BodyTeleportPacket NB`（或仅 2-3 个），并出现 `[join] starter apply begin/end`；
+双端 `LootPool injected` 都应回到 `4`；客机 `[WeaponCUCoreLib] Registered 219 items` 只 1 次。
+单机回归：新开一局仍拿到 3 张钥匙卡、219 物品可生成、图标正常。
+
+**已知取舍**：修复后纯客户端暂时拿不到 3 张起始钥匙卡（原设计是「每位客户端各自发放」）。
+彻底修法应由主机在 `FinishWorldGeneration` 对 `ScavPlayer.AllPlayers` 的 body 发放，
+或通过 `WeaponMpSync` 下发；这是后续改动，不影响本轮「客机能进世界」的判定。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态
+**39 passed / 0 failed**；集成 **16 passed / 0 failed / 1 skipped**；`git diff --check` clean。
+
 **剩余链路（P2）**：多人链路收敛到 `WeaponSync` / `MultiplayerApi`（涉及联机时序，
 需实机双端日志后再动；玩法审查 R1/R2/R3/R5/R6/R7/R23/R24 已登记在
 `docs/GAMEPLAY_AUDIT.md`）。P1 的注册 / 图标 / 本地化 / 配方 / 键位 / 存档至此全部走官方 API。

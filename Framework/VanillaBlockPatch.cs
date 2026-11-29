@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using CUTarkovWeaponMod.Core;
 using HarmonyLib;
 using UnityEngine;
 
@@ -443,6 +444,10 @@ public static class VanillaBlockPatch
         [HarmonyPostfix]
         public static void Postfix(Item __instance)
         {
+            // 多人纯客户端：世界物品的清理由 Together 的 [join] world clear 按服务器
+            // 基线统一处理；客户端先删一遍会让 kept/destroyed 与主机不一致，破坏 seed 重放
+            // （2026-11-29 双端日志：客机销毁 32 次 vs 主机 13 次）。
+            if (WeaponExecution.IsClientOnly) return;
             try
             {
                 if (string.IsNullOrEmpty(__instance.id)) return;

@@ -111,6 +111,15 @@ public sealed class WeaponCUCoreLibMode
     {
         if (Item.GlobalItems == null) return;
 
+        // 多人纯客户端只保留「查表型」注册（ItemRegistry 图标 / LocaleRegistry 名称）——
+        // 客机必须靠它们显示服务器同步过来的自定义物品。但掉落频率、219 个模板实例化、
+        // 结构重复注册属于主机专属：客机每次 Item.SetupItems 都重跑会改写 loot pool
+        // （2026-11-29 双端日志实测客机 LootPool injected 28 vs 主机 4）、在 worldgen
+        // 窗口实例化 219 个 GameObject 并消耗全局 RNG，导致 Together 的 seed 重放与
+        // body 放置握手失败（客机卡在 WorldMP 等待循环，服务器持续重发 BodyTeleportPacket）。
+        // 单机 / 主机 / 专用服务器 IsClientOnly=false，行为不变。
+        bool isClientOnly = WeaponExecution.IsClientOnly;
+
         WeaponTemplateFactory.Invalidate();
 
         // 构建 itemId -> ItemSystem 类型的映射，用于反射调用 TryLoadIcon()
@@ -805,22 +814,31 @@ public sealed class WeaponCUCoreLibMode
                 // 一次性完成"写分数频率 + 注册"；旧版本没有该重载时再退回反射写字段 + 三参 Register。
                 // 这里用 SetupItems Postfix 重建出的完整 ItemInfo 注册，
                 // 覆盖 Awake + CUCoreLib InjectItems 注入的空壳 CustomItemInfo。
-                bool registeredWithFrequency = LootTuning.TryRegisterWithFrequency(
-                    itemId, customInfo, registerIcon, lootFrequency);
-                if (!registeredWithFrequency)
+                if (isClientOnly)
                 {
-                    if (!LootTuning.TrySetSpawnFrequency(customInfo, lootFrequency) && lootFrequency > 0f)
-                    {
-                        Plugin.Log.LogWarning($"[Loot] Cannot set spawn frequency for '{itemId}' (CUCoreLib too old?); pooled loot disabled.");
-                    }
-
+                    // 客机不写掉落频率（主机权威），但仍注册图标供 CUCoreLib 运行时替换 Sprite，
+                    // 保证服务器同步过来的自定义物品显示正常。
                     ItemRegistry.Register(itemId, customInfo, registerIcon);
+                }
+                else
+                {
+                    bool registeredWithFrequency = LootTuning.TryRegisterWithFrequency(
+                        itemId, customInfo, registerIcon, lootFrequency);
+                    if (!registeredWithFrequency)
+                    {
+                        if (!LootTuning.TrySetSpawnFrequency(customInfo, lootFrequency) && lootFrequency > 0f)
+                        {
+                            Plugin.Log.LogWarning($"[Loot] Cannot set spawn frequency for '{itemId}' (CUCoreLib too old?); pooled loot disabled.");
+                        }
+
+                        ItemRegistry.Register(itemId, customInfo, registerIcon);
+                    }
                 }
 
                 // --- 5. 注册之后再注入模板（顺序关键，勿调换）---
                 // CUCoreLib 1.0.4+ 在"重复注册同一 ID"时会 ClearTemplateCache(id)，
                 // 先注入会被清掉；注册后注入才能留在缓存里供 GetOrCreateTemplate 使用。
-                if (CustomInstantiate.GetOrCreateTemplate(itemId) != null)
+                if (!isClientOnly && CustomInstantiate.GetOrCreateTemplate(itemId) != null)
                     templatesInjected++;
 
                 // 注册到 ItemI18nRegistry 并捕获 CustomItemInfo 引用，
@@ -890,13 +908,18 @@ public sealed class WeaponCUCoreLibMode
         VanillaPrefabFallback.LogSummary();
 
         // 注册武器配件地堡 + 武器物资箱（世界生成）
-        try
+        // 结构定义两端由 Plugin.Awake 的 bunker registrations 阶段各注册一次（必须一致），
+        // 客机不需要在每次 SetupItems 的 worldgen 窗口里再重复调用一次。
+        if (!isClientOnly)
         {
-            WeaponCacheBunker.Register();
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.LogError($"[WeaponCUCoreLib] WeaponCacheBunker.Register() failed: {ex}");
+            try
+            {
+                WeaponCacheBunker.Register();
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"[WeaponCUCoreLib] WeaponCacheBunker.Register() failed: {ex}");
+            }
         }
     }
 
