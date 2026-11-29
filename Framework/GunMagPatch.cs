@@ -8,8 +8,6 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Networking;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>

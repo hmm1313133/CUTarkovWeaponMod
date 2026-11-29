@@ -385,6 +385,51 @@ R1/R2/R3/R5/R6/R7/R23/R24 仍需双端日志。本轮把日志里剩下几项**�
 `git diff --check` clean。**仍建议实机跑一次 `weapondiag icons` + `localize`**
 确认 10 个 box 图标不再 fallback、`name.untranslated=0`，但这不阻塞后续工作。
 
+### 依赖收敛（阶段 1-3）：医疗命名空间 199 → 7 个文件
+
+用户选定「依赖收敛」方向，MedicalMod 保持不动，分三阶段推进，每阶段 0 Error：
+
+**阶段 1：发放请求类型自带化（199 → 16 文件）**
+
+- 新增 `Core/WeaponGrantRequest.cs`，字段与医疗 `MedicalGrantRequest` 一一对应
+  （`ItemKey` / `DisplayName` / `Count` / `Source` / `GameItemId` / `SpawnItemId`）。
+- 182 个 ItemSystem / 生成点的签名批量替换为自带类型；13 个文件补
+  `using CUTarkovWeaponMod.Core;`（其余 190 个本来就有）。
+- `Framework/WeaponItemRegistration.cs` 的 `ExternalItemConfigurer` 改为 lambda
+  适配：医疗委托仍是 `MedicalGrantRequest`，在边界转成自带请求后进入 219 个配置器。
+  **这是全库唯一保留医疗类型编译期推断的位置**。
+- 3 处 `ConsoleSpawnPatch.ConfigureCustomItem(item, request)` 与
+  `WeaponItemSaveProvider` 的反射重配改为直接调 `WeaponItemRegistration.ConfigureWeaponItem`，
+  并等价保留医疗旧路径的 `item.id` / `SetCondition` 兜底。
+  （反射路径会把自带请求传给医疗方法，运行时抛 `ArgumentException` 被 catch 吞掉
+  → 读档不重配，静态规则已改为锁定自带调用。）
+- 183 个文件的 `using CUTarkovMedicalMod.Framework;` 删除。
+
+**阶段 2-3：本地化 / Hover / 剩余 using 收敛（16 → 7 文件）**
+
+- `Plugin.cs` 去掉 `Run("localization", ... I18n.Tr)` 与
+  `Run("external language dir", ... I18n.RegisterExternalLangDir)`；
+  `WeaponLocalization` 的 `Translator` 默认实现本就自带 `Lang/{lang}.json` 读取，
+  `I18n.Count` → `WeaponLocalization.Count`。
+- `Core/WeaponLocalization.cs` 新增 `CurrentLanguage`（替代 `I18n.CurrentLanguage`）与
+  `CaptureInfo`（替代 `ItemI18nRegistry.CaptureItemInfo`）。
+- `UnifiedHoverPatch` 的 `HoverDescriptionHelper.StripEffectsWhenNotExpanded` 是空实现，
+  直接删掉这次 no-op 调用。
+- 6 个只因原版 `FreshItemDrop` 组件而残留的 using 删除。
+
+**收敛结果**：`using CUTarkovMedicalMod.*` 从 **199 个文件降到 7 个**，
+且这 7 个全部是 `ConsoleSpawnPatch.CustomItemPrefabs` / `TrySpawnCustomItem` /
+`ExternalItemConfigurer` 的**生成链边界**——医疗 mod 提供游戏控制台 `spawn` 命令的
+自动补全与生成入口，去掉会让用户无法在游戏里生成武器，因此保留。
+`MedicalGrantRequest` / `I18n` / `ItemI18nRegistry` / `HoverDescriptionHelper` 全库 0 引用。
+`HardDependency` 与 `ProjectReference` 保留（边界仍需医疗程序集编译期类型）。
+
+新增静态规则 `deps:` 锁定「医疗命名空间只允许 7 个边界文件 + 全库禁止 MedicalGrantRequest」。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态
+**38 passed / 0 failed**；集成 **16 passed / 0 failed / 1 skipped**；
+`git diff --check` clean。父仓库 MedicalMod 零改动。
+
 **剩余链路（P2）**：多人链路收敛到 `WeaponSync` / `MultiplayerApi`（涉及联机时序，
 需实机双端日志后再动；玩法审查 R1/R2/R3/R5/R6/R7/R23/R24 已登记在
 `docs/GAMEPLAY_AUDIT.md`）。P1 的注册 / 图标 / 本地化 / 配方 / 键位 / 存档至此全部走官方 API。

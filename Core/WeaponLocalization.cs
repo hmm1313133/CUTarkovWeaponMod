@@ -43,6 +43,14 @@ public static class WeaponLocalization
     /// <summary>自带默认翻译字典的条目数（注入式 Translator 下为 0，仅作启动汇总参考）。</summary>
     public static int Count => _translations.Count;
 
+    /// <summary>当前游戏语言名（自带检测，替代医疗 I18n.CurrentLanguage）。</summary>
+    public static string CurrentLanguage => DetectLanguage();
+
+    /// <summary>
+    /// 捕获物品引用供语言切换时 Refresh() 重刷（替代医疗 ItemI18nRegistry.CaptureItemInfo）。
+    /// </summary>
+    public static void CaptureInfo(string id, CUCoreLib.Data.CustomItemInfo info) => _infos[id] = info;
+
     /// <summary>
     /// 安全地把物品名/描述注册到官方 LocaleRegistry。Register 本身只写字典、不触发
     /// ContentReloadSession 断言（反编译 LocaleRegistry.cs:58-83 已确认），但注册循环里

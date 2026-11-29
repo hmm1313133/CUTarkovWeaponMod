@@ -73,7 +73,7 @@ tests/
     Shared/ (Link)                            主项目 Core/WeaponIconSizing.cs、Core/WeaponLootMath.cs
 ```
 
-## 当前用例（37 条：10 纯逻辑 + 27 静态规则）
+## 当前用例（38 条：10 纯逻辑 + 28 静态规则）
 
 | 类别 | 条数 | 覆盖 |
 |------|------|------|
@@ -93,6 +93,7 @@ tests/
 | 实机自检指令 | 1 | `Framework/WeaponDiagCommand.cs` 必须经 `ConsoleCommandRegistry.Register` 注册 `weapondiag`、覆盖 9 组、逐组 try/catch、落盘报告，且只读（不改 Settings / 不加配方 / 不重跑注册） |
 | 交互触发指令 | 1 | `Framework/WeaponTestCommand.cs` 必须注册 `weapontest`、覆盖 9 组（含 `ammo` 预装弹匣、只读 `gun` 状态）、`MaxBatchSpawn = 20`、声明副作用、落盘报告，且必须实际触发 `TrySpawnCustomItem` / `ReportBunkerBox` / `SuppressLocalInventoryDrop` / `ReportAttachInstall` / `Capture` / `Restore` / `Tick()` |
 | 日志残留收敛 | 1 | 219 条 spec 的 `IconFile` 全非空、`OnItemsSetup` 在 `itemTypeMap` 未命中时仍走官方 `WeaponAssets.GetIcon`、键位 `ModOptionsRegistry.Register` 幂等、`weapondiag localize` 支持 `foregrip_` / `handguard_` 别名 key |
+| 依赖收敛边界 | 1 | 医疗命名空间只允许出现在 7 个 `ConsoleSpawnPatch` 生成链边界文件；全库禁止 `MedicalGrantRequest`；自带 `Core/WeaponGrantRequest.cs` 必须存在 |
 | 条件式 | 1 | `Core/WeaponItemSpec.cs` 存在时检查 id 无重复；文件暂缺则跳过（不因此失败） |
 
 ### 每条规则对应的真实故障
@@ -127,7 +128,7 @@ tests/
 主代理随后清理了这 20 个文件共 **29 处**空 catch：每处补一条带类名/方法名的
 `LogDebug`（热路径用 Debug 级别避免刷屏），**不改变控制流**，规则随即转绿。
 之后又新增一条「Postfix 必须用真实数值重新 Register，禁止差集跳过守卫」规则，
-当前为 **37 passed / 0 failed / 37 total（ALL GREEN）**。
+当前为 **38 passed / 0 failed / 38 total（ALL GREEN）**。
 
 按移植约定**没有删规则、也没有放宽规则来「变绿」** —— 红灯记录待修项、
 修完转全绿（医疗版 `tests/` 当初也是先 10 FAIL 红灯、修完 31 PASS 全绿）。
@@ -245,4 +246,4 @@ API 是否断供」。这是**程序集级契约校验**，不是运行时功能
 
 本机当前结果：`16 passed, 0 failed, 1 skipped`（唯一 SKIP 是「原版 prefab id 在
 `Assembly-CSharp` 中对应定义」，因游戏用数据表而非 CLR 类型，按约定不硬判 FAIL）；
-主项目 `dotnet build -c Release` = 0 Error，原静态测试库 `37 passed / 0 failed`。
+主项目 `dotnet build -c Release` = 0 Error，原静态测试库 `38 passed / 0 failed`。

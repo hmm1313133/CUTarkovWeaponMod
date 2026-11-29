@@ -263,23 +263,23 @@ internal static class SourceRules
         });
 
         // ============================================================ P1 本地化链路收敛
-        // 163 个 Framework 文件 + Plugin.cs 的 I18n.Tr( 调用收敛到 WeaponLocalization.Tr(
-        // （Plugin.Awake 把 Translator 注入为 I18n.Tr，行为零变化）；官方 LocaleRegistry
-        // 通过 RegisterSafe 增量接入，保留 ItemI18nRegistry 兜底，避免直接改运行时语义。
-        runner.Add("localization: 统一走 WeaponLocalization.Tr + 官方 LocaleRegistry，禁止直接 I18n.Tr( 调用", () =>
+        // 依赖收敛后 WeaponLocalization 用自带 DefaultTranslate（读插件目录 Lang/{lang}.json），
+        // 不再注入医疗 I18n.Tr；全库禁止任何 I18n. 引用，官方 LocaleRegistry 仍负责覆盖文案。
+        runner.Add("localization: 自带 Lang 读取 + 官方 LocaleRegistry，全库禁止医疗 I18n 引用", () =>
         {
             var offenders = new List<string>();
             foreach (var kv in src.All)
             {
                 var code = SourceIndex.CodeOnly(kv.Value);
-                if (Regex.IsMatch(code, @"(?<![\w.])I18n\.Tr\s*\(")) offenders.Add(kv.Key);
+                if (Regex.IsMatch(code, @"(?<![\w.])I18n\.")) offenders.Add(kv.Key);
             }
             Check.True(offenders.Count == 0,
-                $"{offenders.Count} file(s) still call medical I18n.Tr directly: " + string.Join(", ", offenders));
-            Check.Contains(src.Read("Plugin.cs"), "WeaponLocalization.Translator",
-                "Plugin.Awake must inject the Translator");
-            Check.Contains(src.Read("Core/WeaponLocalization.cs"), "LocaleRegistry.Register",
-                "official LocaleRegistry path must stay wired");
+                $"{offenders.Count} file(s) still reference medical I18n: " + string.Join(", ", offenders));
+            var loc = src.Read("Core/WeaponLocalization.cs");
+            Check.Contains(loc, "DefaultTranslate", "self-owned Lang fallback must exist");
+            Check.Contains(loc, "CurrentLanguage", "self-owned language detection must exist");
+            Check.Contains(loc, "CaptureInfo", "self-owned info capture must replace medical ItemI18nRegistry");
+            Check.Contains(loc, "LocaleRegistry.Register", "official LocaleRegistry path must stay wired");
             Check.Contains(src.Read("Integration/WeaponCUCoreLibMode.cs"), "WeaponLocalization.RegisterSafe",
                 "registration chain must publish translated names to LocaleRegistry");
         });
@@ -406,6 +406,41 @@ internal static class SourceRules
             var diag = src.Read("Framework/WeaponDiagCommand.cs");
             Check.Contains(diag, "\"foregrip_\"", "localize check must resolve foregrip_* alias keys");
             Check.Contains(diag, "\"handguard_\"", "localize check must resolve handguard_* alias keys");
+        });
+
+        // ============================================================ 依赖收敛边界
+        // 医疗 mod 保持不动，全库只允许 7 个生成链边界文件继续引用 CUTarkovMedicalMod.Framework；
+        // 219 个 ItemSystem 的发放请求已换成自带 Core/WeaponGrantRequest。
+        runner.Add("deps: 医疗命名空间只允许出现在 7 个 ConsoleSpawnPatch 生成链边界文件", () =>
+        {
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Framework/CustomSpawnPatch.cs",
+                "Framework/GuardLoadout.cs",
+                "Framework/RecipeSpawnPatch.cs",
+                "Framework/WeaponItemRegistration.cs",
+                "Framework/WeaponTemplateFactory.cs",
+                "Framework/WeaponTestCommand.cs",
+                "Integration/WeaponCUCoreLibMode.cs",
+            };
+            var offenders = new List<string>();
+            foreach (var kv in src.All)
+            {
+                if (Regex.IsMatch(kv.Value, @"(?m)^using CUTarkovMedicalMod") && !allowed.Contains(kv.Key))
+                    offenders.Add(kv.Key);
+            }
+            Check.True(offenders.Count == 0,
+                "medical namespace leaked outside spawn-chain boundary: " + string.Join(", ", offenders));
+            Check.Contains(src.ReadProjectFile("Core/WeaponGrantRequest.cs"), "class WeaponGrantRequest",
+                "self-owned grant request type must exist");
+            var medicalRequestUsers = new List<string>();
+            foreach (var kv in src.All)
+            {
+                if (SourceIndex.CodeOnly(kv.Value).Contains("MedicalGrantRequest"))
+                    medicalRequestUsers.Add(kv.Key);
+            }
+            Check.True(medicalRequestUsers.Count == 0,
+                "medical grant request leaked back into production code: " + string.Join(", ", medicalRequestUsers));
         });
     }
 }

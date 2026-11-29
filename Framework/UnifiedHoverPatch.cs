@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
-using CUTarkovMedicalMod.Framework;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -32,9 +31,9 @@ public static class UnifiedHoverPatch
         if (!WeaponItemRegistration.WeaponItemIds.Contains(item.id)) return;
         if (!item.Stats.rec.recognizable) return;
 
-        // 名称已由 I18nRefreshPatch.Prefix 通过 WeaponLocalization.Tr() 设置
-        // 只需处理特效裁剪
-        HoverDescriptionHelper.StripEffectsWhenNotExpanded(ref __result);
+        // 名称已由 I18nRefreshPatch.Prefix 通过 WeaponLocalization.Tr() 设置。
+        // 医疗 HoverDescriptionHelper.StripEffectsWhenNotExpanded 是空实现（方法体仅注释），
+        // 依赖收敛后直接去掉这次 no-op 调用，行为不变。
 
         // ===== 弹药盒：像弹匣一样显示剩余弹药 =====
         TryAppendAmmoBoxRounds(item, ref __result);

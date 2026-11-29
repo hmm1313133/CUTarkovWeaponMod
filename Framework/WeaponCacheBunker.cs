@@ -7,7 +7,6 @@ using BepInEx;
 using CUCoreLib.Data;
 using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
-using CUTarkovMedicalMod.Framework;
 using Newtonsoft.Json;
 using HarmonyLib;
 using UnityEngine;

@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using CUCoreLib.Networking;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using UnityEngine;

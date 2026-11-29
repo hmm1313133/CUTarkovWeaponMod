@@ -6,7 +6,6 @@ using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
-using CUTarkovMedicalMod.Framework;   // 过渡期：I18n 兼容扩展点（P2 收敛为自带 WeaponLocalization）
 using CUTarkovWeaponMod.Core;
 using CUTarkovWeaponMod.Framework;
 using CUTarkovWeaponMod.Integration;
@@ -69,21 +68,15 @@ public sealed class Plugin : BaseUnityPlugin
 
         // 统一资源入口（AssetLoader + PNG IHDR 反算 PPU）。后续图标链路迁移到这里。
         Run("assets", () => WeaponAssets.Initialize(this));
-        // 过渡期：本地化仍复用医疗 mod 的 I18n.Tr；P2 起由 WeaponLocalization 默认实现接管。
-        Run("localization", () => WeaponLocalization.Translator = I18n.Tr);
+        // 本地化已收敛到自带 WeaponLocalization：Translator 默认实现直接读插件目录
+        // Lang/{lang}.json（Locale.currentLangName 检测语言，失败回退 zh_CN），不再注入医疗 I18n。
 
         // 音效预加载：把 Framework/Assets 下的 wav 在主菜单阶段逐帧载入缓存，
         // 避免首次生成枪械/配件时在主线程自旋解码（审查报告 4.11）。
         Run("audio preload", () => AudioClipCache.BeginPreload(this));
 
-        // 过渡期：把武器翻译注入医疗 mod 的 I18n；P2 起由 WeaponLocalization 接管。
-        Run("external language dir", () =>
-        {
-            var assemblyDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)
-                              ?? Paths.PluginPath;
-            I18n.RegisterExternalLangDir(Path.Combine(assemblyDir, "Lang"));
-        });
-
+        // 语言切换由自带 WeaponLocalization.Reload() 处理（自行读 Lang 目录），
+        // 不再把武器翻译注入医疗 mod 的 I18n。
         Run("deployment diagnostics", LogDeploymentProbe);
 
         // 注册武器物品到控制台生成系统和物品配置系统。
@@ -143,7 +136,7 @@ public sealed class Plugin : BaseUnityPlugin
         Run("update notifier", () => _updateNotifier = new WeaponUpdateNotifier());
 
         Run("consistency checks", () => WeaponDiagnostics.Validate());
-        WeaponDiagnostics.ReportStartup(WeaponItemRegistration.WeaponItemIds.Count, 0, 0, I18n.Count);
+        WeaponDiagnostics.ReportStartup(WeaponItemRegistration.WeaponItemIds.Count, 0, 0, WeaponLocalization.Count);
         Log.LogInfo($"{ModName} v{ModVersion} loaded.");
     }
 

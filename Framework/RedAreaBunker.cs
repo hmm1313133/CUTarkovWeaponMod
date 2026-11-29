@@ -10,8 +10,6 @@ using Newtonsoft.Json;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Tilemaps;
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>

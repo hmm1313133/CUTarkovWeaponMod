@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using CUTarkovMedicalMod.Framework;
 using Newtonsoft.Json.Linq;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -34,7 +33,7 @@ public static class WModLoc
 
             EnsureFallbackLoaded();
 
-            bool chinese = ModOptionLocaleInjector.IsChineseLanguage(I18n.CurrentLanguage);
+            bool chinese = ModOptionLocaleInjector.IsChineseLanguage(WeaponLocalization.CurrentLanguage);
             if (!chinese && _en.TryGetValue(key, out var en))
                 return en;
             if (chinese && _zh.TryGetValue(key, out var zh))

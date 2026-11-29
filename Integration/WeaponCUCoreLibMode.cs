@@ -825,7 +825,7 @@ public sealed class WeaponCUCoreLibMode
 
                 // 注册到 ItemI18nRegistry 并捕获 CustomItemInfo 引用，
                 // 使语言切换时 RefreshAll() 能更新名称和描述
-                ItemI18nRegistry.CaptureItemInfo(itemId, customInfo);
+                WeaponLocalization.CaptureInfo(itemId, customInfo);
 
                 // 直接设置翻译名称：RefreshAll() 只在语言变化时运行，
                 // 武器模组在医疗模组之后加载，RefreshAll() 已跑过不会重跑。
@@ -843,8 +843,8 @@ public sealed class WeaponCUCoreLibMode
                 }
 
                 // P1 本地化链路：把翻译后的名称/描述同步注册到 CUCoreLib 官方
-                // LocaleRegistry（语言切换与联机快照交由官方处理）。保留上面的
-                // ItemI18nRegistry + I18n 直写作为过渡期兜底，避免行为回归。
+                // LocaleRegistry（语言切换与联机快照交由官方处理）。物品引用由上面的
+                // WeaponLocalization.CaptureInfo 自带捕获，不再走医疗 ItemI18nRegistry。
                 // Register 内部无 ContentReload 断言，RegisterSafe 再做逐项异常隔离。
                 WeaponLocalization.RegisterSafe(itemId, customInfo);
 
