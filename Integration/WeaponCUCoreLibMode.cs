@@ -176,6 +176,16 @@ public sealed class WeaponCUCoreLibMode
                 {
                     icon = ResolveIcon(itemSystemType, itemId);
                 }
+                // 单一物品表兜底：itemTypeMap 只映射「一个 id 对应一个 ItemSystem」的条目，
+                // 10 个 box_* 弹药盒共用 AmmoBoxItemSystem，映射不到会直接掉到 base prefab
+                // 占位图。这些 spec.IconFile 的 PNG 用官方 AssetLoader 能正常加载
+                // （weapondiag icons 实测 217/219 成功），这里补一次官方路径。
+                if (icon == null && WeaponItems.TryGet(itemId, out var iconSpec)
+                    && !string.IsNullOrEmpty(iconSpec.IconFile))
+                {
+                    var officialIcon = WeaponAssets.GetIcon(iconSpec.IconFile);
+                    if (officialIcon != null) icon = officialIcon;
+                }
                 if (icon == null)
                 {
                     // 兜底：用基础预制体自身的贴图，也绝不把 null 交给 CUCoreLib

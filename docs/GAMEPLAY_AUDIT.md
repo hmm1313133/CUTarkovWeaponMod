@@ -247,3 +247,20 @@ v2.1.0 的「必须实机确认」清单，静态验证不能替代。
 `feedType` / `normalSprite*` / `spriteRenderer`），`all` 一并执行。
 复验流程：`weapontest ammo` → 拖满弹匣上枪 → `weapontest gun`
 （期望 `hasMag=True` / `roundsInMag>0`）→ 左键开枪。
+
+---
+
+## 第三轮：日志残留项（无需实机日志，静态可判定）
+
+用户确认单机全流程正常，不再需要单机日志；联机 R1/R2/R3/R5/R6/R7/R23/R24 仍待双端日志。
+本轮收敛 4 项日志残留，零玩法语义改动：
+
+| # | 项 | 判定 | 修复 |
+|---|---|---|---|
+| 52 | 两个插板 `icon is null` | 真缺口：`equipment/advancedplate.png` / `cheapplate.png` 存在但 `IconFile=""` | 补相对路径，219 条 spec 全非空 |
+| 53 | 10 个 `box_*` 图标走 base prefab 兜底 | 路径正确、PNG 合法、`weapondiag` 实测 `assetLoader.loaded=217`；根因是 `itemTypeMap` 未命中（共用 `AmmoBoxItemSystem`）就跳过官方 AssetLoader | 补兜底：未命中时仍按 `spec.IconFile` 调 `WeaponAssets.GetIcon` |
+| 54 | `Ignored duplicate mod option 'cutarkovweapon.gunhotkey_checkammo'` | 真 bug：`ModOptionKeybindHelper` 每次 Tick 无条件 `ModOptionsRegistry.Register`，Awake 时 Settings 未就绪会重试 | `_officialRegistered` 集合保证官方注册只做一次 |
+| 55 | `weapondiag localize` 报 10 个未翻译 key | **误报**：8 个前握把用 `foregrip_*`、`b10mb19`/`wasr` 用 `handguard_*`，显示名由各 ItemSystem 的 `DisplayName` 提供，本来正确 | 检查改为 `id` → `foregrip_id` → `handguard_id` 回退，新增 `aliasKeyHits` |
+
+新增静态规则 `cleanup:` 锁定四点。仍建议实机跑一次 `weapondiag icons` + `localize`
+确认 `assetLoader.failed=0` / `name.untranslated=0`，但不阻塞后续工作。

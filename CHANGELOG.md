@@ -351,6 +351,40 @@ All notable changes to this project will be documented in this file.
 本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态 **36 passed / 0 failed**；
 集成 **16 passed / 0 failed / 1 skipped**；`git diff --check` clean。
 
+### 第三轮：日志残留项收敛（无需实机日志，静态可判定）
+
+用户确认单机全流程（装弹匣 / 上弹 / 开枪）正常，不再需要单机日志；剩余联机
+R1/R2/R3/R5/R6/R7/R23/R24 仍需双端日志。本轮把日志里剩下几项**静态就能判定**
+的残留收掉，全部零玩法语义改动：
+
+1. **两个插板图标为空**：`Framework/Assets/equipment/advancedplate.png` 与
+   `cheapplate.png` 实际存在，但 `Core/WeaponItemSpec.cs` 里 `IconFile = ""`，
+   导致 `WeaponRegistrar` / `OnItemsSetup` 都打 "icon is null" 并回退占位图。
+   已补上相对路径，219 条 spec 现在 `IconFile` 全非空，静态规则锁定。
+2. **10 个 `box_*` 弹药盒图标走 base prefab 兜底**：路径本身正确（PNG 均为合法
+   PNG，`weapondiag icons` 实测 `assetLoader.loaded=217 / failed=0`）。根因是
+   `OnItemsSetup` 只在 `itemTypeMap.TryGetValue(itemId, ...)` 命中时才调
+   `ResolveIcon` → 官方 `WeaponAssets.GetIcon`；而 10 个 box 共用
+   `AmmoBoxItemSystem`，映射不到就直接掉到 `TryLoadBasePrefabSprite`。
+   现补一层兜底：`itemTypeMap` 未命中时仍按 `spec.IconFile` 走官方 AssetLoader。
+3. **键位重复注册**：`ModOptionKeybindHelper.RegisterKeybind` 每次调用都无条件
+   `ModOptionsRegistry.Register(option)`；Awake 时 `Settings.settings == null`
+   返回 false，调用方每帧重试 → 日志 `Ignored duplicate mod option 'cutarkovweapon.gunhotkey_checkammo'`。
+   现用 `_officialRegistered` 集合保证官方注册只做一次，重试仅补 `Settings.settings`。
+4. **`weapondiag localize` 误报 10 个未翻译 key**：8 个前握把在 Lang 里用
+   `foregrip_<id>.name/.desc`，`b10mb19` / `wasr` 用 `handguard_<id>.name/.desc`，
+   而自检只查 `<id>.name/.desc`。实际显示名由各 ItemSystem 的 `DisplayName` 提供，
+   本来就是对的。现改为按 `id` → `foregrip_id` → `handguard_id` 依次回退，
+   并新增 `aliasKeyHits` 统计；期望下一轮 `name.untranslated=0 / desc.untranslated=0`。
+
+新增静态规则 `cleanup:` 锁定以上四点（`WeaponItemSpec.cs` 是被索引排除的大数据表，
+走 `ReadProjectFile`）。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态
+**37 passed / 0 failed**；集成 **16 passed / 0 failed / 1 skipped**；
+`git diff --check` clean。**仍建议实机跑一次 `weapondiag icons` + `localize`**
+确认 10 个 box 图标不再 fallback、`name.untranslated=0`，但这不阻塞后续工作。
+
 **剩余链路（P2）**：多人链路收敛到 `WeaponSync` / `MultiplayerApi`（涉及联机时序，
 需实机双端日志后再动；玩法审查 R1/R2/R3/R5/R6/R7/R23/R24 已登记在
 `docs/GAMEPLAY_AUDIT.md`）。P1 的注册 / 图标 / 本地化 / 配方 / 键位 / 存档至此全部走官方 API。

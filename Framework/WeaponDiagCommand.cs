@@ -279,23 +279,47 @@ public static class WeaponDiagCommand
     private static void CheckLocalize()
     {
         const string g = "localize";
-        int nameMiss = 0, descMiss = 0;
+        int nameMiss = 0, descMiss = 0, aliasHits = 0;
         var miss = new List<string>();
         foreach (var s in WeaponItems.All)
         {
-            var nk = s.Id + ".name";
-            var dk = s.Id + ".desc";
-            var n = WeaponLocalization.Tr(nk);
-            var d = WeaponLocalization.Tr(dk);
-            if (string.IsNullOrEmpty(n) || n == nk) { nameMiss++; miss.Add(nk); }
-            if (string.IsNullOrEmpty(d) || d == dk) { descMiss++; miss.Add(dk); }
+            // 部分物品在 Lang 里用带前缀的 key（前握把 foregrip_*、护木 handguard_*），
+            // 直接查 id+".name" 会误报。依次回退到这些别名，任一命中即视为已翻译。
+            bool nameOk = TryLookupLocalized(s.Id, ".name", out _, out var nameAlias);
+            bool descOk = TryLookupLocalized(s.Id, ".desc", out _, out var descAlias);
+            if (!nameOk) { nameMiss++; miss.Add(s.Id + ".name"); }
+            if (!descOk) { descMiss++; miss.Add(s.Id + ".desc"); }
+            if (nameAlias || descAlias) aliasHits++;
         }
         Line(g, "spec.count", WeaponItems.All.Count);
         Line(g, "name.untranslated", nameMiss);
         Line(g, "desc.untranslated", descMiss);
+        Line(g, "aliasKeyHits", aliasHits);
         DumpList(g, "untranslated", miss);
         if (nameMiss > 0 || descMiss > 0) _failures++;
         DumpLocaleCounts(g);
+    }
+
+    /// <summary>按 id、foregrip_id、handguard_id 依次查翻译；返回是否命中以及是否走了别名。</summary>
+    private static bool TryLookupLocalized(string id, string suffix, out string value, out bool viaAlias)
+    {
+        viaAlias = false;
+        var direct = id + suffix;
+        var v = WeaponLocalization.Tr(direct);
+        if (!string.IsNullOrEmpty(v) && v != direct) { value = v; return true; }
+        foreach (var prefix in new[] { "foregrip_", "handguard_" })
+        {
+            var alias = prefix + id + suffix;
+            v = WeaponLocalization.Tr(alias);
+            if (!string.IsNullOrEmpty(v) && v != alias)
+            {
+                value = v;
+                viaAlias = true;
+                return true;
+            }
+        }
+        value = "";
+        return false;
     }
 
     // ---------------------------------------------------------------- 分组 6：多人 / 权威判定

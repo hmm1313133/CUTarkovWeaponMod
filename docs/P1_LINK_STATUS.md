@@ -157,7 +157,7 @@ goal round 5 按「不用保留旧路径」把权威判定门面**全量直接�
 | 项 | 结果 |
 |---|---|
 | `dotnet build CUTarkovWeaponMod.csproj -c Release` | 0 Error / 284 Warning（既有 nullable） |
-| `tests/CUTarkovWeaponMod.Tests` | 36 passed / 0 failed |
+| `tests/CUTarkovWeaponMod.Tests` | 37 passed / 0 failed |
 | `tests/CUTarkovWeaponMod.Integration` | 16 passed / 0 failed / 1 skipped（真实 DLL 契约校验，含 `ConsoleCommandRegistry` / `Command.Action` / `SaveRestoreContext` 构造签名） |
 | `git diff --check` | clean |
 

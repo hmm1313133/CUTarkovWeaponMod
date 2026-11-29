@@ -384,5 +384,24 @@ internal static class SourceRules
                      })
                 Check.Contains(s, api, "weapontest must actually trigger " + api);
         });
+
+        // ============================================================ 2026-11-29 日志遗留四项修复
+        runner.Add("cleanup: 图标全覆盖 / 官方 AssetLoader 兜底 / 键位幂等 / 本地化别名 key", () =>
+        {
+            // WeaponItemSpec.cs 是被索引排除的大数据表，必须走 ReadProjectFile。
+            var spec = src.ReadProjectFile("Core/WeaponItemSpec.cs");
+            Check.DoesNotContain(spec, "IconFile = \"\"", "all 219 specs must reference an icon file");
+            Check.Contains(spec, "equipment/advancedplate.png", "advancedplate icon must be wired");
+            Check.Contains(spec, "equipment/cheapplate.png", "cheapplate icon must be wired");
+            var wccm = SourceIndex.CodeOnly(src.Read("Integration/WeaponCUCoreLibMode.cs"));
+            Check.Contains(wccm, "WeaponAssets.GetIcon(iconSpec.IconFile)",
+                "itemTypeMap miss (box_*) must still go through the official AssetLoader");
+            var helper = src.Read("Framework/ModOptionKeybindHelper.cs");
+            Check.Contains(helper, "_officialRegistered",
+                "ModOptionsRegistry.Register must be idempotent across Settings-not-ready retries");
+            var diag = src.Read("Framework/WeaponDiagCommand.cs");
+            Check.Contains(diag, "\"foregrip_\"", "localize check must resolve foregrip_* alias keys");
+            Check.Contains(diag, "\"handguard_\"", "localize check must resolve handguard_* alias keys");
+        });
     }
 }
