@@ -145,6 +145,12 @@ Harmony 补丁实际安装/执行顺序、`Item.SetupItems` 两个 Postfix 的�
 参照 `docs/REGISTRATION_TIMING_AUDIT.md` §5 的回退判据与 `CHANGELOG.md` v2.1.0 的
 「必须实机确认」清单一起执行。
 
+**现在可以主动采集这些日志**：进入世界后在游戏内控制台输入 `weapondiag`
+（或 `weapondiag multiplayer` / `weapondiag icons` 等子命令），会触发只读自检，
+把结构化结果打到 BepInEx 日志并落盘 `weapondiag_<组>_<时间戳>.txt` 到插件 DLL 同目录；
+子命令与上面「不修项清单」各条的对应关系见 `README.md` 控制台命令章节。
+这样 B 档联机问题不再需要靠偶然出现的日志碰运气，可以定点触发、定点取证。
+
 ---
 
 ## 本轮修复执行结果（四个并行子代理 + 主代理收尾）

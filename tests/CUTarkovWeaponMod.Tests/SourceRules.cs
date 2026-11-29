@@ -323,5 +323,29 @@ internal static class SourceRules
             Check.Contains(exec, "ShouldSpawnLoot", "WeaponExecution must own the loot authority rule");
             Check.Contains(exec, "IsServer", "WeaponExecution must expose the official server flag");
         });
+
+        // ============================================================ 实机自检指令
+        // 静态验证覆盖不到的运行时事实，靠游戏内输入 weapondiag 触发只读自检并落盘。
+        runner.Add("diag: 游戏内 weapondiag 指令注册 / 9 组只读自检 / 落盘报告", () =>
+        {
+            var s = src.Read("Framework/WeaponDiagCommand.cs");
+            Check.Contains(s, "ConsoleCommandRegistry.Register(", "diag command must be registered via official registry");
+            Check.Contains(s, "File.WriteAllText(", "diag must persist a report file");
+            Check.Contains(s, "catch (Exception ex)", "each group must be try/catch isolated");
+            foreach (var g in new[]
+                     {
+                         "items", "icons", "recipes", "keybinds", "localize",
+                         "multiplayer", "save", "bunkers", "startup",
+                     })
+                Check.Contains(s, "case \"" + g + "\"", "diag must cover group " + g);
+            Check.Contains(src.Read("Integration/WeaponCUCoreLibMode.cs"), "WeaponDiagCommand.Register()",
+                "diag command must be wired into Initialize()");
+
+            // 自检必须只读：不得改变游戏状态。
+            var code = SourceIndex.CodeOnly(s);
+            Check.DoesNotContain(code, "Settings.settings.Add", "diag must not mutate Settings");
+            Check.DoesNotContain(code, "recipes.Add(", "diag must not add recipes");
+            Check.DoesNotContain(code, "RegisterAll()", "diag must not re-run item registration");
+        });
     }
 }

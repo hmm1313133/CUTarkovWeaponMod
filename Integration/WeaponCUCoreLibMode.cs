@@ -72,6 +72,19 @@ public sealed class WeaponCUCoreLibMode
             Plugin.Log.LogWarning($"[WeaponCUCoreLib] VanillaCommand.Register() failed: {ex}");
         }
 
+        // 注册实机自检指令 weapondiag：游戏内输入后触发只读自检并落盘报告，
+        // 覆盖静态验证无法覆盖的运行时事实（图标 / 配方 / 键位 / 多人 / 地堡等）。
+        // ConsoleCommandRegistry.Register 首行有 ContentReloadSession.AssertNotActive，
+        // 与上面的命令一样逐项隔离：失败只告警，不阻断后续多人通道注册。
+        try
+        {
+            WeaponDiagCommand.Register();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[WeaponCUCoreLib] WeaponDiagCommand.Register() failed: {ex}");
+        }
+
         // 注册多人同步通道（退弹/地堡/配件操作的服务器权威同步）
         try
         {

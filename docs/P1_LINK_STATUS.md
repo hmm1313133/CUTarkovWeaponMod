@@ -150,8 +150,8 @@ goal round 5 按「不用保留旧路径」把权威判定门面**全量直接�
 | 项 | 结果 |
 |---|---|
 | `dotnet build CUTarkovWeaponMod.csproj -c Release` | 0 Error / 284 Warning（既有 nullable） |
-| `tests/CUTarkovWeaponMod.Tests` | 34 passed / 0 failed |
-| `tests/CUTarkovWeaponMod.Integration` | 13 passed / 0 failed / 1 skipped（真实 DLL 契约校验） |
+| `tests/CUTarkovWeaponMod.Tests` | 35 passed / 0 failed |
+| `tests/CUTarkovWeaponMod.Integration` | 15 passed / 0 failed / 1 skipped（真实 DLL 契约校验，含 `ConsoleCommandRegistry` / `Command.Action`） |
 | `git diff --check` | clean |
 
 **边界**：以上均为静态 + 编译 + 程序集契约校验。Harmony 补丁实际安装/执行顺序、

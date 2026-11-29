@@ -230,6 +230,35 @@ public static class Contracts
 
         // 2g CustomItemInfo.SpriteScale 默认值是否确为 1f
         CheckSpriteScaleDefault(probe, runner);
+
+        // 2h 游戏内自检指令（weapondiag）依赖的控制台命令 API 必须在真实 DLL 里存在
+        var ccr = probe.FindType("CUCoreLib.Registries.ConsoleCommandRegistry");
+        var regMethods = ccr == null
+            ? new System.Reflection.MethodInfo[0]
+            : SafeMethods(ccr).Where(m => m.Name == "Register").ToArray();
+        bool registerOk = regMethods.Any(m =>
+        {
+            var ps = m.GetParameters();
+            return ps.Length >= 3
+                && ps[0].ParameterType.FullName == "System.String"
+                && ps[1].ParameterType.FullName == "System.String";
+        });
+        var regEv = string.Join(" | ", regMethods.Select(Sig));
+        if (registerOk)
+            runner.Ok("ConsoleCommandRegistry.Register(name, description, action, ...) 存在", regEv);
+        else
+            runner.Fail("ConsoleCommandRegistry.Register(name, description, action, ...) 存在",
+                ccr == null ? "ConsoleCommandRegistry 类型未找到" : regEv);
+
+        var cmd = probe.FindType("Command");
+        var action = cmd?.GetNestedTypes().FirstOrDefault(t => t.Name == "Action");
+        bool delegateOk = action != null && action.BaseType?.FullName == "System.MulticastDelegate";
+        if (delegateOk)
+            runner.Ok("Command.Action(string[] args) 委托存在",
+                $"{action!.FullName} -> base={action.BaseType?.FullName}");
+        else
+            runner.Fail("Command.Action(string[] args) 委托存在",
+                cmd == null ? "Command 类型未找到" : "嵌套委托 Action 未找到");
     }
 
     private static void CheckMembers(string label, Type t, string[] names, Runner runner)

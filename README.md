@@ -22,7 +22,7 @@
 - `Plugin.cs` 改为 `Run(stage, action)` 阶段隔离 + `PatchAllIsolated` 逐类安装。
 - 修复 P0 确定性断供（`<Stats>k__BackingField` 反射、`ConfigureCustomItem` 可见性）、
   3 处漏 `SetTags()`、空 catch、`ContentReload` 断言隔离与地堡注册幂等。
-- 新增 `tests/` 静态回归测试库（34 条，纯逻辑 Link 生产源码）。
+- 新增 `tests/` 静态回归测试库（35 条，纯逻辑 Link 生产源码）。
 - 物品 id/prefab 清单收敛到 `WeaponItems.All`，图标链路收敛到 `WeaponAssets`（PNG IHDR 反算 PPU）。
 
 ### 工作区改动（未发布，基于 v2.0.0.2）
@@ -316,6 +316,47 @@
 | `vanillablock list` | 显示全局开关与每个原版物品的当前拦截状态 |
 | `vanillablock on` / `vanillablock off` | 全局启用/禁用原版武器/弹药/弹匣拦截（清空单独覆盖） |
 | `vanillablock [物品名] true/false` | 单独强制拦截/放行指定物品（优先于全局开关） |
+| `weapondiag [组]` | 实机自检：只读触发注册/图标/配方/键位/翻译/多人/存档/地堡/启动检查，输出日志并落盘报告（详见下方） |
+
+### 实机自检：`weapondiag`
+
+静态验证（编译 / 静态回归 / 真实程序集契约）覆盖不到运行时事实。开始游戏、进入世界后，
+在游戏内控制台输入：
+
+```
+weapondiag                 # 跑全部 9 组（也可写 weapondiag all）
+weapondiag icons           # 只跑某一组
+weapondiag help            # 列出全部组
+```
+
+**输出**：
+
+- BepInEx 日志每行 `[WeaponDiag] [组] key=value`，在 `LogOutput.log` 里直接 grep `WeaponDiag`；
+- 游戏内控制台只显示摘要 + 报告文件绝对路径，不刷 219 条明细；
+- 每次运行会在**插件 DLL 同目录**写一份 `weapondiag_<组>_<yyyyMMdd_HHmmss>.txt`，
+  把这个文件发回来即可做实机核对。
+
+**子命令与对应待验证项**：
+
+| 组 | 触发的真实代码 | 对应之前登记为「需实机日志」的检查 |
+|---|---|---|
+| `items` | `ItemRegistry.GetRegisteredItemIds / TryGetItemInfo / TryGetCustomInfo` | 219 个 id 是否都进 `RegisteredItems`；`useAction`/`tags` 是否丢失 |
+| `icons` | `WeaponAssets.GetIcon`（AssetLoader + PPU）+ `ItemRegistry.TryGetIcon` | `No item icon was found` 是否归零；2 个插板图标是否仍为空；图标尺寸 |
+| `recipes` | 扫 `Recipes.recipes` + 反射 `RecipeRegistry.RegisteredRecipes` | 二次进入 `SetUpRecipes` 是否翻倍；官方注册是否拒绝自定义材料 |
+| `keybinds` | 5 个 `CurrentKey` getter + `Settings.settings` + `ModOptionsRegistry` | 改键重启是否保留；`Settings` 未就绪后能否重试注册 |
+| `localize` | 219 条 `WeaponLocalization.Tr` + `LocaleRegistry` | EN↔中文切换文案是否即时刷新 |
+| `multiplayer` | `WeaponExecution` / `MultiplayerApi` 各标志 + `WeaponMpSync`/`TogetherMpTransport` 静态状态 | 专用服务器权威判定；`IsTogetherInstalled` 晚加载；通道注册重试 |
+| `save` | `SaveRegistry` provider 字典 | 读档 provider 是否注册；`ConfigureCustomItem` 找不到时的 warning |
+| `bunkers` | 三个地堡的注册标志 | 双次 `Register()` 是否重复注册；防弹钢贴图缺失后能否重试 |
+| `startup` | `WeaponDiagnostics.Issues` + `WeaponRegistrar` 状态 | 启动汇总 issues、Harmony 补丁安装数 |
+
+**只读保证**：所有检查只调用 getter / 查询 / 图标加载（AssetLoader 带缓存），不生成物品、
+不修改设置、不发联机消息、不改动地堡；静态回归规则锁定了这一点。
+
+**注意**：`ConsoleCommandRegistry.Register` 在严格内容热重载会话期会抛
+`ContentReloadSession.AssertNotActive`，注册失败时日志会有
+`[WeaponCUCoreLib] WeaponDiagCommand.Register() failed`。若输入指令提示未知命令，
+重启游戏（不要热重载）后再试。
 
 ## 15 把枪械一览
 
@@ -821,7 +862,7 @@ CUTarkovWeaponMod/
 │   ├── WeaponDiagnostics.cs               # 启动自检与汇总
 │   ├── WeaponStateSerializer.cs / WeaponUseAttribute.cs / WeaponMoodles.cs
 │   └── WeaponIds.cs / WeaponLog.cs / Net48Polyfills.cs
-├── tests/CUTarkovWeaponMod.Tests/         # net8.0 零包静态回归 runner（34 条）
+├── tests/CUTarkovWeaponMod.Tests/         # net8.0 零包静态回归 runner（35 条）
 ├── docs/
 │   ├── ITEM_SPEC_AUDIT.md                 # 物品表提取覆盖率与接线清单
 │   ├── REGISTRATION_TIMING_AUDIT.md       # 注册时机改造可行性分析
@@ -871,7 +912,7 @@ CUTarkovWeaponMod/
 - **InternalsVisibleTo**: 医疗模组通过 `InternalsVisibleTo` 暴露 internal 成员给武器模组
 - **CUCoreLib 集成**: 通过 `WeaponCUCoreLibMode` 注册武器到 ItemRegistry，预创建模板缓存绕过 ChooseTemplateId；护甲/头盔/背包注册 WornSprite/Container/MultiWornSprites
 - **KrokMP 兼容**: 使用 `KrokMpHelper.ShouldSpawnLoot` 门控世界生成，`KrokMpHelper.IsMultiplayer` 控制卸弹行为
-- **静态回归**: `tests/` 34 条用例锁定上述架构不变量（禁裸 `PatchAll`、禁空 catch、禁 `<Stats>k__BackingField`、Core 零医疗依赖、版本号一致等）
+- **静态回归**: `tests/` 35 条用例锁定上述架构不变量（禁裸 `PatchAll`、禁空 catch、禁 `<Stats>k__BackingField`、Core 零医疗依赖、版本号一致等）
 - **MeleeSoundCache**: 近战音效在插件启动时一次性预加载，攻击时从内存直接取，避免 I/O 卡顿
 - **护甲减伤系统**: 减伤公式 `伤害/(1+wearableArmor)`，`ArmorConditionPatch` 修复耐久归零后仍提供减伤的原版 bug
 - **护甲双槽位**: 插板胸挂通过 `Body.GetWearableBySlotID` Postfix 补丁实现 outertorso + bandolier 双槽位锁定

@@ -209,6 +209,34 @@ All notable changes to this project will be documented in this file.
 本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态 **34 passed / 0 failed**；
 集成 **13 passed / 0 failed / 1 skipped**；`git diff --check` clean。
 
+### 实机自检指令 `weapondiag`
+
+静态验证覆盖不到运行时事实，新增游戏内可触发的只读自检指令，替代「只能等日志里碰运气」：
+
+- 新增 `Framework/WeaponDiagCommand.cs`，用 CUCoreLib `ConsoleCommandRegistry.Register`
+  注册 `weapondiag`（与既有 `vanillablock` 同一机制）。在游戏内控制台输入
+  `weapondiag` / `weapondiag <组>` / `weapondiag help` 即可触发。
+- **9 组只读自检**：`items` / `icons` / `recipes` / `keybinds` / `localize` /
+  `multiplayer` / `save` / `bunkers` / `startup`。触发的是真实代码路径：
+  `WeaponAssets.GetIcon`（AssetLoader + PPU）、
+  `ItemRegistry.TryGetIcon / TryGetItemInfo / TryGetCustomInfo / GetRegisteredItemIds`、
+  5 个 `CurrentKey` getter、219 条 `WeaponLocalization.Tr`、
+  `WeaponExecution` / `MultiplayerApi` 各标志、`Recipes.recipes` 与 `Settings.settings` 查询，
+  以及反射导出 `WeaponMpSync` / `TogetherMpTransport` / 三个地堡的静态注册状态。
+- **日志**：BepInEx 每行 `[WeaponDiag] [组] key=value`；游戏控制台只输出摘要 + 文件路径；
+  每次运行落盘 `weapondiag_<组>_<yyyyMMdd_HHmmss>.txt` 到插件 DLL 同目录。
+- **只读 + 隔离**：不生成物品、不修改设置、不发联机消息、不改动地堡；
+  每组独立 try/catch，一组异常不影响其余组；反射查询失败一律降级为 `n/a`。
+- 注册接入 `Integration/WeaponCUCoreLibMode.Initialize()`，与 `VanillaCommand` 一样逐项
+  try/catch（`ConsoleCommandRegistry.Register` 有 `AssertNotActive`）。
+- 静态回归新增一条规则锁定「指令注册 / 9 组覆盖 / 落盘 / 只读约束」；
+  真实程序集集成测试新增 2 条契约检查（`ConsoleCommandRegistry.Register` 签名、
+  `Command+Action` 委托）。
+- 用法与「子命令 ↔ 待验证项」映射表见 `README.md` 控制台命令章节。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**（新增文件零告警）；
+静态 **35 passed / 0 failed**；集成 **15 passed / 0 failed / 1 skipped**；`git diff --check` clean。
+
 **剩余链路（P2）**：多人链路收敛到 `WeaponSync` / `MultiplayerApi`（涉及联机时序，
 需实机双端日志后再动；玩法审查 R1/R2/R3/R5/R6/R7/R23/R24 已登记在
 `docs/GAMEPLAY_AUDIT.md`）。P1 的注册 / 图标 / 本地化 / 配方 / 键位 / 存档至此全部走官方 API。
