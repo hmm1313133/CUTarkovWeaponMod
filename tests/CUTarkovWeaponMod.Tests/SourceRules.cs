@@ -272,5 +272,25 @@ internal static class SourceRules
             Check.Contains(src.Read("Integration/WeaponCUCoreLibMode.cs"), "WeaponLocalization.RegisterSafe",
                 "registration chain must publish translated names to LocaleRegistry");
         });
+
+        // ============================================================ 键位 id 单一事实来源 + Config 逐项隔离
+        // ModOptionsRegistry.Register 首行是 ContentReloadSession.AssertNotActive
+        // （反编译 ModOptionsRegistry.cs:27-29），单个失败不应让整个 Config 构造失败。
+        runner.Add("config: 5 个键位 id 收敛到 WeaponIds 且 ModOptionsRegistry 逐项隔离", () =>
+        {
+            var ids = src.Read("Core/WeaponIds.cs");
+            foreach (var k in new[] { "NvgKey", "GunsmithKey", "TacticalDeviceKey", "CheckAmmoKey", "ScopeZoomKey" })
+                Check.Contains(ids, "const string " + k, "WeaponIds must own keybind id " + k);
+            foreach (var f in new[]
+                     {
+                         "Framework/NvgKeybindPatch.cs", "Framework/GunsmithKeybindPatch.cs",
+                         "Framework/TacticalDeviceKeybindPatch.cs", "Framework/GunHotkeysKeybindPatch.cs",
+                         "Framework/ScopeZoomKeybindPatch.cs",
+                     })
+                Check.Contains(src.Read(f), "WeaponIds.", f + " must read keybind id from WeaponIds");
+            var cfg = SourceIndex.CodeOnly(src.Read("Core/WeaponConfig.cs"));
+            Check.Contains(cfg, "TryRegister(", "ModOptionsRegistry.Register must be isolated per option");
+            Check.Matches(cfg, @"catch\s*\(\s*Exception", "each option registration must be try/catch isolated");
+        });
     }
 }

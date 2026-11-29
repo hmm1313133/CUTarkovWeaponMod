@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUCoreLib.Registries;
@@ -14,7 +15,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// </summary>
 public static class NvgKeybindPatch
 {
-    public const string SettingName = "cutarkovweapon.nvgkey";
+    public const string SettingName = WeaponIds.NvgKey;
 
     /// <summary>当前 NVG 切换键位，每次访问实时从游戏设置读取</summary>
     public static KeyCode CurrentKey

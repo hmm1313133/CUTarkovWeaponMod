@@ -15,6 +15,16 @@ public static class WeaponIds
     public const string AssetCacheKeyPrefix = "cutarkovweapon.";
     public const string OwnerGuid = "com.yourname.cu.tarkovweaponmod";
 
+    /// <summary>
+    /// 5 个键位选项 id：由 Framework/*KeybindPatch.cs 的 SettingName 与
+    /// ModOptionKeybindHelper 共用，作为单一事实来源，避免两处硬编码漂移。
+    /// </summary>
+    public const string NvgKey = ModOptionKeyPrefix + "nvgkey";
+    public const string GunsmithKey = ModOptionKeyPrefix + "gunsmithkey";
+    public const string TacticalDeviceKey = ModOptionKeyPrefix + "tacticaldevicekey";
+    public const string CheckAmmoKey = ModOptionKeyPrefix + "gunhotkey_checkammo";
+    public const string ScopeZoomKey = ModOptionKeyPrefix + "scopezoomkey";
+
     /// <summary>进程级会话标识（static readonly，全进程唯一），用于 SyncEnvelope 去重。</summary>
     public static readonly string SessionId = Guid.NewGuid().ToString("N");
 }

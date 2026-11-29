@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUCoreLib.Registries;
@@ -12,7 +13,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// </summary>
 public static class ScopeZoomKeybindPatch
 {
-    public const string SettingName = "cutarkovweapon.scopezoomkey";
+    public const string SettingName = WeaponIds.ScopeZoomKey;
 
     /// <summary>当前倍率切换键位，每次访问实时从游戏设置读取</summary>
     public static KeyCode CurrentKey

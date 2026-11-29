@@ -145,12 +145,38 @@ All notable changes to this project will be documented in this file.
 本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；
 静态测试 **31 passed / 0 failed**；集成测试 **13 passed / 0 failed / 1 skipped**；`git diff --check` clean。
 
-**剩余依赖与链路（P2，需实机日志后再动）**：仍有 198 个文件
-`using CUTarkovMedicalMod.Framework`（`MedicalGrantRequest` 182 文件、`KrokMpHelper` 24 文件、
-`ConsoleSpawnPatch` 9 文件、`ItemI18nRegistry` 1 文件、`HoverDescriptionHelper` 1 文件），
-以及 `Plugin.cs` 的 `I18n.RegisterExternalLangDir` / `I18n.Count`。
-配方 / 键位 / 多人 / 存档横向链路迁到官方 Registry 尚未做——这些涉及运行时时序，
-按前一轮判断等实机双端日志再动。
+### P1 状态核对与键位 / 配置稳健性收敛
+
+- **纠正此前不准确表述**：核对后确认「键位」「存档」两条链路**早已在官方 API 上**——
+  `ModOptionKeybindHelper.cs:26-27` 用 `ModOptionDefinition.Keybind` + `ModOptionsRegistry.Register`
+  （方式 1）再手动 `Settings.settings.Add`（方式 2，与医疗 v0.5.0 `NightmareSettings` 同机制）；
+  `WeaponCUCoreLibMode.cs:49` 用 `SaveRegistry.RegisterItemProvider` + 官方 `IItemSaveProvider`。
+  P1 真正剩下的只有 **配方**（`RecipeRegistry.Register` 全库 0 引用）与
+  **多人**（`Core/WeaponSync.cs` 运行时 0 调用点）两条。逐条证据见 `docs/P1_LINK_STATUS.md`。
+- `Core/WeaponIds.cs` 新增 5 个键位 id 常量；5 个 `*KeybindPatch.cs` 的 `SettingName`
+  改从 `WeaponIds` 读取（单一事实来源，消除两处硬编码漂移）。
+- `Core/WeaponConfig.cs` 的 6 个 `ModOptionsRegistry.Register` 改为 `TryRegister` 逐项
+  try/catch 隔离 + 失败留痕。已核对 `ModOptionsRegistry.Register` 首行是
+  `ContentReloadSession.AssertNotActive`（反编译 `ModOptionsRegistry.cs:27-29`），
+  逐项隔离避免整个 Config 构造失败导致 `Settings=null` 级联降级。
+- 静态测试新增一条规则锁定「5 个键位 id 归 `WeaponIds` + Config 逐项隔离」。
+- 已核对 `RecipeRegistry.Register`（反编译 `RecipeRegistry.cs:34-66`）无 `AssertNotActive`、
+  `InjectSingleRecipe`(`:100-129`) 对已存在配方按 key 去重、`NormalizeRecipeIngredients`(`:226-245`)
+  只做无害规范化 → 配方链路可沿用「保留旧路径 + 增量官方注册 + 逐项隔离」模式安全接入（下一轮）。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态 **32 passed / 0 failed**；
+集成 **13 passed / 0 failed / 1 skipped**；`git diff --check` clean。
+
+**剩余链路（P2）**：配方增量接入 `RecipeRegistry`（低风险，下一轮可做）；多人链路收敛到
+`WeaponSync` / `MultiplayerApi`（涉及联机时序，需实机双端日志后再动，玩法审查 R1/R2/R3/R5/R6/R7/R23/R24
+已登记在 `docs/GAMEPLAY_AUDIT.md`）。
+
+**剩余依赖**：仍有 198 个文件 `using CUTarkovMedicalMod.Framework`
+（`MedicalGrantRequest` 182 文件、`KrokMpHelper` 24 文件、`ConsoleSpawnPatch` 9 文件、
+`ItemI18nRegistry` 1 文件、`HoverDescriptionHelper` 1 文件），以及 `Plugin.cs` 的
+`I18n.RegisterExternalLangDir` / `I18n.Count`。`Core/` 17 个文件已零依赖。
+在「MedicalMod 保持不动」约束下彻底解耦需另建配置回调链（见 `docs/P1_LINK_STATUS.md`），
+属 P2 工程。
 
 ---
 

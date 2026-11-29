@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUCoreLib.Registries;
@@ -13,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// </summary>
 public static class GunsmithKeybindPatch
 {
-    public const string SettingName = "cutarkovweapon.gunsmithkey";
+    public const string SettingName = WeaponIds.GunsmithKey;
 
     /// <summary>当前改枪面板键位，每次访问实时从游戏设置读取</summary>
     public static KeyCode CurrentKey

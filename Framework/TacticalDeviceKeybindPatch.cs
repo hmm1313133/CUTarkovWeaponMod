@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUCoreLib.Registries;
@@ -13,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// </summary>
 public static class TacticalDeviceKeybindPatch
 {
-    public const string SettingName = "cutarkovweapon.tacticaldevicekey";
+    public const string SettingName = WeaponIds.TacticalDeviceKey;
 
     /// <summary>当前战术设备开关键位，每次访问实时从游戏设置读取</summary>
     public static KeyCode CurrentKey

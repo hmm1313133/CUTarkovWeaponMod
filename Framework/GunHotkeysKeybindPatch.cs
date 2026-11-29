@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUCoreLib.Registries;
@@ -18,7 +19,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// </summary>
 public static class GunHotkeysKeybindPatch
 {
-    public const string CheckAmmoSettingName = "cutarkovweapon.gunhotkey_checkammo";
+    public const string CheckAmmoSettingName = WeaponIds.CheckAmmoKey;
 
     /// <summary>当前检查弹药键位（默认 C）。</summary>
     public static KeyCode CheckAmmoKey => GetKey(CheckAmmoSettingName, KeyCode.C);

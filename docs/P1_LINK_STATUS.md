@@ -1,0 +1,149 @@
+# P1 横向链路迁移状态核对（验收依据）
+
+**分支**：`refactor/v2.1.0-cucorelib1.1`
+**方法**：源码引用统计 + CUCoreLib 1.1 反编译签名核对（`.devtools/decompiled/CUCoreLib/`）
++ 真实程序集集成测试（`tests/CUTarkovWeaponMod.Integration/`）。
+**目的**：逐条核对 objective 里「注册 / 图标 / 本地化 / 配方 / 键位 / 多人 / 存档横向链路
+迁移到 CUCoreLib 1.1 官方 API」的实际完成度，纠正此前文档中的不准确表述。
+
+---
+
+## 结论速览
+
+| 链路 | 官方 API | 状态 | 关键证据 |
+|---|---|---|---|
+| 注册 | `ItemRegistry.Register` + `BeginOwnerRegistration` | ✅ 已完成 | `Core/WeaponRegistrar.cs:70`、`Integration/WeaponCUCoreLibMode.cs` 的 `OnItemsSetup` |
+| 图标 | `AssetLoader.LoadSpriteFromPluginFolder` | ✅ 已完成 | `Core/WeaponAssets.cs:34`、`WeaponCUCoreLibMode.ResolveIcon` 优先路径 |
+| 本地化 | `LocaleRegistry.Register` | ✅ 已完成 | `Core/WeaponLocalization.cs`、`WeaponCUCoreLibMode.cs:813` `RegisterSafe` |
+| 键位 | `ModOptionsRegistry.Register` + `ModOptionDefinition.Keybind` | ✅ 已完成 | `Framework/ModOptionKeybindHelper.cs:26-27`、`Core/WeaponConfig.cs` |
+| 配置 | `ModOptionsRegistry.Register` | ✅ 已完成 | `Core/WeaponConfig.cs`（6 项，逐项 try/catch 隔离） |
+| 战利池 | `ItemRegistry.Register(..., float)` / `DropPoolRegistry` | ✅ 已完成 | `Framework/LootTuning.cs:312` `TryRegisterWithFrequency` |
+| 存档 | `SaveRegistry.RegisterItemProvider` / `IItemSaveProvider` | ✅ 已完成 | `Integration/WeaponCUCoreLibMode.cs:49`、`Integration/WeaponItemSaveProvider.cs` |
+| 配方 | `RecipeRegistry.Register` | ❌ 未接入 | 全库 0 引用；`Framework/RecipePatch.cs` 仍是 `Recipes.SetUpRecipes` Postfix 手工 add |
+| 多人 | `MultiplayerApi` / 单一 `SyncEnvelope` | ⚠️ 部分 | `Framework/WeaponMpSync.cs` 用 `MultiplayerApi.RegisterServerHandler`，但 `TogetherMpTransport` 反射 Together 私有类型；`Core/WeaponSync.cs` 基础设施 0 调用点 |
+
+> **重要纠正**：此前 `CHANGELOG.md` 曾写「配方 / 键位 / 多人 / 存档横向链路迁到官方 Registry 尚未做」。
+> 核对后确认 **键位与存档早已在官方 API 上**（`ModOptionKeybindHelper` 的「方式1 + 方式2」与
+> 医疗 v0.5.0 `NightmareSettings` 同机制；`SaveRegistry.RegisterItemProvider` 在 `Initialize()` 里）。
+> P1 真正剩下的只有 **配方** 与 **多人** 两条链路。
+
+---
+
+## 逐条明细
+
+### 注册 ✅
+- `Core/WeaponRegistrar.cs:70`：`using (ItemRegistry.BeginOwnerRegistration(WeaponIds.OwnerGuid))`，
+  Awake 把 219 个 id 提前放进 `RegisteredItems`，`Register(string, ItemInfo, Sprite, float)` 公开重载，
+  `SpriteScale` 依赖 `CustomItemInfo` 默认 `1f`，频率传 `0f` 中性占位（推断值不进运行时）。
+- `Integration/WeaponCUCoreLibMode.cs` 的 `OnItemsSetup()`：`LootTuning.TryRegisterWithFrequency`
+  用 `Item.GlobalItems` 的真实玩法数值重新注册，随后 `CustomInstantiate.GetOrCreateTemplate` 预热模板。
+- 方案 3 的取舍与回退开关见 `docs/REGISTRATION_TIMING_AUDIT.md`。
+
+### 图标 ✅
+- `Core/WeaponAssets.cs:34`：`AssetLoader.LoadSpriteFromPluginFolder` + 缓存；
+  `ResolveIconPpu` 调 `WeaponIconSizing.ResolvePpu` 按 PNG IHDR 反算 PPU。
+- `Integration/WeaponCUCoreLibMode.ResolveIcon` 优先走 `WeaponAssets.GetIcon(spec.IconFile)`，
+  保留 115 段旧反射白名单与 `TryLoadBasePrefabSprite` 作安全网（2 个插板图标仍为空）。
+
+### 本地化 ✅
+- `Core/WeaponLocalization.cs`：`Register` / `Refresh` / `Reload` / `Tr` / `RegisterSafe`，
+  走官方 `LocaleRegistry.Register`；163 个文件 / 401 处 `I18n.Tr` 已收敛为 `WeaponLocalization.Tr`。
+- `Integration/WeaponCUCoreLibMode.cs:813` 在 I18n 直写名称之后增量调 `RegisterSafe`，
+  保留 `ItemI18nRegistry.CaptureItemInfo` 兜底。
+- `Translator` 过渡期仍注入医疗 `I18n.Tr`（行为零变化），P2 可切自带 `Lang/` 实现。
+
+### 键位 ✅（此前误判为未完成）
+- `Framework/ModOptionKeybindHelper.cs:26-27`：
+  `ModOptionDefinition.Keybind(...)` → `ModOptionsRegistry.Register(option)`（方式 1，官方负责
+  设置菜单显示 / 本地化 / 联机快照），再手动 `Settings.settings.Add(new SettingKeybind(...)`
+  （方式 2，保证 `SaveSettings()` 序列化，避免改键丢失）——与医疗 v0.5.0 `NightmareSettings` 同一机制。
+- 5 个 `SettingName` 已收敛到 `Core/WeaponIds.cs` 常量（单一事实来源）。
+- `Core/WeaponConfig.cs` 的 6 个 `ModOptionsRegistry.Register` 改为 `TryRegister` 逐项 try/catch 隔离：
+  已核对 `ModOptionsRegistry.Register` 首行是 `ContentReloadSession.AssertNotActive`
+  （反编译 `ModOptionsRegistry.cs:27-29`），逐项隔离避免整个 Config 构造失败导致 `Settings=null`。
+- 上一轮玩法审查修掉的「键位未就绪被永久标记已注册 / 改键不持久化」是这条链路上的 bug，
+  不是「未使用官方 API」。
+
+### 配置 ✅
+- `Core/WeaponConfig.cs`：`Config.Bind` 单一来源 + `ModOptionsRegistry.Register` 双写，
+  6 项（EnableMod / DebugLogging / WorldLootEnabled / SpawnFrequencyMultiplier /
+  VerboseLootLog / EnableOfficialRegistration）。
+
+### 战利池 ✅
+- `Framework/LootTuning.cs:312` `TryRegisterWithFrequency` 走公开
+  `ItemRegistry.Register(string, ItemInfo, Sprite, float)` 重载，保留小数频率；
+  旧版 int 回退已改为概率 roll（玩法审查 L11）。
+- `WeaponLootMath.ResolveSpawnFrequency` 处理 NaN/Inf 收敛为 0。
+
+### 存档 ✅（此前误判为未完成）
+- `Integration/WeaponCUCoreLibMode.cs:49`：`SaveRegistry.RegisterItemProvider("cutarkovweapon.runtime", ...)`。
+- `Integration/WeaponItemSaveProvider.cs` 实现官方 `IItemSaveProvider`（`Capture`/`Restore`/`GetVersion`）。
+- 待产品决策的是 **schema 版本策略**（`GetVersion()=>1` 未随增量字段增长），
+  属于兼容性策略，不是「未接官方 API」。
+
+### 配方 ❌ 未接入（下一轮可安全增量接入）
+- `Framework/RecipePatch.cs` 仍是 `[HarmonyPatch(typeof(Recipes), "SetUpRecipes")]` Postfix 手工
+  `recipe.index = recipes.Count; recipes.Add(recipe);`；全库 `RecipeRegistry.Register` **0 引用**。
+- **已核对增量接入是安全的**：
+  - `RecipeRegistry.Register(recipe)`（反编译 `RecipeRegistry.cs:34-66`）**无** `AssertNotActive`，
+    按 `BuildRecipeKey` 用 `RegisteredRecipeKeys` 去重，`RecipeOwners.Assign` 记 owner 归属；
+  - `InjectSingleRecipe`（`:100-129`）先查 `InjectedRecipeKeys`，再查
+    `Recipes.recipes.Any(existing => same key)` → 我们已手工 add 的配方会被**跳过**，不会重复注入；
+  - `NormalizeRecipeIngredients`（`:226-245`）只做 `items ??= new List`、修剪 `result.id` / `specificId`
+    并置 `specific=true`，对已正确构造的配方无副作用；
+  - `RecipeRegistry.BeginOwnerRegistration(string)`（`:68`）返回 `IDisposable`，可给 219 条配方归属，
+    供 ContentReload 清理/替换。
+- 唯一未静态确认：`ValidateRecipeReferences` 对自定义 ingredient id 的判定（若拒绝会静默跳过
+  官方注册，但原 Postfix 路径仍生效，行为不变）。因此建议沿用
+  「保留旧路径 + 增量调官方 API + 逐项 try/catch」模式，并加配置开关兜底。
+
+### 多人 ⚠️ 部分（需实机双端日志）
+- `Framework/WeaponMpSync.cs` 用 `MultiplayerApi.RegisterServerHandler/RegisterClientHandler` 注册
+  legacy 通道，但 `Framework/TogetherMpTransport.cs` 仍反射 Together 私有类型
+  （`Together.Multiplayer` / `Net` / `ServerMain` / `ScavPlayer` / `MyLiteNetLibExtensions`），
+  且 `WeaponMpSync.Register()` 在 Awake 一次性判定 `IsTogetherInstalled` 二选一。
+- `Core/WeaponSync.cs`（`SyncEnvelope v3` 单通道 + 主机权威 + 版本丢弃）基础设施已就绪但
+  **运行时 0 调用点**。
+- 玩法审查 `R1/R2/R3/R5/R6/R7/R23/R24` 共 8 条属于这条链路，全部登记为
+  「需实机双端日志」，`docs/GAMEPLAY_AUDIT.md` 有完整清单。
+  **在没有双端日志前不猜改联机语义**（医疗 v0.5.0 AUDIT 第三节对同类问题也是同样处理）。
+
+---
+
+## 依赖收敛现状（objective 的「收敛对 MedicalMod 的依赖」）
+
+`Core/` 17 个文件**零依赖** `CUTarkovMedicalMod`（静态规则锁定）。
+生产代码中仍保留的兼容扩展点（与医疗 v0.5.0 自身保留 `I18n` / `KrokMpHelper` 一致）：
+
+| 符号 | 文件数 | 说明 |
+|---|---|---|
+| `using CUTarkovMedicalMod.Framework` | 198 | 主要是 `MedicalGrantRequest` |
+| `MedicalGrantRequest` | 182 | 所有 `ConfigureSpawnedItem(Item, MedicalGrantRequest)` 签名 |
+| `KrokMpHelper.*` | 24 | 权威判定门面（医疗 v0.5.0 的薄兼容层） |
+| `ConsoleSpawnPatch.*` | 9 | `CustomItemPrefabs` / `ExternalItemConfigurer` / `ConfigureCustomItem` |
+| `ItemI18nRegistry.*` | 1 | 本地化兜底 |
+| `HoverDescriptionHelper.*` | 1 | 悬停描述 |
+| `I18n.RegisterExternalLangDir` / `I18n.Count` | 1（`Plugin.cs`） | 武器 `Lang/` 目录注入与启动汇总计数 |
+
+**为何未彻底移除**：`ConsoleSpawnPatch.ExternalItemConfigurer` 是医疗侧的 internal 字段，
+类型固定为 `Func<Item, MedicalGrantRequest, bool>`；在「MedicalMod 保持不动」的约束下，
+要把 182 个 `MedicalGrantRequest` 换掉必须同时改医疗侧类型，或让 WeaponMod 完全另建配置回调链
+并自行 patch 控制台生成。这属于 P2 的解耦工程，且涉及运行时行为，需实机日志后再动。
+当前状态是**显著收敛**（Core 完全自带、219 条物品表/图标/注册/本地化/配置/键位/存档均已自带或走官方），
+而非零依赖。
+
+---
+
+## 验证
+
+| 项 | 结果 |
+|---|---|
+| `dotnet build CUTarkovWeaponMod.csproj -c Release` | 0 Error / 284 Warning（既有 nullable） |
+| `tests/CUTarkovWeaponMod.Tests` | 32 passed / 0 failed |
+| `tests/CUTarkovWeaponMod.Integration` | 13 passed / 0 failed / 1 skipped（真实 DLL 契约校验） |
+| `git diff --check` | clean |
+
+**边界**：以上均为静态 + 编译 + 程序集契约校验。Harmony 补丁实际安装/执行顺序、
+`Item.SetupItems` 两个 Postfix 的先后、ContentReload 时序、联机双端往返、UI 观感与掉落 roll
+仍需实机日志，见 `CHANGELOG.md` v2.1.0「必须实机确认」清单与
+`docs/REGISTRATION_TIMING_AUDIT.md` §5 回退判据。
