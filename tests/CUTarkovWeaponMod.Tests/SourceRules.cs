@@ -235,18 +235,25 @@ internal static class SourceRules
             Check.True(dup.Count == 0, "duplicate item id in WeaponItems.All: " + string.Join(", ", dup));
         });
 
-        // ============================================================ 方案 3 注册链路回归锁
-        // Awake 的 WeaponRegistrar 只负责「提前把 219 个 id 放进 RegisteredItems」；
-        // Postfix 的 OnItemsSetup 必须用真实玩法数值重新 Register。若加「差集跳过」守卫，
-        // RegisteredItems[id] 会永远停留在最小 CustomItemInfo，枪械 useAction / tags、
-        // 掉落频率与 UI 名称回归（docs/REGISTRATION_TIMING_AUDIT.md §3 #15 与 §5 回退判据）。
-        runner.Add("registrar: Postfix 必须用真实数值重新 Register，禁止差集跳过守卫", () =>
+        // ============================================================ 注册链路回归锁（实机修复后）
+        // 2026-11-29 实机日志确认：Awake 提前注册的最小 CustomItemInfo 会被 CUCoreLib 的
+        // ItemRegistryPatches.InjectItems 写进 Item.GlobalItems，抢在 219 个 EnsureRegistered
+        // 之前，使其 ContainsKey 守卫全部空转 —— 枪械变普通物品、不能装弹匣、按钮消失。
+        // Awake 注册仍保留（图标查询 + CustomItemInfo 语义），但 SetupItems Postfix 必须
+        // 先清掉这些空壳条目、重建完整 ItemInfo，再由 OnItemsSetup 用真实数值重新注册。
+        runner.Add("registrar: SetupItems Postfix 必须强制刷新 GlobalItems 并用真实数值重新 Register", () =>
         {
+            var plugin = SourceIndex.CodeOnly(src.Read("Plugin.cs"));
+            Check.Contains(plugin, "WeaponRegistrar.RegisterAll()",
+                "Awake pre-registration is required for icon lookups during Item.SetupItems");
+            var postfix = SourceIndex.CodeOnly(src.Read("Framework/WeaponItemRegistration.cs"));
+            Check.Contains(postfix, "Item.GlobalItems.Remove(",
+                "SetupItems Postfix must purge CUCoreLib-injected minimal CustomItemInfo before EnsureRegistered* rebuilds full ItemInfo");
             var s = SourceIndex.CodeOnly(src.Read("Integration/WeaponCUCoreLibMode.cs"));
             Check.Contains(s, "LootTuning.TryRegisterWithFrequency",
                 "Postfix must re-register with real gameplay values from Item.GlobalItems");
             Check.DoesNotContain(s, "alreadyRegistered.Contains",
-                "differential-skip guard would leave RegisteredItems with only minimal CustomItemInfo");
+                "differential-skip guard would lose real gameplay values");
             Check.DoesNotContain(s, "GetRegisteredItemIds",
                 "differential replay snapshot must not gate the Postfix registration path");
         });

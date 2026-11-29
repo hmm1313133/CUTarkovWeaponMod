@@ -139,14 +139,15 @@ public sealed class WeaponCUCoreLibMode
             lootWeights[lootCategory] = lootWeights.TryGetValue(lootCategory, out var sum) ? sum + lootWeight : lootWeight;
         }
 
-        // 方案 3 落地说明（勿改回「差集跳过」实现）：
-        // Awake 的 WeaponRegistrar 已把 219 个 id 提前放进 RegisteredItems（让图标查询命中），
-        // 但此处**必须照常重新 Register** —— RegisteredItems[id] 要拿到下方由
-        // Item.GlobalItems 反射拷贝出的真实玩法数值（useAction / tags / weight / value / 频率）。
-        // 若只保留 Awake 的最小 CustomItemInfo，枪械行为、掉落频率与 UI 名称会回归，
-        // 而「游戏最终读 GlobalItems 还是 RegisteredItems」静态不可判定。
-        // 重新 Register 会 ClearTemplateCache(id)，但紧随其后的 GetOrCreateTemplate 会重新预热，
-        // 与改动前行为一致。详见 docs/REGISTRATION_TIMING_AUDIT.md §3 #15 与 §5 回退判据。
+        // 实机回归修复（2026-11-29 日志）：Awake 的 WeaponRegistrar 把 219 个最小
+        // CustomItemInfo 放进 RegisteredItems，CUCoreLib 的 InjectItems 会把它们也写进
+        // Item.GlobalItems。WeaponItemRegistryPatch.Postfix 现在先清掉这些空壳条目、
+        // 用 EnsureRegistered* 重建完整 ItemInfo，此处再反射拷贝真实玩法数值
+        // （useAction / tags / weight / value / 频率）注册到官方 ItemRegistry；
+        // 因 RegisteredItems 已有该 id，Register 会走 replaceExisting=true 把完整
+        // CustomItemInfo 写回 GlobalItems，枪械行为得以保留。
+        // **勿改回「差集跳过」实现**：跳过会丢失真实数值。
+        // 详见 docs/REGISTRATION_TIMING_AUDIT.md §3 #15 与 docs/GAMEPLAY_AUDIT.md。
 
         foreach (var itemId in WeaponItemRegistration.WeaponItemIds)
         {
@@ -792,7 +793,8 @@ public sealed class WeaponCUCoreLibMode
 
                 // CUCoreLib 1.2：优先用公开的 Register(string, ItemInfo, Sprite, float) 重载，
                 // 一次性完成"写分数频率 + 注册"；旧版本没有该重载时再退回反射写字段 + 三参 Register。
-                // 这里用真实玩法数值覆盖 Awake 的最小 CustomItemInfo（方案 3 只负责提前进表）。
+                // 这里用 SetupItems Postfix 重建出的完整 ItemInfo 注册，
+                // 覆盖 Awake + CUCoreLib InjectItems 注入的空壳 CustomItemInfo。
                 bool registeredWithFrequency = LootTuning.TryRegisterWithFrequency(
                     itemId, customInfo, registerIcon, lootFrequency);
                 if (!registeredWithFrequency)

@@ -668,3 +668,35 @@ WorldGeneration.Awake()  (Assembly-CSharp/WorldGeneration.cs:277-302)
 | 游戏 v1.0.2 | `Assembly-CSharp/Item.cs:17,251-253,7642-7653`；`WorldGeneration.cs:277-302,390-404`；`Recipe.cs:22-32`；`PlayerCamera.cs:661-719`；`Recipes.cs:49` |
 | 模板 | `CUCoreLib/CUCoreLib.Helpers/CustomInstantiate.cs:45-56,98-125,163-239,535-566`；`CUCoreLib/CUCoreLib.Data/CustomItemInfo.cs:9-72` |
 | 武器 mod | `武器/Plugin.cs:52-135`；`武器/Framework/WeaponItemRegistration.cs:25-74,198-207,659-887`；`武器/Framework/AKMItemSystem.cs:124-173`；`武器/Integration/WeaponCUCoreLibMode.cs:46-83,85-853`；`武器/Integration/WeaponItemSaveProvider.cs:98-307`；`武器/Framework/WeaponTemplateFactory.cs:10-76`；`武器/Framework/LootTuning.cs:278-325`；`武器/Framework/RecipeSpritePatch.cs:20,152-198`；`武器/docs/ITEM_SPEC_AUDIT.md:14` |
+
+---
+
+## §7 实机验证结论（2026-11-29）：方案 3 的 `Item.GlobalItems` 污染
+
+用户实机日志（`LogOutput.log` / `weapondiag_all` / `weapontest_all`）证实本报告
+§3 #15 / §5 担心的数据源风险以另一种形式发生：
+
+| 步骤 | 证据 |
+|---|---|
+| Awake `WeaponRegistrar.RegisterAll()` 注册 219 个最小 `CustomItemInfo` | `武器/Core/WeaponRegistrar.cs:70` |
+| CUCoreLib `ItemRegistryPatches.InjectItems`（`SetupItems` Postfix）把 `RegisteredItems` 全量注入 `Item.GlobalItems` | `CUCoreLib.Patches/ItemRegistryPatches.cs:85-107` → `ItemRegistry.cs:1257-1289`（`:1289 Item.GlobalItems[id] = info`） |
+| 日志实证 | `Bulk injected 261 items.`（42 医疗 + 219 武器） |
+| `WeaponItemRegistryPatch.Postfix` 的 219 个 `EnsureRegisteredInItemTable()` 因 `ContainsKey` 早退全部空转 | `AKMItemSystem.cs:127`（其余 218 个同形） |
+| 结果 | `Item.Stats => GetItem(id)`（`Item.cs:82`）返回空壳 ItemInfo：无 `useAction`、无 `gun` tag、`usableWithLMB=false`、`category=nospawn` → 枪被当普通物品 |
+
+**修复（最小改动，保留方案 3）**：`WeaponItemRegistryPatch.Postfix` 在 219 个
+`EnsureRegistered*` 之前先 `foreach (var id in WeaponItems.Ids) Item.GlobalItems.Remove(id)`
+清掉 CUCoreLib 注入的空壳；重建完整 ItemInfo 后，同 Postfix 末尾的 `OnItemsSetup()`
+因 `RegisteredItems` 已有 id 而走 `replaceExisting=true`，把完整 `CustomItemInfo`
+写回 `GlobalItems`。这同时保留了「SetupItems 期间图标可查」与
+「`TryGetCustomInfo(ItemInfo)` 的 `as CustomItemInfo` 语义」。
+
+**曾评估但否决**：直接删掉 Awake 的 `WeaponRegistrar`。那样 `GlobalItems[id]` 会变成
+普通 `ItemInfo`、`RegisteredItems` 在 `InjectItems` 时为空，虽能避免污染，但改变了
+CUCoreLib 运行时路径依赖的实例类型，静态无法确认无回归，且会失去 SetupItems 期间的
+图标命中。故采用「保留 + 强制刷新」。
+
+**回退判据更新**：若实机再出现 `weapondiag items` 的
+`globalItems.withUseAction < 219` 或 `sample.akm.useAction=NULL`，说明刷新未生效，
+优先检查两个 `SetupItems` Postfix 的执行顺序（CUCoreLib `InjectItems` 与
+`WeaponItemRegistryPatch.Postfix`）；不要改回「差集跳过」实现。

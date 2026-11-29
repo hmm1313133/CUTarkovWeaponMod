@@ -203,3 +203,29 @@ EN↔中文切换文案刷新、`ConfigureCustomItem` 找不到时的 warning、
 蓝卡 50 次、换局 NVG 环境光不残留、热换 NVG 视觉档位刷新、配方二次进入不翻倍、
 旧版 CUCoreLib int 回退概率 roll、两个插板删重复分支后正常）——全部并入 `CHANGELOG.md`
 v2.1.0 的「必须实机确认」清单，静态验证不能替代。
+
+---
+
+## 实机回归（2026-11-29）：第 51 条 Critical
+
+用户实机反馈 + 三份日志（`weapondiag_all` / `weapontest_all` / `LogOutput.log`）
+暴露一条静态审查与启动报告都漏掉的 Critical：
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 枪械拿在手上像普通物品、不能装弹匣、改装/检查弹匣按钮不显示、拖弹匣到枪上直接消失 |
+| 证据 | 日志 `Bulk injected 261 items.`；`weapondiag` 显示 `tryGetItemInfo=219` 但无内容校验 |
+| 根因 | Awake 的 `WeaponRegistrar` 注册 219 个最小 `CustomItemInfo`；CUCoreLib `ItemRegistryPatches.InjectItems`（`Item.SetupItems` Postfix）把它们写进 `Item.GlobalItems`，使 219 个 `EnsureRegisteredInItemTable()` 的 `ContainsKey` 守卫全部空转；`Item.Stats => GetItem(id)` 拿到空壳 ItemInfo |
+| 影响 | 全部 219 个自定义物品的 `useAction` / `tags=gun` / `usableWithLMB` / `autoAttack` / `category` 丢失，玩法整体失效 |
+| 修复 | `WeaponItemRegistryPatch.Postfix` 先 `Item.GlobalItems.Remove(武器 id)` 清壳，再由 `EnsureRegistered*` 重建完整 ItemInfo，`OnItemsSetup` 用 `replaceExisting=true` 写回完整 `CustomItemInfo` |
+| 验证 | `weapondiag items` 新增内容校验（`withUseAction` / `withGunTag` / `usableWithLMB` / `sample.akm.*`）；静态规则锁定强制刷新 |
+
+**为什么之前没发现**：50 条静态审查查的是「代码是否这样写」，启动报告
+`WeaponDiagnostics.issues=0` 与 `weapondiag` 的 `tryGetItemInfo=219` 都只证明
+「条目存在」，不证明「条目内容正确」。这正是「程序集契约 ≠ 运行时功能」的具体表现：
+`Item.Stats` 是运行时动态属性，静态无法验证它返回的对象字段。
+
+**仍需实机复验**：重新部署后跑 `weapondiag items`，确认
+`globalItems.withUseAction≈219`、`sample.akm.useAction` 非 `NULL`、
+`sample.akm.tags` 含 `gun`；再跑 `weapontest spawn` 手动装弹匣确认按钮出现、
+拖拽不再吞掉弹匣。

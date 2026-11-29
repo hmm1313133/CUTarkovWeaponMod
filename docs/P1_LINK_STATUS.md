@@ -38,7 +38,14 @@
   `SpriteScale` 依赖 `CustomItemInfo` 默认 `1f`，频率传 `0f` 中性占位（推断值不进运行时）。
 - `Integration/WeaponCUCoreLibMode.cs` 的 `OnItemsSetup()`：`LootTuning.TryRegisterWithFrequency`
   用 `Item.GlobalItems` 的真实玩法数值重新注册，随后 `CustomInstantiate.GetOrCreateTemplate` 预热模板。
-- 方案 3 的取舍与回退开关见 `docs/REGISTRATION_TIMING_AUDIT.md`。
+- **实机回归修复（2026-11-29，详见 `docs/GAMEPLAY_AUDIT.md` 第 51 条 / `CHANGELOG.md`）**：
+  CUCoreLib `ItemRegistryPatches.InjectItems`（`SetupItems` Postfix）会把 Awake 注册的
+  219 个最小 `CustomItemInfo` 写进 `Item.GlobalItems`，使 `EnsureRegisteredInItemTable()`
+  的 `ContainsKey` 守卫全部空转，枪械拿到空壳 ItemInfo（不能装弹匣、按钮消失）。
+  现由 `WeaponItemRegistryPatch.Postfix` 先 `Item.GlobalItems.Remove(武器 id)` 强制刷新，
+  再由 `OnItemsSetup` 以 `replaceExisting=true` 写回完整 `CustomItemInfo`。
+  `weapondiag items` 已增加 `withUseAction` / `withGunTag` / `sample.akm.*` 内容校验。
+- 方案 3 的取舍与回退判据见 `docs/REGISTRATION_TIMING_AUDIT.md`。
 
 ### 图标 ✅
 - `Core/WeaponAssets.cs:34`：`AssetLoader.LoadSpriteFromPluginFolder` + 缓存；

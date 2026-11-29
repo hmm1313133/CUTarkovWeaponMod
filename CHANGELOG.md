@@ -265,6 +265,55 @@ All notable changes to this project will be documented in this file.
 本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**（新增文件零告警）；
 静态 **36 passed / 0 failed**；集成 **16 passed / 0 failed / 1 skipped**；`git diff --check` clean。
 
+### 实机回归修复：枪械被当普通物品（2026-11-29 日志，Critical）
+
+用户实机反馈：枪械拿在手上像普通物品、不能装弹匣、改装/检查弹匣等按钮不显示、
+把弹匣拖到枪上直接消失。三份日志（`weapondiag_all` / `weapontest_all` / `LogOutput.log`）
+定位到「id 存在但 ItemInfo 是空壳」——原先 `weapondiag items` 只报 `tryGetItemInfo=219`，
+不校验内容，所以启动报告全绿却漏掉了这个问题。
+
+**根因链**（反编译 + 日志证据）：
+
+1. `WeaponRegistrar.RegisterAll()`（Awake）用 `new CustomItemInfo { ID = spec.Id }`
+   把 219 个**最小** info 注册进 `ItemRegistry.RegisteredItems`。
+2. CUCoreLib `ItemRegistryPatches.InjectItems`（`Item.SetupItems` Postfix，
+   `ItemRegistryPatches.cs:85-107`）遍历 `RegisteredItems` 调
+   `ItemRegistry.InjectSingleItem`（`ItemRegistry.cs:1257-1289`），
+   **直接写 `Item.GlobalItems[id] = info`** → 日志 `Bulk injected 261 items.`（42 医疗 + 219 武器）。
+3. `WeaponItemRegistryPatch.Postfix` 里 219 个 `EnsureRegisteredInItemTable()` 开头都是
+   `if (Item.GlobalItems.ContainsKey(ItemKey)) return false;`（如 `AKMItemSystem.cs:127`），
+   key 已被空壳占用 → **全部空转**，完整 `ItemInfo`（`useAction` / `tags="cangetwet,gun"` /
+   `usableWithLMB` / `autoAttack` / `category`）从未写入。
+4. `WeaponCUCoreLibMode.OnItemsSetup()` 从 `GlobalItems` 反射拷贝出的 `customInfo` 同样是空壳，
+   再注册回官方表也修不回来。`Item.Stats => GetItem(id)`（`Item.cs:82`）最终返回空壳，
+   游戏按普通物品处理 → 不能装弹匣、按钮不显示、拖拽被当成普通合成消耗。
+
+**修复**：
+
+- `Framework/WeaponItemRegistration.cs` 的 `WeaponItemRegistryPatch.Postfix` 在 219 个
+  `EnsureRegisteredInItemTable()` **之前**先 `foreach (var id in WeaponItems.Ids)
+  Item.GlobalItems.Remove(id)`，清掉 CUCoreLib 注入的空壳，强制重建完整 ItemInfo。
+- 同一 Postfix 末尾的 `OnItemsSetup()` 从完整 `Item.GlobalItems` 反射拷贝真实数值；
+  因 `RegisteredItems` 已有该 id，`ItemRegistry.Register` 走 `replaceExisting=true`
+  → `InjectSingleItem(..., true)` 把**完整 CustomItemInfo** 写回 `GlobalItems`，
+  保留 CUCoreLib 运行时补丁依赖的 `CustomItemInfo` 语义。
+- **保留 Awake 的 `WeaponRegistrar`**：它负责 `Item.SetupItems` 期间的图标查询命中，
+  并保证 `RegisteredItems` 里已有 id 以触发 `replaceExisting=true`。曾评估直接删除它，
+  但那会让 `GlobalItems[id]` 变成普通 `ItemInfo`、改变
+  `TryGetCustomInfo(ItemInfo)` 的 `as CustomItemInfo` 语义，静态无法确认无回归，故采用最小修复。
+- 静态回归规则改为锁定「Postfix 必须 `Item.GlobalItems.Remove(` 强制刷新 + 必须照常
+  `TryRegisterWithFrequency` 重新注册 + 禁止差集跳过」。
+- `weapondiag items` 新增**内容校验**：统计 219 条 `withUseAction` / `withGunTag` /
+  `usableWithLMB` / `customInfoShells`，并打印 `sample.akm` 的
+  `type / useAction / tags / usableWithLMB / autoAttack / category`。
+  下一轮实机跑一次 `weapondiag items` 即可确认修复是否生效（期望
+  `withUseAction≈219`、`sample.akm.useAction` 非 NULL、`tags` 含 `gun`）。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态 **36 passed / 0 failed**；
+集成 **16 passed / 0 failed / 1 skipped**；`git diff --check` clean。
+**仍需实机复验**：重新部署后进世界跑 `weapondiag items` + `weapontest spawn`，
+确认能装弹匣、按钮出现、拖弹匣不再消失。
+
 **剩余链路（P2）**：多人链路收敛到 `WeaponSync` / `MultiplayerApi`（涉及联机时序，
 需实机双端日志后再动；玩法审查 R1/R2/R3/R5/R6/R7/R23/R24 已登记在
 `docs/GAMEPLAY_AUDIT.md`）。P1 的注册 / 图标 / 本地化 / 配方 / 键位 / 存档至此全部走官方 API。

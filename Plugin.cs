@@ -92,10 +92,13 @@ public sealed class Plugin : BaseUnityPlugin
         // 也必须继续挂载后面的 Harmony 补丁，否则整个模组会失效。
         Run("item registration", () => WeaponItemRegistration.Register());
 
-        // 方案 3：在主菜单/Awake 阶段先用 owner scope 把 219 个 id 提前放进
-        // ItemRegistry.RegisteredItems（只进表、不迁移玩法数值）。WeaponAssets 已在上面的
-        // "assets" 阶段 Initialize(this)。SetupItems Postfix 用真实玩法数值重新注册。
-        // 旧路径已移除：不再提供「关掉官方注册、退回纯 Postfix」的开关。
+        // 方案 3：Awake 先用 owner scope 把 219 个 id 提前放进 RegisteredItems，
+        // 让 Item.SetupItems 期间的图标查询能命中（消除 "No item icon was found"）。
+        // 注意：CUCoreLib 的 ItemRegistryPatches.InjectItems 会把这些最小 CustomItemInfo
+        // 也写进 Item.GlobalItems；因此 WeaponItemRegistryPatch.Postfix 会先清掉武器 id
+        // 的旧条目再重建完整 ItemInfo —— 否则 219 个 EnsureRegisteredInItemTable() 的
+        // ContainsKey 守卫全部空转，枪会变成普通物品、不能装弹匣
+        // （2026-11-29 实机日志确认的回归）。OnItemsSetup() 随后用完整数值重新注册。
         Run("official registration", () =>
         {
             var result = WeaponRegistrar.RegisterAll();

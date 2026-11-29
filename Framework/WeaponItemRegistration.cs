@@ -662,6 +662,19 @@ public static class WeaponItemRegistryPatch
     [HarmonyPostfix]
     public static void Postfix()
     {
+        // 实机回归修复：CUCoreLib ItemRegistryPatches.InjectItems 同样是 SetupItems Postfix，
+        // 会把自己 RegisteredItems 里的 CustomItemInfo 直接写进 Item.GlobalItems。
+        // 若其中有「只有 ID 的最小 info」（或任何第三方抢先注册的条目），下面 219 个
+        // EnsureRegisteredInItemTable() 开头的 ContainsKey 守卫会全部空转，导致枪械
+        // 拿到空壳 ItemInfo（无 useAction / tags=gun / usableWithLMB）。
+        // 这里先清掉武器 id 的旧条目，强制 EnsureRegistered* 重建完整 ItemInfo；
+        // 随后本 Postfix 末尾的 OnItemsSetup() 再用真实数值注册到官方 ItemRegistry。
+        if (Item.GlobalItems != null)
+        {
+            foreach (var weaponId in WeaponItems.Ids)
+                Item.GlobalItems.Remove(weaponId);
+        }
+
         MP133ItemSystem.EnsureRegisteredInItemTable();
         MP153ItemSystem.EnsureRegisteredInItemTable();
         SKSItemSystem.EnsureRegisteredInItemTable();

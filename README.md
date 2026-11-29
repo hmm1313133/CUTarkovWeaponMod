@@ -341,7 +341,7 @@ weapondiag help            # 列出全部组
 
 | 组 | 触发的真实代码 | 对应之前登记为「需实机日志」的检查 |
 |---|---|---|
-| `items` | `ItemRegistry.GetRegisteredItemIds / TryGetItemInfo / TryGetCustomInfo` | 219 个 id 是否都进 `RegisteredItems`；`useAction`/`tags` 是否丢失 |
+| `items` | `ItemRegistry.GetRegisteredItemIds / TryGetItemInfo / TryGetCustomInfo` + `Item.GlobalItems` 内容校验 | 219 个 id 是否都进 `RegisteredItems`；`globalItems.withUseAction` / `withGunTag` / `sample.akm.useAction` / `tags` 是否完整（实机回归第 51 条 Critical 的复验点） |
 | `icons` | `WeaponAssets.GetIcon`（AssetLoader + PPU）+ `ItemRegistry.TryGetIcon` | `No item icon was found` 是否归零；2 个插板图标是否仍为空；图标尺寸 |
 | `recipes` | 扫 `Recipes.recipes` + 反射 `RecipeRegistry.RegisteredRecipes` | 二次进入 `SetUpRecipes` 是否翻倍；官方注册是否拒绝自定义材料 |
 | `keybinds` | 5 个 `CurrentKey` getter + `Settings.settings` + `ModOptionsRegistry` | 改键重启是否保留；`Settings` 未就绪后能否重试注册 |

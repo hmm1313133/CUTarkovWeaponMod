@@ -141,6 +141,41 @@ public static class WeaponDiagCommand
         Line(g, "spec.tryGetCustomInfo", hitCustom);
         Line(g, "spec.missingInRegistry", missing.Count);
         DumpList(g, "missing", missing);
+
+        // 内容校验：「id 存在」不等于「可用」。2026-11-29 实机回归的根因正是
+        // Item.GlobalItems 里被注入了只有 ID 的空壳 ItemInfo（无 useAction /
+        // tags=gun / usableWithLMB=false），枪因此被当普通物品、不能装弹匣。
+        if (Item.GlobalItems != null)
+        {
+            int withUseAction = 0, withGunTag = 0, lmbUsable = 0, customShells = 0;
+            foreach (var spec in specs)
+            {
+                if (!Item.GlobalItems.TryGetValue(spec.Id, out var gi) || gi == null) continue;
+                if (gi.useAction != null) withUseAction++;
+                if (!string.IsNullOrEmpty(gi.tags) && gi.tags.Contains("gun")) withGunTag++;
+                if (gi.usableWithLMB) lmbUsable++;
+                if (gi.GetType().Name.Contains("CustomItemInfo")) customShells++;
+            }
+            Line(g, "globalItems.count", Item.GlobalItems.Count);
+            Line(g, "globalItems.withUseAction", withUseAction);
+            Line(g, "globalItems.withGunTag", withGunTag);
+            Line(g, "globalItems.usableWithLMB", lmbUsable);
+            Line(g, "globalItems.customInfoShells", customShells);
+
+            const string sampleId = "akm";
+            if (Item.GlobalItems.TryGetValue(sampleId, out var sample) && sample != null)
+            {
+                Line(g, "sample.akm.type", sample.GetType().Name);
+                Line(g, "sample.akm.useAction",
+                    sample.useAction == null ? "NULL" : sample.useAction.GetType().Name);
+                Line(g, "sample.akm.tags", sample.tags ?? "<null>");
+                Line(g, "sample.akm.usableWithLMB", sample.usableWithLMB);
+                Line(g, "sample.akm.autoAttack", sample.autoAttack);
+                Line(g, "sample.akm.category", sample.category ?? "<null>");
+                if (sample.useAction == null) _failures++;
+            }
+            if (withGunTag == 0) _failures++;
+        }
     }
 
     // ---------------------------------------------------------------- 分组 2：图标（触发真实 AssetLoader 链路）
