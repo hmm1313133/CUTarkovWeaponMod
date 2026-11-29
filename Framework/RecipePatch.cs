@@ -2,6 +2,7 @@ using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using CUCoreLib.Helpers;
+using CUCoreLib.Registries;
 using HarmonyLib;
 using UnityEngine;
 
@@ -378,6 +379,7 @@ public static class RecipePatch
             };
             sugarWaterRecipe.index = recipes.Count;
             recipes.Add(sugarWaterRecipe);
+            RegisterOfficial(sugarWaterRecipe, "sugarwater");
             Plugin.Log.LogInfo("[RecipePatch] Added sugarwater liquid recipe.");
 
             Plugin.Log.LogInfo("[RecipePatch] Added 10 custom ammo recipes + 11 magazine recipes + 2 plate recipes + 1 food recipe + 1 liquid recipe.");
@@ -638,6 +640,7 @@ public static class RecipePatch
         // Postfix 在循环之后运行，需手动设置 index
         recipe.index = recipes.Count;
         recipes.Add(recipe);
+        RegisterOfficial(recipe, ammoId);
         Plugin.Log.LogInfo($"[RecipePatch] Added recipe: -> {resultAmount}x {ammoId} (index={recipe.index}, items={allItems.Count})");
     }
 
@@ -668,6 +671,7 @@ public static class RecipePatch
 
         recipe.index = recipes.Count;
         recipes.Add(recipe);
+        RegisterOfficial(recipe, armorId);
         Plugin.Log.LogInfo($"[RecipePatch] Added armor recipe: -> 1x {armorId} (index={recipe.index}, INT={intReq}, items={allItems.Count})");
     }
 
@@ -710,6 +714,29 @@ public static class RecipePatch
 
         recipe.index = recipes.Count;
         recipes.Add(recipe);
+        RegisterOfficial(recipe, armorId);
         Plugin.Log.LogInfo($"[RecipePatch] Added repair recipe: -> 1x {armorId} (index={recipe.index}, INT={intReq}, items={allItems.Count})");
+    }
+
+    /// <summary>
+    /// P1 配方链路：把配方增量注册到 CUCoreLib 官方 RecipeRegistry，让官方接管
+    /// owner 归属、ContentReload 清理/替换与联机配方索引同步。
+    ///
+    /// 原 recipes.Add 保留为兜底 —— 已核对 InjectSingleRecipe（RecipeRegistry.cs:100-129）
+    /// 会按 BuildRecipeKey 对 Recipes.recipes 里已存在的配方去重，不会重复注入；
+    /// Register 本身无 ContentReloadSession.AssertNotActive（:34-66），
+    /// NormalizeRecipeIngredients（:226-245）只做无害规范化。
+    /// 逐项 try/catch：单次失败不影响其余约 50 条配方。
+    /// 实机安全网：Plugin.Settings.EnableOfficialRecipes 关闭后回到纯 Postfix 路径。
+    /// </summary>
+    private static void RegisterOfficial(Recipe recipe, string resultId)
+    {
+        if (Plugin.Settings != null && !Plugin.Settings.EnableOfficialRecipes.Value) return;
+        try { RecipeRegistry.Register(recipe); }
+        catch (Exception ex)
+        {
+            Plugin.Log?.LogWarning(
+                $"[RecipePatch] RecipeRegistry.Register for '{resultId}' failed: {ex.Message}");
+        }
     }
 }

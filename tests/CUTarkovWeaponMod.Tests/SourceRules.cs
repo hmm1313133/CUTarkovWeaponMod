@@ -292,5 +292,18 @@ internal static class SourceRules
             Check.Contains(cfg, "TryRegister(", "ModOptionsRegistry.Register must be isolated per option");
             Check.Matches(cfg, @"catch\s*\(\s*Exception", "each option registration must be try/catch isolated");
         });
+
+        // ============================================================ P1 配方链路接入官方 RecipeRegistry
+        // 保留旧 recipes.Add 兜底 + 逐项隔离 + 实机可回退开关。
+        runner.Add("recipes: 增量接入官方 RecipeRegistry 且保留 Postfix 兜底 + 可回退开关", () =>
+        {
+            var s = SourceIndex.CodeOnly(src.Read("Framework/RecipePatch.cs"));
+            Check.Contains(s, "RecipeRegistry.Register(", "official RecipeRegistry path must be wired");
+            Check.Contains(s, "recipes.Add(", "legacy Postfix append must stay as fallback");
+            Check.Contains(s, "RegisterOfficial(", "each recipe must go through the isolated helper");
+            Check.Contains(s, "EnableOfficialRecipes", "recipe registration must have a runtime fallback switch");
+            Check.Contains(src.Read("Core/WeaponConfig.cs"), "EnableOfficialRecipes",
+                "Config must own the EnableOfficialRecipes switch");
+        });
     }
 }

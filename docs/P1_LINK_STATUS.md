@@ -19,13 +19,14 @@
 | 配置 | `ModOptionsRegistry.Register` | ✅ 已完成 | `Core/WeaponConfig.cs`（6 项，逐项 try/catch 隔离） |
 | 战利池 | `ItemRegistry.Register(..., float)` / `DropPoolRegistry` | ✅ 已完成 | `Framework/LootTuning.cs:312` `TryRegisterWithFrequency` |
 | 存档 | `SaveRegistry.RegisterItemProvider` / `IItemSaveProvider` | ✅ 已完成 | `Integration/WeaponCUCoreLibMode.cs:49`、`Integration/WeaponItemSaveProvider.cs` |
-| 配方 | `RecipeRegistry.Register` | ❌ 未接入 | 全库 0 引用；`Framework/RecipePatch.cs` 仍是 `Recipes.SetUpRecipes` Postfix 手工 add |
+| 配方 | `RecipeRegistry.Register` | ✅ 已完成 | `Framework/RecipePatch.cs` 的 `RegisterOfficial`（4 个 add 路径）+ `Core/WeaponConfig.cs` 回退开关 |
 | 多人 | `MultiplayerApi` / 单一 `SyncEnvelope` | ⚠️ 部分 | `Framework/WeaponMpSync.cs` 用 `MultiplayerApi.RegisterServerHandler`，但 `TogetherMpTransport` 反射 Together 私有类型；`Core/WeaponSync.cs` 基础设施 0 调用点 |
 
 > **重要纠正**：此前 `CHANGELOG.md` 曾写「配方 / 键位 / 多人 / 存档横向链路迁到官方 Registry 尚未做」。
 > 核对后确认 **键位与存档早已在官方 API 上**（`ModOptionKeybindHelper` 的「方式1 + 方式2」与
 > 医疗 v0.5.0 `NightmareSettings` 同机制；`SaveRegistry.RegisterItemProvider` 在 `Initialize()` 里）。
-> P1 真正剩下的只有 **配方** 与 **多人** 两条链路。
+> P1 真正剩下过的是 **配方** 与 **多人**；配方已于 goal round 4 增量接入官方
+> `RecipeRegistry`，**当前只剩多人这一条链路**（需实机双端日志）。
 
 ---
 
@@ -81,21 +82,28 @@
 - 待产品决策的是 **schema 版本策略**（`GetVersion()=>1` 未随增量字段增长），
   属于兼容性策略，不是「未接官方 API」。
 
-### 配方 ❌ 未接入（下一轮可安全增量接入）
-- `Framework/RecipePatch.cs` 仍是 `[HarmonyPatch(typeof(Recipes), "SetUpRecipes")]` Postfix 手工
-  `recipe.index = recipes.Count; recipes.Add(recipe);`；全库 `RecipeRegistry.Register` **0 引用**。
-- **已核对增量接入是安全的**：
-  - `RecipeRegistry.Register(recipe)`（反编译 `RecipeRegistry.cs:34-66`）**无** `AssertNotActive`，
+### 配方 ✅ 已接入（goal round 4：增量 + 兜底 + 可回退）
+- `Framework/RecipePatch.cs` 的 4 个 add 路径（`AddRecipe` / `AddArmorRecipe` /
+  `AddRepairRecipe` / `sugarwater` 直写）在 `recipes.Add(recipe)` 之后统一调
+  `RegisterOfficial(recipe, resultId)` → `RecipeRegistry.Register(recipe)`。
+- **保留旧路径**：原 `recipe.index = recipes.Count; recipes.Add(recipe);` 与 `LogInfo`
+  完全保留，`_recipesAdded` 重入守卫不变。已核对增量接入安全：
+  - `RecipeRegistry.Register`（反编译 `RecipeRegistry.cs:34-66`）**无** `AssertNotActive`，
     按 `BuildRecipeKey` 用 `RegisteredRecipeKeys` 去重，`RecipeOwners.Assign` 记 owner 归属；
   - `InjectSingleRecipe`（`:100-129`）先查 `InjectedRecipeKeys`，再查
     `Recipes.recipes.Any(existing => same key)` → 我们已手工 add 的配方会被**跳过**，不会重复注入；
-  - `NormalizeRecipeIngredients`（`:226-245`）只做 `items ??= new List`、修剪 `result.id` / `specificId`
-    并置 `specific=true`，对已正确构造的配方无副作用；
-  - `RecipeRegistry.BeginOwnerRegistration(string)`（`:68`）返回 `IDisposable`，可给 219 条配方归属，
-    供 ContentReload 清理/替换。
-- 唯一未静态确认：`ValidateRecipeReferences` 对自定义 ingredient id 的判定（若拒绝会静默跳过
-  官方注册，但原 Postfix 路径仍生效，行为不变）。因此建议沿用
-  「保留旧路径 + 增量调官方 API + 逐项 try/catch」模式，并加配置开关兜底。
+  - `NormalizeRecipeIngredients`（`:226-245`）只做 `items ??= new List`、修剪 `result.id` /
+    `specificId` 并置 `specific=true`，对已正确构造的配方无副作用。
+- **未使用 `BeginOwnerRegistration`**：`Register` 内部 owner 取自
+  `ContentReloadSession.ResolveAmbientOwnerId()`（`RecipeRegistry.cs:61`），不读
+  `ActiveOwnerId` scope，因此包 scope 对配方归属无效，避免误导。
+- **逐项隔离**：`RegisterOfficial` 每次调用单独 try/catch，单次失败只记 Warning，
+  不影响其余约 50 条配方。
+- **实机安全网**：`Core/WeaponConfig.cs` 新增 `EnableOfficialRecipes`（默认 true，
+  `Advanced` 段 + `ModOptionsRegistry` 选项）。关掉即回到纯 Postfix 路径，无需重新编译，
+  用于应对日志出现重复配方或官方 `ValidateRecipeReferences` 拒绝自定义材料的情形。
+- 仍未静态确认：`ValidateRecipeReferences` 对自定义 ingredient id 的判定。若官方拒绝，
+  会打 LogError 并静默跳过官方注册，但原 Postfix 路径仍生效、玩法不变，可用开关关闭。
 
 ### 多人 ⚠️ 部分（需实机双端日志）
 - `Framework/WeaponMpSync.cs` 用 `MultiplayerApi.RegisterServerHandler/RegisterClientHandler` 注册
@@ -139,7 +147,7 @@
 | 项 | 结果 |
 |---|---|
 | `dotnet build CUTarkovWeaponMod.csproj -c Release` | 0 Error / 284 Warning（既有 nullable） |
-| `tests/CUTarkovWeaponMod.Tests` | 32 passed / 0 failed |
+| `tests/CUTarkovWeaponMod.Tests` | 33 passed / 0 failed |
 | `tests/CUTarkovWeaponMod.Integration` | 13 passed / 0 failed / 1 skipped（真实 DLL 契约校验） |
 | `git diff --check` | clean |
 

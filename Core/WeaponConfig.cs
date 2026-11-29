@@ -32,6 +32,13 @@ public sealed class WeaponConfig
     /// </summary>
     public ConfigEntry<bool> EnableOfficialRegistration { get; }
 
+    /// <summary>
+    /// P1 配方链路的实机安全开关：是否把自定义配方增量注册到 CUCoreLib RecipeRegistry。
+    /// 关闭后回到纯 Postfix 手工追加路径。若实机日志出现重复配方，或官方
+    /// ValidateRecipeReferences 拒绝自定义材料，关掉此项即可回退，无需重新编译。
+    /// </summary>
+    public ConfigEntry<bool> EnableOfficialRecipes { get; }
+
     public WeaponConfig(ConfigFile config)
     {
         EnableMod = config.Bind("General", "EnableMod", true,
@@ -47,6 +54,9 @@ public sealed class WeaponConfig
         EnableOfficialRegistration = config.Bind("Advanced", "EnableOfficialRegistration", true,
             "Register weapon ids into CUCoreLib ItemRegistry during Awake. " +
             "Disable if in-game logs show lost weapon useAction/tags or loot-frequency regressions.");
+        EnableOfficialRecipes = config.Bind("Advanced", "EnableOfficialRecipes", true,
+            "Also register custom recipes into CUCoreLib RecipeRegistry. " +
+            "Disable if in-game logs show duplicate recipes or recipe validation errors.");
 
         RegisterOptions();
     }
@@ -78,6 +88,10 @@ public sealed class WeaponConfig
             WeaponIds.ModOptionKeyPrefix + "officialreg", "Awake official registration",
             "Register weapon ids into CUCoreLib ItemRegistry during Awake (fixes missing icons).",
             Category, EnableOfficialRegistration.Value, v => EnableOfficialRegistration.Value = v));
+        TryRegister("officialrecipes", () => ModOptionDefinition.Bool(
+            WeaponIds.ModOptionKeyPrefix + "officialrecipes", "Official recipe registration",
+            "Register custom recipes into CUCoreLib RecipeRegistry alongside the legacy Postfix path.",
+            Category, EnableOfficialRecipes.Value, v => EnableOfficialRecipes.Value = v));
     }
 
     private static void TryRegister(string key, Func<ModOptionDefinition> build)

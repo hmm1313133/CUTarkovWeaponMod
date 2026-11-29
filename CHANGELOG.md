@@ -167,9 +167,30 @@ All notable changes to this project will be documented in this file.
 本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态 **32 passed / 0 failed**；
 集成 **13 passed / 0 failed / 1 skipped**；`git diff --check` clean。
 
-**剩余链路（P2）**：配方增量接入 `RecipeRegistry`（低风险，下一轮可做）；多人链路收敛到
-`WeaponSync` / `MultiplayerApi`（涉及联机时序，需实机双端日志后再动，玩法审查 R1/R2/R3/R5/R6/R7/R23/R24
-已登记在 `docs/GAMEPLAY_AUDIT.md`）。
+### P1 配方链路增量接入官方 RecipeRegistry（goal round 4）
+
+- `Framework/RecipePatch.cs` 的 4 个 add 路径（`AddRecipe` / `AddArmorRecipe` /
+  `AddRepairRecipe` / `sugarwater` 直写）在 `recipes.Add(recipe)` 之后统一调新增的
+  `RegisterOfficial(recipe, resultId)` → `RecipeRegistry.Register(recipe)`。
+- **保留旧路径兜底**：原 `recipe.index = recipes.Count; recipes.Add(recipe);`、
+  `_recipesAdded` 重入守卫与 `LogInfo` 全部不变。已核对
+  `InjectSingleRecipe`（`RecipeRegistry.cs:100-129`）按 `BuildRecipeKey` 对
+  `Recipes.recipes` 里已存在的配方去重，不会重复注入；`Register`（`:34-66`）无
+  `AssertNotActive`；`NormalizeRecipeIngredients`（`:226-245`）只做无害规范化。
+- **逐项隔离**：每次 Register 单独 try/catch，单次失败只记 Warning，不影响其余约 50 条配方。
+- **实机安全网**：`Core/WeaponConfig.cs` 新增 `EnableOfficialRecipes`（默认 true，
+  `Advanced` 段 + `ModOptionsRegistry` 选项）；关掉即回到纯 Postfix 路径，无需重新编译。
+- 静态测试新增一条规则锁定「官方接入 + 保留兜底 + 可回退开关」。
+- 未静态确认：`ValidateRecipeReferences` 对自定义 ingredient id 的判定（官方拒绝时
+  原 Postfix 路径仍生效，玩法不变，可用开关关闭）。未使用 `BeginOwnerRegistration`：
+  `Register` 内部读 ambient owner 而非 scope owner，见 `docs/P1_LINK_STATUS.md`。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态 **33 passed / 0 failed**；
+集成 **13 passed / 0 failed / 1 skipped**；`git diff --check` clean。
+
+**剩余链路（P2）**：多人链路收敛到 `WeaponSync` / `MultiplayerApi`（涉及联机时序，
+需实机双端日志后再动；玩法审查 R1/R2/R3/R5/R6/R7/R23/R24 已登记在
+`docs/GAMEPLAY_AUDIT.md`）。P1 的注册 / 图标 / 本地化 / 配方 / 键位 / 存档至此全部走官方 API。
 
 **剩余依赖**：仍有 198 个文件 `using CUTarkovMedicalMod.Framework`
 （`MedicalGrantRequest` 182 文件、`KrokMpHelper` 24 文件、`ConsoleSpawnPatch` 9 文件、
