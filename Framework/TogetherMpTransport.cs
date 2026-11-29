@@ -1,4 +1,5 @@
 #nullable disable
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -58,13 +59,13 @@ internal static class TogetherMpTransport
 
     internal static void Tick()
     {
-        if (!KrokMpHelper.IsMultiplayer) PendingOperations.Clear();
+        if (!WeaponExecution.IsMultiplayer) PendingOperations.Clear();
         foreach (var operation in PendingOperations.Where(e => Time.unscaledTime - e.Value > 10f).Select(e => e.Key).ToArray())
         {
             PendingOperations.Remove(operation);
             Plugin.Log.LogWarning($"[WeaponTransaction] Operation {operation} confirmation timed out.");
         }
-        if (!KrokMpHelper.IsTogetherInstalled || _registered || _serverHandler == null || _clientHandler == null)
+        if (!WeaponExecution.IsAvailable || _registered || _serverHandler == null || _clientHandler == null)
             return;
         if (_registerAttempts < 5 && Time.unscaledTime >= _nextRegisterAttempt)
             EnsureRegistered();
@@ -152,7 +153,7 @@ internal static class TogetherMpTransport
     private static bool EnsureRegistered()
     {
         if (_registered) return true;
-        if (!KrokMpHelper.IsTogetherInstalled || _serverHandler == null || _clientHandler == null)
+        if (!WeaponExecution.IsAvailable || _serverHandler == null || _clientHandler == null)
             return false;
         _registerAttempts++;
         _nextRegisterAttempt = Time.unscaledTime + 3f;
@@ -277,7 +278,7 @@ internal static class TogetherMpTransport
 
     internal static bool SendToServer(JObject message)
     {
-        if (!KrokMpHelper.IsMultiplayer || !EnsureRegistered()) return false;
+        if (!WeaponExecution.IsMultiplayer || !EnsureRegistered()) return false;
         try
         {
             message["schema"] = 2;
@@ -298,7 +299,7 @@ internal static class TogetherMpTransport
 
     internal static bool Broadcast(JObject message)
     {
-        if (!KrokMpHelper.IsMultiplayer || !KrokMpHelper.IsServer || !EnsureRegistered()) return false;
+        if (!WeaponExecution.IsMultiplayer || !WeaponExecution.IsServer || !EnsureRegistered()) return false;
         try
         {
             var targets = _allClientsExceptHost.GetValue(null, null);

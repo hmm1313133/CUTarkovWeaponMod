@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -83,7 +84,7 @@ public static class WeaponMpSync
         // 因此只在多人会话中、且未超过重试上限时重新尝试。
         if (_reflectionAttempted)
         {
-            if (!KrokMpHelper.IsMultiplayer || _reflectionAttempts >= 6) return;
+            if (!WeaponExecution.IsMultiplayer || _reflectionAttempts >= 6) return;
             if (Time.unscaledTime < _nextReflectionTryTime) return;
         }
         _reflectionAttempted = true;
@@ -212,7 +213,7 @@ public static class WeaponMpSync
 
     public static void Register()
     {
-        if (KrokMpHelper.IsTogetherInstalled)
+        if (WeaponExecution.IsAvailable)
         {
             TogetherMpTransport.Register(HandleServerMessage, HandleClientBroadcast);
             return;
@@ -235,7 +236,7 @@ public static class WeaponMpSync
     public static void Tick()
     {
         TogetherMpTransport.Tick();
-        if (!KrokMpHelper.IsMultiplayer)
+        if (!WeaponExecution.IsMultiplayer)
         {
             PendingEntityState.Clear();
             GunRevisions.Clear();
@@ -259,7 +260,7 @@ public static class WeaponMpSync
 
         // 专用服务器 is_server=true 但 is_host=false，不能只判断 IsHost。
         // 旧写法只认 IsHost 会导致专用服务器永不广播，晚加入/重连的客户端拿不到配件/弹匣状态。
-        if (!KrokMpHelper.IsMultiplayer || !(KrokMpHelper.IsHost || KrokMpHelper.IsServer)) return;
+        if (!WeaponExecution.IsMultiplayer || !(WeaponExecution.IsHost || WeaponExecution.IsServer)) return;
 
         if (Time.time - _lastFullSyncTime < FullSyncInterval) return;
         _lastFullSyncTime = Time.time;
@@ -450,8 +451,8 @@ public static class WeaponMpSync
     /// </summary>
     public static void SuppressLocalInventoryDrop(Item item)
     {
-        if (KrokMpHelper.IsTogetherInstalled) return;
-        if (item == null || !KrokMpHelper.IsMultiplayer || KrokMpHelper.IsHost) return;
+        if (WeaponExecution.IsAvailable) return;
+        if (item == null || !WeaponExecution.IsMultiplayer || WeaponExecution.IsHost) return;
 
         var syncId = GetSyncId(item);
         if (syncId == null) return;
@@ -578,7 +579,7 @@ public static class WeaponMpSync
             ["mc"] = gs != null ? gs.magCapacity : 0,
         };
 
-        if (KrokMpHelper.IsMultiplayer && (KrokMpHelper.IsHost || KrokMpHelper.IsServer))
+        if (WeaponExecution.IsMultiplayer && (WeaponExecution.IsHost || WeaponExecution.IsServer))
             Broadcast(msg);
     }
 
@@ -622,7 +623,7 @@ public static class WeaponMpSync
     public static void SyncTacticalState(Item gun, string attachmentId, int state)
     {
         if (gun == null || string.IsNullOrEmpty(attachmentId)) return;
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost)
         {
             var gsid = GetSyncId(gun);
             if (gsid == null) return;
@@ -634,7 +635,7 @@ public static class WeaponMpSync
                 ["m"] = state,
             });
         }
-        else if (KrokMpHelper.IsMultiplayer && KrokMpHelper.IsHost)
+        else if (WeaponExecution.IsMultiplayer && WeaponExecution.IsHost)
         {
             BroadcastTacticalState(gun, attachmentId, state);
         }
@@ -709,7 +710,7 @@ public static class WeaponMpSync
     /// <summary>发送消息到服务器。返回是否成功（失败时调用方应退回本地行为，避免物品丢失）。</summary>
     private static bool SendToServer(JObject msg)
     {
-        if (KrokMpHelper.IsTogetherInstalled)
+        if (WeaponExecution.IsAvailable)
         {
             if (msg["gs"] != null)
             {
@@ -748,7 +749,7 @@ public static class WeaponMpSync
         {
             if (payload is not JObject msg) return null;
             var type = msg.Value<string>("t");
-            if (KrokMpHelper.IsTogetherInstalled)
+            if (WeaponExecution.IsAvailable)
             {
                 var sender = TogetherMpTransport.CurrentSenderBody;
                 if (sender == null || !sender.conscious) return null;
@@ -759,7 +760,7 @@ public static class WeaponMpSync
                     if (target == null || !CanOperateItem(sender, target)) return null;
                 }
             }
-            if (KrokMpHelper.IsTogetherInstalled && msg["gs"] != null)
+            if (WeaponExecution.IsAvailable && msg["gs"] != null)
             {
                 var id = msg.Value<ushort>("gs");
                 GunRevisions.TryGetValue(id, out var current);
@@ -931,7 +932,7 @@ public static class WeaponMpSync
             }
         }
 
-        if (KrokMpHelper.IsTogetherInstalled)
+        if (WeaponExecution.IsAvailable)
         {
             SuppressorSystem.AttachToGun(gun, attachmentItem);
             return;
@@ -1013,7 +1014,7 @@ public static class WeaponMpSync
         if (holder == null)
             holder = gun.gameObject.AddComponent<GunAttachmentHolder>();
 
-        if (KrokMpHelper.IsTogetherInstalled)
+        if (WeaponExecution.IsAvailable)
         {
             SuppressorSystem.DetachCascade(gun, id);
             return;
@@ -1163,7 +1164,7 @@ public static class WeaponMpSync
     /// <summary>客机装弹匣后请求服务器销毁该弹匣镜像，避免背包/地上多出重复弹匣。</summary>
     public static void ReportConsumeItem(Item item)
     {
-        if (!KrokMpHelper.IsMultiplayer || KrokMpHelper.IsHost || KrokMpHelper.IsServer) return;
+        if (!WeaponExecution.IsMultiplayer || WeaponExecution.IsHost || WeaponExecution.IsServer) return;
         var sid = GetSyncId(item);
         if (sid == null) return;
         SendToServer(new JObject { ["t"] = "ci", ["sid"] = sid.Value });
@@ -1422,7 +1423,7 @@ public static class WeaponMpSync
         {
             // 主机不处理广播：Broadcast 默认 includeHost=false（只发非主机客户端），
             // 且主机端已在服务器 handler 中直接执行过。此检查是冗余安全网。
-            if (KrokMpHelper.IsHost) return;
+            if (WeaponExecution.IsHost) return;
             if (payload is not JObject msg) return;
             if (msg["gs"] != null)
             {
@@ -1481,7 +1482,7 @@ public static class WeaponMpSync
             GunRevisions.TryGetValue(msg.Value<ushort>("gs"), out var revision);
             msg["gunRevision"] = revision;
         }
-        if (KrokMpHelper.IsTogetherInstalled)
+        if (WeaponExecution.IsAvailable)
         {
             TogetherMpTransport.Broadcast(msg);
             return;

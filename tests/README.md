@@ -73,7 +73,7 @@ tests/
     Shared/ (Link)                            主项目 Core/WeaponIconSizing.cs、Core/WeaponLootMath.cs
 ```
 
-## 当前用例（33 条：10 纯逻辑 + 23 静态规则）
+## 当前用例（34 条：10 纯逻辑 + 24 静态规则）
 
 | 类别 | 条数 | 覆盖 |
 |------|------|------|
@@ -88,7 +88,8 @@ tests/
 | 注册链路 | 1 | Postfix 必须用 `LootTuning.TryRegisterWithFrequency` 以真实数值重新 Register，禁止「差集跳过」守卫（见 `docs/REGISTRATION_TIMING_AUDIT.md` §3 #15） |
 | 本地化链路 | 1 | 禁止直接调用医疗 `I18n.Tr(`；必须统一走 `WeaponLocalization.Tr`，`Plugin.Awake` 注入 Translator，`Core/WeaponLocalization.cs` 走官方 `LocaleRegistry.Register`，注册链路调 `RegisterSafe` |
 | 键位 / 配置 | 1 | 5 个键位 id 收敛到 `Core/WeaponIds.cs` 常量、5 个 `*KeybindPatch.cs` 从 `WeaponIds` 读取；`Core/WeaponConfig.cs` 的 `ModOptionsRegistry.Register` 必须走 `TryRegister` 逐项 try/catch 隔离（`AssertNotActive`） |
-| 配方链路 | 1 | `Framework/RecipePatch.cs` 必须调 `RecipeRegistry.Register`（经 `RegisterOfficial` 逐项隔离）且保留 `recipes.Add(` 兜底；`Core/WeaponConfig.cs` 必须有 `EnableOfficialRecipes` 回退开关 |
+| 配方链路 | 1 | `Framework/RecipePatch.cs` 必须调 `RecipeRegistry.Register`（经 `RegisterOfficial` 逐项隔离）且保留 `recipes.Add(` 数据源；全库禁止 `EnableOfficialRecipes` 回退开关 |
+| 依赖收敛 / 旧路径 | 1 | 全库 `.cs` 禁止 `KrokMpHelper.`、`EnableOfficialRegistration`、`EnableOfficialRecipes`；`Core/WeaponExecution.cs` 必须提供 `IsServer` + `ShouldSpawnLoot` |
 | 条件式 | 1 | `Core/WeaponItemSpec.cs` 存在时检查 id 无重复；文件暂缺则跳过（不因此失败） |
 
 ### 每条规则对应的真实故障

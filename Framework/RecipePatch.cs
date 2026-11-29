@@ -727,11 +727,10 @@ public static class RecipePatch
     /// Register 本身无 ContentReloadSession.AssertNotActive（:34-66），
     /// NormalizeRecipeIngredients（:226-245）只做无害规范化。
     /// 逐项 try/catch：单次失败不影响其余约 50 条配方。
-    /// 实机安全网：Plugin.Settings.EnableOfficialRecipes 关闭后回到纯 Postfix 路径。
+    /// 旧路径已移除：不再提供「关掉官方注册」的开关。
     /// </summary>
     private static void RegisterOfficial(Recipe recipe, string resultId)
     {
-        if (Plugin.Settings != null && !Plugin.Settings.EnableOfficialRecipes.Value) return;
         try { RecipeRegistry.Register(recipe); }
         catch (Exception ex)
         {

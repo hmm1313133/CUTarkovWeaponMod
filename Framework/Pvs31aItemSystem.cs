@@ -197,7 +197,7 @@ public static class Pvs31aItemSystem
 
             // 多人模式：客户端跳过头盔兼容检查
             // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（High）。
-            if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer) return true;
+            if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer) return true;
 
             var helmet = __instance.GetWearableBySlotID("hat");
             if (helmet == null || !IsCompatibleHelmet(helmet.id))

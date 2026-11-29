@@ -22,7 +22,7 @@
 - `Plugin.cs` 改为 `Run(stage, action)` 阶段隔离 + `PatchAllIsolated` 逐类安装。
 - 修复 P0 确定性断供（`<Stats>k__BackingField` 反射、`ConfigureCustomItem` 可见性）、
   3 处漏 `SetTags()`、空 catch、`ContentReload` 断言隔离与地堡注册幂等。
-- 新增 `tests/` 静态回归测试库（33 条，纯逻辑 Link 生产源码）。
+- 新增 `tests/` 静态回归测试库（34 条，纯逻辑 Link 生产源码）。
 - 物品 id/prefab 清单收敛到 `WeaponItems.All`，图标链路收敛到 `WeaponAssets`（PNG IHDR 反算 PPU）。
 
 ### 工作区改动（未发布，基于 v2.0.0.2）
@@ -821,7 +821,7 @@ CUTarkovWeaponMod/
 │   ├── WeaponDiagnostics.cs               # 启动自检与汇总
 │   ├── WeaponStateSerializer.cs / WeaponUseAttribute.cs / WeaponMoodles.cs
 │   └── WeaponIds.cs / WeaponLog.cs / Net48Polyfills.cs
-├── tests/CUTarkovWeaponMod.Tests/         # net8.0 零包静态回归 runner（33 条）
+├── tests/CUTarkovWeaponMod.Tests/         # net8.0 零包静态回归 runner（34 条）
 ├── docs/
 │   ├── ITEM_SPEC_AUDIT.md                 # 物品表提取覆盖率与接线清单
 │   ├── REGISTRATION_TIMING_AUDIT.md       # 注册时机改造可行性分析
@@ -871,7 +871,7 @@ CUTarkovWeaponMod/
 - **InternalsVisibleTo**: 医疗模组通过 `InternalsVisibleTo` 暴露 internal 成员给武器模组
 - **CUCoreLib 集成**: 通过 `WeaponCUCoreLibMode` 注册武器到 ItemRegistry，预创建模板缓存绕过 ChooseTemplateId；护甲/头盔/背包注册 WornSprite/Container/MultiWornSprites
 - **KrokMP 兼容**: 使用 `KrokMpHelper.ShouldSpawnLoot` 门控世界生成，`KrokMpHelper.IsMultiplayer` 控制卸弹行为
-- **静态回归**: `tests/` 33 条用例锁定上述架构不变量（禁裸 `PatchAll`、禁空 catch、禁 `<Stats>k__BackingField`、Core 零医疗依赖、版本号一致等）
+- **静态回归**: `tests/` 34 条用例锁定上述架构不变量（禁裸 `PatchAll`、禁空 catch、禁 `<Stats>k__BackingField`、Core 零医疗依赖、版本号一致等）
 - **MeleeSoundCache**: 近战音效在插件启动时一次性预加载，攻击时从内存直接取，避免 I/O 卡顿
 - **护甲减伤系统**: 减伤公式 `伤害/(1+wearableArmor)`，`ArmorConditionPatch` 修复耐久归零后仍提供减伤的原版 bug
 - **护甲双槽位**: 插板胸挂通过 `Body.GetWearableBySlotID` Postfix 补丁实现 outertorso + bandolier 双槽位锁定

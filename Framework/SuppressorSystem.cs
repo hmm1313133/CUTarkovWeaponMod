@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -1515,7 +1516,7 @@ public static class SuppressorSystem
                         if (IsMuzzleItem(id))
                             toDetach.Add(id);
                     }
-                    if (!dryRun && (!KrokMpHelper.IsMultiplayer || KrokMpHelper.IsHost || KrokMpHelper.IsServer))
+                    if (!dryRun && (!WeaponExecution.IsMultiplayer || WeaponExecution.IsHost || WeaponExecution.IsServer))
                     {
                         foreach (var id in toDetach)
                             DetachCascade(gun, id);
@@ -1606,7 +1607,7 @@ public static class SuppressorSystem
                 return false;
             }
             if (dryRun) return true;
-            if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+            if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
             {
                 var script = gun.GetComponent<GunScript>();
                 return WeaponMpSync.ReportAttachInstall(gun, attachment.id, attachment,
@@ -1752,7 +1753,7 @@ public static class SuppressorSystem
 
             // 多人客户端：上报服务器（服务器端枪镜像 attachmentIds.Add + 销毁配件物品镜像）。
             // attachmentIds 是自定义组件字段，KrokMP 不同步，必须显式上报。
-            if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+            if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
             {
                 // 先清除 KrokMP 的本地槽位快照，否则把配件从槽位移出/销毁会被 KrokMP
                 // 误判为“丢到地上”，服务器端会多生成一个配件在地上。
@@ -1760,7 +1761,7 @@ public static class SuppressorSystem
                 WeaponMpSync.ReportAttachInstall(gun, attachment.id, attachment, syncFt, syncMc, syncRm);
             }
             // 多人主机：本地就是权威，但要主动把自定义 attachmentIds 广播给客户端。
-            else if (KrokMpHelper.IsMultiplayer && (KrokMpHelper.IsHost || KrokMpHelper.IsServer))
+            else if (WeaponExecution.IsMultiplayer && (WeaponExecution.IsHost || WeaponExecution.IsServer))
             {
                 WeaponMpSync.BroadcastAttachInstall(gun, attachment.id, syncFt, syncMc, syncRm);
             }
@@ -1929,7 +1930,7 @@ public static class SuppressorSystem
             InvalidateSightZoomCache(gun);
             var holder = gun.GetComponent<GunAttachmentHolder>();
             if (holder == null || !holder.attachmentIds.Contains(id)) return;
-            if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+            if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
             {
                 var script = gun.GetComponent<GunScript>();
                 WeaponMpSync.ReportAttachDetach(gun, id, 0f, false,
@@ -1964,7 +1965,7 @@ public static class SuppressorSystem
             // 多人客户端：物品由服务器创建后同步回来，本地跳过创建（避免重复）。
             // 仅当枪已注册网络对象（有 syncId）时才走上报路径；否则退回本地创建，
             // 避免上报失败导致配件从 attachmentIds 移除后永久丢失。
-            bool mpClient = KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer
+            bool mpClient = WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer
                             && WeaponMpSync.CanSync(gun);
             bool skipCreate = mpClient;
 
@@ -2130,7 +2131,7 @@ public static class SuppressorSystem
                     spawnPos);
             }
             // 多人主机：本地就是权威，把自定义 attachmentIds 变更广播给客户端。
-            else if (KrokMpHelper.IsMultiplayer && (KrokMpHelper.IsHost || KrokMpHelper.IsServer))
+            else if (WeaponExecution.IsMultiplayer && (WeaponExecution.IsHost || WeaponExecution.IsServer))
             {
                 var gsForSync = gun.GetComponent<GunScript>();
                 WeaponMpSync.BroadcastAttachDetach(

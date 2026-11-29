@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using CUTarkovMedicalMod.Framework;
@@ -30,7 +31,7 @@ public static class ArmoredRigWearPatch
 
         // 多人模式：客户端跳过弹挂锁定检查（KrokMP 同步 WearWearable）
         // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（High）。
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer) return true;
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer) return true;
 
         // 只拦截弹挂甲
         if (!ArmoredRigIds.Contains(item.id))

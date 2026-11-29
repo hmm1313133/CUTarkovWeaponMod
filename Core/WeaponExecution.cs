@@ -36,6 +36,15 @@ public static class WeaponExecution
 
     public static bool IsHost => MultiplayerApi.IsHost;
 
+    /// <summary>是否专用服务器/监听主机（转发 MultiplayerApi 官方判定）。</summary>
+    public static bool IsServer => MultiplayerApi.IsServer;
+
+    /// <summary>
+    /// 世界掉落仅由主机/服务器生成（与官方 DropPool 规则一致）。
+    /// 语义对齐医疗 mod 原有的 ShouldSpawnLoot 门面：非多人/单机放行；多人时仅主机或服务器放行。
+    /// </summary>
+    public static bool ShouldSpawnLoot => !IsMultiplayer || IsHost || IsServer;
+
     /// <summary>
     /// useAction / useLimbAction 的统一守卫：过滤联机 phantom 重放调用，
     /// 保证只有权威端施加效果，避免远程 Body 被附加控制器、物品被双重销毁。

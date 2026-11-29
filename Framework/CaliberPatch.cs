@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
@@ -198,9 +199,9 @@ public static class AmmoUnloadRoundPatch
         var expectedAmmoId = CaliberRegistry.GetAmmoForMag(magItem.id);
         if (expectedAmmoId == null) return true;
 
-        if (KrokMpHelper.IsTogetherInstalled && KrokMpHelper.IsMultiplayer)
+        if (WeaponExecution.IsAvailable && WeaponExecution.IsMultiplayer)
         {
-            if (!KrokMpHelper.IsHost && !KrokMpHelper.IsServer) return false;
+            if (!WeaponExecution.IsHost && !WeaponExecution.IsServer) return false;
             if (__instance.rounds <= 0) return false;
             var dropped = Utils.Create(expectedAmmoId, __instance.transform.position, 0f);
             if (dropped == null) return false;
@@ -215,8 +216,8 @@ public static class AmmoUnloadRoundPatch
         // 于是"退一发子弹"会被执行多次：子弹 1 发变 3 发、弹匣 rounds 被多扣一次，稳定可复制。
         // 只处理"该弹匣确实在本地玩家身上"的调用；远程重放直接吞掉（主机侧由 ur 消息权威处理）。
         // 单机 / 未装 KrokMP 时 ShouldApplyUseEffect 恒为 true，行为完全不变。
-        if (KrokMpHelper.IsMultiplayer
-            && !KrokMpHelper.ShouldApplyUseEffect(PlayerCamera.main?.body, magItem))
+        if (WeaponExecution.IsMultiplayer
+            && !WeaponExecution.ShouldApplyUseEffect(PlayerCamera.main?.body, magItem))
         {
             return false;
         }
@@ -228,14 +229,14 @@ public static class AmmoUnloadRoundPatch
             if (body != null)
             {
                 // 主机或专用服务器（IsServer=true/IsHost=false）都是权威端，不能只认 IsHost（High）。
-                if (KrokMpHelper.IsMultiplayer && (KrokMpHelper.IsHost || KrokMpHelper.IsServer))
+                if (WeaponExecution.IsMultiplayer && (WeaponExecution.IsHost || WeaponExecution.IsServer))
                 {
                     // 主机/服务器：Utils.Create 走 CUCoreLib ItemRegistry + KrokMP 自动同步到客户端
                     var go = Utils.Create(expectedAmmoId, __instance.transform.position, 0f);
                     if (go != null) go.AddComponent<FreshItemDrop>();
                 }
                 // 纯客户端（IsMultiplayer && !IsHost && !IsServer）才上报；专用服务器不应被误判为客户端（High）。
-                else if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+                else if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
                 {
                     // 纯客户端：不本地创建（Instantiate 不同步会与服务器创建的重复），
                     // 上报服务器：服务器更新弹匣 rounds + Utils.Create 子弹同步回来。
@@ -324,7 +325,7 @@ public static class AmmoUnloadRoundPatch
             // KrokMP 主机权威架构下，卸弹动作在主机执行，
             // AutoPickUpItem 会将子弹送入主机背包。
             // 改为世界掉落，让 KrokMP 正常同步，客户端手动拾取。
-            if (KrokMpHelper.IsMultiplayer)
+            if (WeaponExecution.IsMultiplayer)
             {
                 go.AddComponent<FreshItemDrop>();
                 Plugin.Log.LogInfo($"[CaliberPatch] Spawned custom round '{ammoId}' as world drop (KrokMP mode).");

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
@@ -33,7 +34,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// 每件内按价值反比加权（低价值=高权重，权重 = sqrt(max+1-value) 取整）。
 ///
 /// KrokMP 多人联机兼容：
-/// 使用 KrokMpHelper.ShouldSpawnLoot 门控，多人模式仅主机执行世界生成，
+/// 使用 WeaponExecution.ShouldSpawnLoot 门控，多人模式仅主机执行世界生成，
 /// 客户端通过 KrokMP 同步接收物品（与医疗模组 MedicalWorldLootHooks 对齐）。
 /// </summary>
 public static class CustomSpawnPatch
@@ -732,7 +733,7 @@ public static class CustomSpawnPatch
                 if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Container.Awake FIRST CALL: name={__instance.gameObject.name} generatingWorld={WorldGeneration.world?.generatingWorld} inTemplate={InTemplateSetup} lifePod={InLifePodGen} dropCapsule={InDropCapsuleGen}");
 
             if (InTemplateSetup) return; // 模板预创建期间跳过
-            if (!KrokMpHelper.ShouldSpawnLoot) return; // 多人模式仅主机生成
+            if (!WeaponExecution.ShouldSpawnLoot) return; // 多人模式仅主机生成
 
             // 跳过玩家身上的容器（背包等），仅对世界容器生成物品
             var playerBody = PlayerCamera.main?.body;
@@ -824,7 +825,7 @@ public static class CustomSpawnPatch
         [HarmonyPostfix]
         public static void Postfix(CorpseScript __instance)
         {
-            if (!KrokMpHelper.ShouldSpawnLoot) return; // 多人模式仅主机生成
+            if (!WeaponExecution.ShouldSpawnLoot) return; // 多人模式仅主机生成
             try
             {
                 CorpseCalls++;
@@ -865,7 +866,7 @@ public static class CustomSpawnPatch
         public static void Postfix(Item __instance)
         {
             if (InTemplateSetup) return; // 模板预创建期间跳过
-            if (!KrokMpHelper.ShouldSpawnLoot) return; // 多人模式仅主机生成
+            if (!WeaponExecution.ShouldSpawnLoot) return; // 多人模式仅主机生成
             // 仅在世界生成期间触发，游戏过程中创建的物品不触发
             if (WorldGeneration.world == null || !WorldGeneration.world.generatingWorld) return;
             try

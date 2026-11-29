@@ -295,15 +295,33 @@ internal static class SourceRules
 
         // ============================================================ P1 配方链路接入官方 RecipeRegistry
         // 保留旧 recipes.Add 兜底 + 逐项隔离 + 实机可回退开关。
-        runner.Add("recipes: 增量接入官方 RecipeRegistry 且保留 Postfix 兜底 + 可回退开关", () =>
+        runner.Add("recipes: 官方 RecipeRegistry 接入 + 保留 recipes.Add 数据源（禁用回退开关）", () =>
         {
             var s = SourceIndex.CodeOnly(src.Read("Framework/RecipePatch.cs"));
             Check.Contains(s, "RecipeRegistry.Register(", "official RecipeRegistry path must be wired");
-            Check.Contains(s, "recipes.Add(", "legacy Postfix append must stay as fallback");
+            Check.Contains(s, "recipes.Add(", "recipe data source must stay present");
             Check.Contains(s, "RegisterOfficial(", "each recipe must go through the isolated helper");
-            Check.Contains(s, "EnableOfficialRecipes", "recipe registration must have a runtime fallback switch");
-            Check.Contains(src.Read("Core/WeaponConfig.cs"), "EnableOfficialRecipes",
-                "Config must own the EnableOfficialRecipes switch");
+            Check.DoesNotContain(s, "EnableOfficialRecipes", "legacy fallback switch must stay removed");
+            Check.DoesNotContain(src.Read("Core/WeaponConfig.cs"), "EnableOfficialRecipes",
+                "Config must not reintroduce the legacy fallback switch");
+        });
+
+        // ============================================================ 依赖收敛 + 旧路径移除
+        // 用户要求「不用保留旧路径」：KrokMpHelper 调用直接换成自带 Core/WeaponExecution，
+        // 两个「关掉官方注册、退回旧 Postfix」的开关也一并删除，不再双轨。
+        runner.Add("deps: 权威判定收敛到 Core/WeaponExecution，禁用医疗门面与回退开关", () =>
+        {
+            foreach (var kv in src.All)
+            {
+                if (!kv.Key.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)) continue;
+                var code = SourceIndex.CodeOnly(kv.Value);
+                Check.DoesNotContain(code, "KrokMpHelper.", kv.Key + " must use WeaponExecution instead");
+                Check.DoesNotContain(code, "EnableOfficialRegistration", kv.Key + " must not keep the legacy switch");
+                Check.DoesNotContain(code, "EnableOfficialRecipes", kv.Key + " must not keep the legacy switch");
+            }
+            var exec = src.Read("Core/WeaponExecution.cs");
+            Check.Contains(exec, "ShouldSpawnLoot", "WeaponExecution must own the loot authority rule");
+            Check.Contains(exec, "IsServer", "WeaponExecution must expose the official server flag");
         });
     }
 }

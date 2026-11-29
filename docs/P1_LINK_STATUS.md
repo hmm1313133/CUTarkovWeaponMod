@@ -68,7 +68,7 @@
 ### 配置 ✅
 - `Core/WeaponConfig.cs`：`Config.Bind` 单一来源 + `ModOptionsRegistry.Register` 双写，
   6 项（EnableMod / DebugLogging / WorldLootEnabled / SpawnFrequencyMultiplier /
-  VerboseLootLog / EnableOfficialRegistration）。
+  VerboseLootLog）。goal round 5 已移除 `Advanced.EnableOfficialRegistration` 回退开关。
 
 ### 战利池 ✅
 - `Framework/LootTuning.cs:312` `TryRegisterWithFrequency` 走公开
@@ -99,9 +99,10 @@
   `ActiveOwnerId` scope，因此包 scope 对配方归属无效，避免误导。
 - **逐项隔离**：`RegisterOfficial` 每次调用单独 try/catch，单次失败只记 Warning，
   不影响其余约 50 条配方。
-- **实机安全网**：`Core/WeaponConfig.cs` 新增 `EnableOfficialRecipes`（默认 true，
-  `Advanced` 段 + `ModOptionsRegistry` 选项）。关掉即回到纯 Postfix 路径，无需重新编译，
-  用于应对日志出现重复配方或官方 `ValidateRecipeReferences` 拒绝自定义材料的情形。
+- **旧路径已移除**：goal round 5 按「不用保留旧路径」删除了 `EnableOfficialRecipes` 开关，
+  `RecipeRegistry.Register` 为唯一官方注册路径；`recipes.Add` 作为**确定生效的配方数据源**保留
+  （官方 `InjectSingleRecipe` 的 `ValidateRecipeReferences(..., deferVanillaValidation: false)`
+  对自定义 result/ingredient id 有严格校验，静态无法确认全部通过，删除会让约 50 条配方有消失风险）。
 - 仍未静态确认：`ValidateRecipeReferences` 对自定义 ingredient id 的判定。若官方拒绝，
   会打 LogError 并静默跳过官方注册，但原 Postfix 路径仍生效、玩法不变，可用开关关闭。
 
@@ -121,13 +122,15 @@
 ## 依赖收敛现状（objective 的「收敛对 MedicalMod 的依赖」）
 
 `Core/` 17 个文件**零依赖** `CUTarkovMedicalMod`（静态规则锁定）。
-生产代码中仍保留的兼容扩展点（与医疗 v0.5.0 自身保留 `I18n` / `KrokMpHelper` 一致）：
+goal round 5 按「不用保留旧路径」把权威判定门面**全量直接替换**为自带
+`Core/WeaponExecution`（24 文件 / 97 处），不保留医疗门面调用或兼容双轨。
+生产代码中仍保留的兼容扩展点（与医疗 v0.5.0 自身保留 `I18n` 一致）：
 
 | 符号 | 文件数 | 说明 |
 |---|---|---|
 | `using CUTarkovMedicalMod.Framework` | 198 | 主要是 `MedicalGrantRequest` |
 | `MedicalGrantRequest` | 182 | 所有 `ConfigureSpawnedItem(Item, MedicalGrantRequest)` 签名 |
-| `KrokMpHelper.*` | 24 | 权威判定门面（医疗 v0.5.0 的薄兼容层） |
+| `KrokMpHelper.*` | 0 | ✅ 已全量收敛到 `Core/WeaponExecution`（语义逐方法对齐） |
 | `ConsoleSpawnPatch.*` | 9 | `CustomItemPrefabs` / `ExternalItemConfigurer` / `ConfigureCustomItem` |
 | `ItemI18nRegistry.*` | 1 | 本地化兜底 |
 | `HoverDescriptionHelper.*` | 1 | 悬停描述 |
@@ -147,7 +150,7 @@
 | 项 | 结果 |
 |---|---|
 | `dotnet build CUTarkovWeaponMod.csproj -c Release` | 0 Error / 284 Warning（既有 nullable） |
-| `tests/CUTarkovWeaponMod.Tests` | 33 passed / 0 failed |
+| `tests/CUTarkovWeaponMod.Tests` | 34 passed / 0 failed |
 | `tests/CUTarkovWeaponMod.Integration` | 13 passed / 0 failed / 1 skipped（真实 DLL 契约校验） |
 | `git diff --check` | clean |
 

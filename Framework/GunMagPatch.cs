@@ -2619,7 +2619,7 @@ public static class GunLoadMagPatch
             // （AA-12 基于 shotgun prefab，原生 feedType=Direct，需跳过此检查）
             if (!__instance.hasMag)
             {
-                if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+                if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
                 {
                     WeaponMpSync.RequestLoadMagazine(item, ammoItem);
                     return false;
@@ -2663,7 +2663,7 @@ public static class GunLoadMagPatch
                 Plugin.Log.LogInfo($"[GunMagPatch] Loaded magazine '{ammoItem.id}' into gun '{gunId}', rounds={ammo.rounds}.");
 
                 // 多人同步：currentMagId 是自定义字段，KrokMP 不会同步，必须显式上报/广播。
-                if (KrokMpHelper.IsMultiplayer)
+                if (WeaponExecution.IsMultiplayer)
                     WeaponMpSync.SyncMagState(item);
             }
 
@@ -2732,7 +2732,7 @@ public static class GunUnloadMagPatch
         if (!GunToMagMap.ContainsKey(item.id))
             return true;
 
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
         {
             if (!WeaponMpSync.RequestEjectMagazine(item))
                 Plugin.Log.LogWarning($"[GunMagPatch] Failed to request magazine eject for '{item.id}'.");
@@ -2767,7 +2767,7 @@ public static class GunUnloadMagPatch
 
         AimSystem.InvalidateAimTimeCache(__instance.GetComponent<Item>());
         // 客机本地生成弹匣没有 SyncInfo，会掉地变成错误物品；交给主机权威生成。
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
         {
             Plugin.Log.LogInfo($"[GunMagPatch] Client skipped local magazine spawn for '{magId}' (server-authoritative).");
         }
@@ -2787,7 +2787,7 @@ public static class GunUnloadMagPatch
         Plugin.Log.LogInfo($"[GunMagPatch] Unloaded custom magazine '{magId}' from gun '{item.id}', rounds={ejectedRounds}.");
 
         // 多人同步：清空 currentMagId / hasMag / roundsInMag。
-        if (KrokMpHelper.IsMultiplayer)
+        if (WeaponExecution.IsMultiplayer)
             WeaponMpSync.SyncMagState(item);
 
         return false; // 跳过原方法
@@ -2801,15 +2801,15 @@ public static class GunUnloadMagPatch
         try
         {
             var body = gun.body;
-            if (body == null && !KrokMpHelper.IsMultiplayer)
+            if (body == null && !WeaponExecution.IsMultiplayer)
             {
                 Plugin.Log.LogWarning($"[GunMagPatch] No body found for magazine spawn.");
                 return;
             }
 
-            if (KrokMpHelper.IsMultiplayer)
+            if (WeaponExecution.IsMultiplayer)
             {
-                if (!KrokMpHelper.IsHost && !KrokMpHelper.IsServer) return;
+                if (!WeaponExecution.IsHost && !WeaponExecution.IsServer) return;
                 var networkGo = Utils.Create(magId, gun.transform.position, 0f);
                 var networkAmmo = networkGo != null ? networkGo.GetComponent<AmmoScript>() : null;
                 if (networkAmmo != null) networkAmmo.rounds = Mathf.Clamp(rounds, 0, networkAmmo.maxRounds);
@@ -2881,7 +2881,7 @@ public static class GunUnloadMagPatch
 
             // KrokMP 主机权威架构下 AutoPickUpItem 会将弹匣送入主机背包。
             // 改为世界掉落，让 KrokMP 正常同步，玩家手动拾取。
-            if (KrokMpHelper.IsMultiplayer)
+            if (WeaponExecution.IsMultiplayer)
             {
                 go.AddComponent<FreshItemDrop>();
                 Plugin.Log.LogInfo($"[GunMagPatch] Spawned custom mag '{magId}' as world drop (KrokMP, rounds={rounds}).");

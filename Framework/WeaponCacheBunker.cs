@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -658,7 +659,7 @@ public class WeaponCacheBoxDrop : MonoBehaviour
         // 本地跳过掉落，防止与服务器 Utils.Create 同步的物品重复。
         // 带上本箱子的建筑 ID（小箱/大箱/可选箱三种不同），否则服务器按小箱 ID 找不到大箱。
         // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（Critical）。
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
         {
             WeaponMpSync.ReportBunkerBox(transform.position, _building != null ? _building.id : null);
             return;
@@ -728,7 +729,7 @@ public class LargeWeaponCacheBoxDrop : MonoBehaviour
 
         // 多人客户端：仅上报服务器，本地跳过掉落（同 WeaponCacheBoxDrop）
         // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（Critical）。
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
         {
             WeaponMpSync.ReportBunkerBox(transform.position, _building != null ? _building.id : null);
             return;
@@ -848,7 +849,7 @@ public class CardReaderDevice : MonoBehaviour
                 // 多人客户端：上报服务器（服务器端扣钥匙卡耐久 + 开门 + 广播其他客户端）。
                 // 主机端 KrokMP 建筑状态同步（backgroundified）与物品状态同步自动传播，无需上报。
                 // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（Critical）。
-                if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost && !KrokMpHelper.IsServer)
+                if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
                     WeaponMpSync.ReportKeycardUse(cardItem, cardItem.condition, building.transform.position);
 
                 Plugin.Log.LogInfo($"[WeaponCacheBunker] Weapon room keycard condition: {cardItem.condition:P}.");

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -62,7 +63,7 @@ public static class CookedNoodlesItemSystem
 
             info.useAction = (body, item) =>
             {
-                if (!KrokMpHelper.ShouldApplyUseEffect(body, item)) return;
+                if (!WeaponExecution.ShouldApplyUseEffect(body, item)) return;
                 if (item.condition <= 0f) return;
                 body.Eat(13f, 0.14f);
                 body.thirst += 7f;

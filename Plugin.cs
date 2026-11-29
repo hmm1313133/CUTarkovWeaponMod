@@ -94,16 +94,10 @@ public sealed class Plugin : BaseUnityPlugin
 
         // 方案 3：在主菜单/Awake 阶段先用 owner scope 把 219 个 id 提前放进
         // ItemRegistry.RegisteredItems（只进表、不迁移玩法数值）。WeaponAssets 已在上面的
-        // "assets" 阶段 Initialize(this)。SetupItems Postfix 会做差集幂等重放兜底。
+        // "assets" 阶段 Initialize(this)。SetupItems Postfix 用真实玩法数值重新注册。
+        // 旧路径已移除：不再提供「关掉官方注册、退回纯 Postfix」的开关。
         Run("official registration", () =>
         {
-            // 实机安全网：若日志显示双轨数据源回归，关掉该配置即可回到纯 Postfix 注册，无需重新编译。
-            if (Settings?.EnableOfficialRegistration.Value == false)
-            {
-                Log.LogInfo("[WeaponRegistrar] Awake official registration disabled by config; " +
-                            "falling back to legacy Postfix-only registration.");
-                return;
-            }
             var result = WeaponRegistrar.RegisterAll();
             WeaponLog.Info($"[WeaponRegistrar] attempted={result.Attempted}, ok={result.Succeeded}, failed={result.Failed}");
         });

@@ -71,9 +71,9 @@ All notable changes to this project will be documented in this file.
   （`No item icon was found` ×219 的结构性修复，`InjectSingleItem` 会自动补 `SetTags()`）。
   只使用代码确证的 `Id`/`Prefab`/`IconFile`；`SpriteScale` 依赖 `CustomItemInfo` 字段默认 `1f`，
   频率传 `0f` 中性占位 —— **推断数值不进入任何运行时结构**。
-- `Plugin.cs` 新增 `Run("official registration", ...)` 阶段，并提供配置开关
-  `Advanced.EnableOfficialRegistration`（默认 true）；若实机日志出现回归，关掉该配置即可回到
-  纯 Postfix 注册路径，无需重新编译。
+- `Plugin.cs` 新增 `Run("official registration", ...)` 阶段。**旧路径已移除**：
+  goal round 5 按「不用保留旧路径」删除了 `Advanced.EnableOfficialRegistration` 回退开关，
+  官方注册为唯一路径，不再有「关掉官方注册、退回纯 Postfix」的双轨。
 - **Postfix 注册链路零行为改动**：`Framework/WeaponItemRegistration.cs` 的 208 次
   `EnsureRegisteredInItemTable()` 与 `WeaponCUCoreLibMode.OnItemsSetup()` 的全部玩法数值逻辑原样保留，
   仍用 `LootTuning.TryRegisterWithFrequency` 以真实数值重新注册并重新预热模板。
@@ -178,14 +178,35 @@ All notable changes to this project will be documented in this file.
   `Recipes.recipes` 里已存在的配方去重，不会重复注入；`Register`（`:34-66`）无
   `AssertNotActive`；`NormalizeRecipeIngredients`（`:226-245`）只做无害规范化。
 - **逐项隔离**：每次 Register 单独 try/catch，单次失败只记 Warning，不影响其余约 50 条配方。
-- **实机安全网**：`Core/WeaponConfig.cs` 新增 `EnableOfficialRecipes`（默认 true，
-  `Advanced` 段 + `ModOptionsRegistry` 选项）；关掉即回到纯 Postfix 路径，无需重新编译。
+- **旧路径已移除**：goal round 5 按「不用保留旧路径」删除了 `EnableOfficialRecipes`
+  回退开关；`RecipeRegistry.Register` 为唯一官方注册路径，不再有开关可关闭。
 - 静态测试新增一条规则锁定「官方接入 + 保留兜底 + 可回退开关」。
 - 未静态确认：`ValidateRecipeReferences` 对自定义 ingredient id 的判定（官方拒绝时
   原 Postfix 路径仍生效，玩法不变，可用开关关闭）。未使用 `BeginOwnerRegistration`：
   `Register` 内部读 ambient owner 而非 scope owner，见 `docs/P1_LINK_STATUS.md`。
 
 本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态 **33 passed / 0 failed**；
+集成 **13 passed / 0 failed / 1 skipped**；`git diff --check` clean。
+
+### 依赖收敛 + 旧路径清理（goal round 5，按「不用保留旧路径」）
+
+- **`KrokMpHelper` 全量直接替换**：24 个生产文件、97 处调用改为自带
+  `Core/WeaponExecution`（`IsMultiplayer` / `IsAvailable` / `IsHost` / `IsServer` /
+  `ShouldApplyUseEffect` / `ShouldSpawnLoot`），**不保留任何医疗门面调用或兼容双轨**。
+  为语义对齐，`Core/WeaponExecution.cs` 新增 `IsServer`（转发 `MultiplayerApi.IsServer`）与
+  `ShouldSpawnLoot`（`!IsMultiplayer || IsHost || IsServer`）——已逐方法核对医疗
+  `Framework/KrokMpHelper.cs` 的实现，语义一致。
+- **删除两个「保留旧路径」开关**：`Advanced.EnableOfficialRegistration` 与
+  `EnableOfficialRecipes`（字段 / `Config.Bind` / `ModOptionsRegistry` 选项 / `Plugin.cs` 分支 /
+  `RecipePatch.RegisterOfficial` 判断）全部移除。官方注册与官方配方注册现在是唯一路径。
+- **配方数据源保留 `recipes.Add`**：这不是兼容兜底，而是当前唯一确定生效的配方来源——
+  官方 `InjectSingleRecipe` 对自定义 result/ingredient id 有严格引用校验
+  （`ValidateRecipeReferences(..., deferVanillaValidation: false)`，`RecipeRegistry.cs:261-312`），
+  静态无法确认 100% 通过；删掉会让约 50 条配方有消失风险。
+- 静态测试改配方规则为「禁用回退开关」，新增一条规则锁定
+  「禁用 `KrokMpHelper.` / 禁用两个开关 / `WeaponExecution` 必须提供 `IsServer` + `ShouldSpawnLoot`」。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态 **34 passed / 0 failed**；
 集成 **13 passed / 0 failed / 1 skipped**；`git diff --check` clean。
 
 **剩余链路（P2）**：多人链路收敛到 `WeaponSync` / `MultiplayerApi`（涉及联机时序，

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -65,7 +66,7 @@ public static class SugarItemSystem
 
             info.useAction = (body, item) =>
             {
-                if (!KrokMpHelper.ShouldApplyUseEffect(body, item)) return;
+                if (!WeaponExecution.ShouldApplyUseEffect(body, item)) return;
                 body.Eat(6f, 0.12f);          // +6 饱食，+0.12 体重
                 body.thirst -= 4f;             // -4 水分
                 body.happiness -= 0.2f;        // -0.2 心情

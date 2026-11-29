@@ -24,21 +24,6 @@ public sealed class WeaponConfig
     public ConfigEntry<float> SpawnFrequencyMultiplier { get; }
     public ConfigEntry<bool> VerboseLootLog { get; }
 
-    /// <summary>
-    /// 方案 3 的实机安全开关：是否在 BepInEx Awake 阶段把 219 个 id 提前注册进
-    /// CUCoreLib ItemRegistry（消除 "No item icon was found"）。关闭后回到改动前的
-    /// 纯 Postfix 注册路径。若实机日志出现枪械 useAction/tags 丢失、掉落频率异常或
-    /// 双轨类型冲突，关掉此项即可快速回退，无需重新编译。
-    /// </summary>
-    public ConfigEntry<bool> EnableOfficialRegistration { get; }
-
-    /// <summary>
-    /// P1 配方链路的实机安全开关：是否把自定义配方增量注册到 CUCoreLib RecipeRegistry。
-    /// 关闭后回到纯 Postfix 手工追加路径。若实机日志出现重复配方，或官方
-    /// ValidateRecipeReferences 拒绝自定义材料，关掉此项即可回退，无需重新编译。
-    /// </summary>
-    public ConfigEntry<bool> EnableOfficialRecipes { get; }
-
     public WeaponConfig(ConfigFile config)
     {
         EnableMod = config.Bind("General", "EnableMod", true,
@@ -51,13 +36,6 @@ public sealed class WeaponConfig
             "Multiplier applied to every item's spawn frequency (0 = no world spawns).");
         VerboseLootLog = config.Bind("WorldLoot", "VerboseLootLog", false,
             "Log every world-loot spawn decision.");
-        EnableOfficialRegistration = config.Bind("Advanced", "EnableOfficialRegistration", true,
-            "Register weapon ids into CUCoreLib ItemRegistry during Awake. " +
-            "Disable if in-game logs show lost weapon useAction/tags or loot-frequency regressions.");
-        EnableOfficialRecipes = config.Bind("Advanced", "EnableOfficialRecipes", true,
-            "Also register custom recipes into CUCoreLib RecipeRegistry. " +
-            "Disable if in-game logs show duplicate recipes or recipe validation errors.");
-
         RegisterOptions();
     }
 
@@ -84,14 +62,6 @@ public sealed class WeaponConfig
         TryRegister("debug", () => ModOptionDefinition.Bool(
             WeaponIds.ModOptionKeyPrefix + "debug", "Debug logging", "Verbose effect/sync diagnostics.",
             Category, DebugLogging.Value, v => DebugLogging.Value = v));
-        TryRegister("officialreg", () => ModOptionDefinition.Bool(
-            WeaponIds.ModOptionKeyPrefix + "officialreg", "Awake official registration",
-            "Register weapon ids into CUCoreLib ItemRegistry during Awake (fixes missing icons).",
-            Category, EnableOfficialRegistration.Value, v => EnableOfficialRegistration.Value = v));
-        TryRegister("officialrecipes", () => ModOptionDefinition.Bool(
-            WeaponIds.ModOptionKeyPrefix + "officialrecipes", "Official recipe registration",
-            "Register custom recipes into CUCoreLib RecipeRegistry alongside the legacy Postfix path.",
-            Category, EnableOfficialRecipes.Value, v => EnableOfficialRecipes.Value = v));
     }
 
     private static void TryRegister(string key, Func<ModOptionDefinition> build)

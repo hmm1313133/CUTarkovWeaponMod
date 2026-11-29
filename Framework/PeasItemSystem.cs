@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
@@ -61,7 +62,7 @@ public static class PeasItemSystem
 
             info.useAction = (body, item) =>
             {
-                if (!KrokMpHelper.ShouldApplyUseEffect(body, item)) return;
+                if (!WeaponExecution.ShouldApplyUseEffect(body, item)) return;
                 if (item.condition <= 0f) return;
                 body.Eat(6f, 0.02f);
                 body.thirst += 4f;
