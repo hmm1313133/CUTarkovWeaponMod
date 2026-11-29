@@ -1,0 +1,146 @@
+# CUTarkovWeaponMod 玩法逻辑审查报告
+
+**分支**：`refactor/v2.1.0-cucorelib1.1`
+**范围**：`Framework/` 245 个生产 `.cs`、`Lang/*.json`、`Integration/`、`Plugin.cs`、`Core/WeaponItemSpec.cs`
+**方法**：三个只读子代理分块审查（枪械/配件/瞄准、物品/战利/配方/地堡、多人/存档/运行时控制器），主代理交叉核实关键行与游戏反编译源码。**全程只读，未做实机验证**。
+
+**结果**：共 **50 条**可静态判定的逻辑问题 —— Critical 6 / High 13 / Medium 31。
+另有 1 处量纲疑点经反编译源码核实为「注释误判」，见下文「已核实的外部事实」。
+
+---
+
+## 处理原则
+
+| 档位 | 判据 | 处理 |
+|---|---|---|
+| A. 纯逻辑 / 数据 / 注释 | 静态可确证、修复不改变联机或 Unity 运行时语义 | **本轮修复**（`fix-a` / `fix-b` / `fix-c` / `fix-d` 四个并行子代理） |
+| B. 联机时序 / 双端 / 生命周期 | 涉及 `WeaponMpSync`、`TogetherMpTransport`、消息协议、Harmony 安装顺序、ContentReload | **只登记，需实机日志**。医疗 v0.5.0 的 `docs/AUDIT_2026-11-28.md` 第三节对同类问题也是「本轮未改、需下一轮实机日志」 |
+| C. 需产品决策 | 目标数值 / 存档兼容策略需用户拍板 | **只登记，不改代码**，最多统一注释 |
+
+> 本轮修复严格限定在上述 A 档；B/C 档条目列在文末「不修项清单」，避免在没有双端日志的情况下猜改联机语义。
+
+---
+
+## 已核实的外部事实（推翻一条审查结论）
+
+`Item.condition` 是 **0~1**，不是 0~100。证据：反编译
+`Assembly-CSharp/Item.cs:21` `public float condition = 1f;`、`:202` `condition = Mathf.Clamp01(condition);`
+`:80` `Mathf.FloorToInt(condition * 100f)` 显示为百分比。
+
+因此：
+- `WeaponRepairKitItemSystem.cs:180` 的 `>= 1f` 满耐久判定与 `SetCondition(1f)` 修满是**正确**的；
+- `JamChancePatch.cs:55-57,126-127` 的 `if (condition > 1f) condition *= 0.01f;` 是**永不触发的死代码**，
+  「实测 60 耐久几乎全卡，怀疑 condition 实为 0~100」是误判；
+- 「60 耐久几乎全卡」的真因是 `JamChanceFinalPatch.Postfix` 覆写（见 G1），不是量纲。
+
+---
+
+## Critical（6）
+
+| # | 文件:行号 | 问题 | 处理 |
+|---|---|---|---|
+| R1 | `Framework/WeaponMpSync.cs:777-787` | `HandleServerMessage` 缺 `case "ci"` / `case "mg"`；`ServerConsumeItem`/`ServerMagState`/`ReportConsumeItem` 全是死代码，CHANGELOG 宣称的「地上多一个弹匣」修复没接线 | **B：需实机双端日志** |
+| R2 | `Framework/SuppressorSystem.cs:1606` | 方法顶层全局提前 return，使后面 170 行本地安装逻辑不可达；`SuppressLocalInventoryDrop`（全库唯一调用点，`:1756`）永不执行 → 客户端装配件后地上多一个配件 | **B：需实机双端日志**（红线，本轮不碰） |
+| R3 | `Framework/GunMagPatch.cs:2655-2660` | 注释声称调用 `SuppressLocalInventoryDrop`，实际没有这句代码；客户端装弹匣只发 `lm` | **B：需实机双端日志**（与 R1/R2 同根因） |
+| R4 | `Framework/WeaponCacheBunker.cs:633/702/821` | `!IsHost` 把专用服务器（`IsServer=true, IsHost=false`）当客户端，服务器开箱不掉战利品并自报消息 | **A：fix-c**（统一 `!IsHost && !IsServer`） |
+| R5 | `Framework/WeaponMpSync.cs:213-232` + `TogetherMpTransport.cs:59-71` | `IsTogetherInstalled` 只在 Awake 判一次；Together 晚加载时注册 legacy handler，之后收发改走未 `Register()` 的 Together 通道且永不重试 → 多人同步静默全灭 | **B：需实机日志** |
+| G1 | `Framework/JamChancePatch.cs:119-136` | `Priority.Last` Postfix 无 `InFire` 判断，无条件覆写 Prefix 结果 → 每发子弹 3 次卡壳判定，实际概率 `1-(1-p)^3` | **A：fix-a** |
+
+## High（13）
+
+| # | 文件:行号 | 问题 | 处理 |
+|---|---|---|---|
+| R6 | `Framework/WeaponMpSync.cs:335-350` vs `:1200-1244` | 30s 全量 `fs` 漏 `hm`/`rm`，晚加入客户端拿不到 `hasMag`/`roundsInMag` | **B：需实机** |
+| R7 | `Framework/SuppressorSystem.cs:1929-1937` | 客户端卸配件提前 return，电量以 0 上报、本地不移除 `attachmentIds` | **B：需实机** |
+| R8 | `NightVisionController.cs:612`、`Gpnvg18/Pvs14/Pvs31aItemSystem.cs:200`、`ArmoredRigWearPatch.cs:32` | 同 R4 的 `!IsHost`，专用服务器跳过全部装备兼容检查 | **A：fix-c** |
+| R9 | `Framework/WeaponRepairKitItemSystem.cs:164` | `body != PlayerCamera.main?.body` 跨体守卫静默丢弃，联机维修套件完全无效 | **A：fix-c** |
+| R10 | `Framework/CaliberPatch.cs:230/236` | 退弹在 legacy KrokMP 下仍只用 `IsHost`，专用服务器落到客户端分支造幽灵子弹 | **A：fix-c** |
+| R11 | `Framework/ModOptionKeybindHelper.cs:30-34` + 5 个 `TryRegister()` | `Settings.settings` 未就绪时注册被永久标记完成，5 个键位改键不持久化 | **A：fix-d** |
+| R12 | `Framework/Tep300Controller.cs:204-208` | `LateUpdate` Postfix 每帧 `SetFloat("Volume", vol + offset)` 读自己上帧写的值 → 音量发散、摘下不恢复 | **A：fix-a** |
+| G2 | `Lang/zh_CN.json:243-257` | 8 条前握把开镜时间中文描述仍是重平衡前旧值（约 2 倍），与 `EN.json` / `AimSystem.cs:160-167` 三方冲突 | **A：fix-a** |
+| G3 | `Framework/GunVisualComposer.cs:1633-1645` | 画布边界用未缩放尺寸，`:1742-1745` 绘制却乘 `Scale`(1.5) → 放大合成的枪贴图被裁 | **A：fix-a** |
+| G7 | `Framework/JamChancePatch.cs:56-57` vs `WeaponRepairKitItemSystem.cs:180` | 量纲假设矛盾（见上）→ 已核实为 JamChance 死代码 + 注释误判 | **A：fix-a**（删死代码、修正注释） |
+| L1 | `WeaponCacheBunker.cs:215-232`、`BlueAreaBunker.cs:49-64`、`RedAreaBunker.cs:41-57` | `Register()` 幂等守卫在「部分子项成功后异常」时整体复位，重试把早期条目重复注册；`Plugin.cs` 与 `OnItemsSetup` 各调一次放大了问题 | **A：fix-c**（改按子项幂等） |
+| L2 | `Framework/RecipeSpritePatch.cs:191-197, 258-268` | `GetFallbackSprite` 丢弃参数、返回任意缓存图标，`??` 短路让正确的 `GetBaseGameSprite` 兜底永远不可达 | **A：fix-b** |
+| L3 | `Framework/RecipeSpritePatch.cs:27-107` | 三个结果集合漏 `cookednoodles`/`tkfastmt`/`leatherman`/`avste`/`ttsk` 5 个配方产物 → 合成 UI `resultSprite` 回落 `Resources.Load` 空引用 | **A：fix-b** |
+
+## Medium（31）
+
+| # | 文件:行号 | 问题 | 处理 |
+|---|---|---|---|
+| R13 | `Plugin.cs` `RegisterKeybinds()` | 漏 `ScopeZoomKeybindPatch.Tick()`，倍率键在 `LoadSettings` 之后才注册 | **A：fix-d** |
+| R14 | `Framework/ModOptionSaveRestorePatch.cs:24-30` | `PersistedOptionIds` 缺 `cutarkovweapon.scopezoomkey` | **A：fix-d** |
+| R15 | `Framework/ModOptionSaveRestorePatch.cs:40-41` | `_restored` 在 try 前置位，一次失败永久禁用恢复 | **A：fix-d** |
+| R16 | `Framework/ModOptionLocaleInjector.cs:18-28,30-38,54` | 缺 scopezoom 翻译；`_injected` 永不随语言切换重置 | **A：fix-d** |
+| R17 | `Framework/WeaponMpSync.cs:278,282,284` | 三个「全量广播去重」字段只声明与 Clear，从未读写 | 登记（低优先，未修） |
+| R18 | `Framework/NightVisionController.cs:44,294-306,552-557` | `_origsSaved` 不复位、`Shutdown()` 无调用者，静态状态跨局残留 | **A：fix-c** |
+| R19 | `Framework/NightVisionController.cs:309` vs `:150-156` | `ApplyNvgProfile()` 只在开启时调用，换 NVG 不刷新视觉档位 | **A：fix-c** |
+| R20 | `Integration/WeaponItemSaveProvider.cs:56-59,157-189` | `GetVersion()=>1` 未随 schema 增长，旧 v1 档缺 `feedType`/`magCapacity` 时丢子弹 | **C：需产品决策**（存档兼容策略） |
+| R21 | `Integration/WeaponItemSaveProvider.cs:120-126` | 反射找不到 `ConfigureCustomItem` 时静默跳过、无日志 | **A：fix-d** |
+| R22 | `Integration/WeaponItemSaveProvider.cs:68-71,91-94` vs `:205,265-275` | 增量字段为空时不写入，`Restore` 也不清空 → 读档残留已拆配件 | **C：需产品决策** |
+| R23 | `Framework/TogetherMpTransport.cs:69,157-158` | 只有 5 次注册尝试，之后永不重试 | **B：需实机** |
+| R24 | `Framework/TogetherMpTransport.cs:209` | 会话缓存满 4 个后静默丢弃新会话，无 ack 无日志 | **B：需实机** |
+| G4 | `Framework/AimCrosshair.cs:66-70` | 归一化分母 0.8f 与 `GetCurrentSpread` 量纲不符（实际上限 0.42），`MaxGap=40` 永远达不到 | **A：fix-a** |
+| G5 | `Framework/SuppressorSystem.cs:2359` | 注释「未瞄准×2.5 / 瞄准满×1.0」与 `AimSystem` 实际 2.0~5.5 / 0.50~0.70 不符 | **A：fix-a**（仅注释） |
+| G6 | `Framework/Hhs1ZoomUiPatch.cs:17,60,266,334,429-434` | 渐隐硬编码 1 秒，`ShowHint(seconds)` 参数形同虚设 | **A：fix-a** |
+| G8 | `Framework/SuppressorSystem.cs:1132-1147` + `WeaponItemRegistration.cs:149-161` | 护木前提提示只列 3 个，实际 `HandguardSlotIds` 放行 12 个 | **A：fix-a**（改文案） |
+| G9 | `Framework/SuppressorSystem.cs:33,3342` | `SuppressorSpreadMult=1.00f` no-op 但注释仍写「精准度 -5%」 | **A：fix-a**（仅注释） |
+| G10 | `Framework/Hhs1ZoomUiPatch.cs:296` | `ShowHint` 占用 `_ammoShowUntil`，拦截提示期间「检查弹匣」按钮被误锁 | **A：fix-a** |
+| G11 | `Framework/AimSystem.cs:212-213,304-305` | 缓存满 256 整体 `Clear()` 清空正在瞄准的枪进度 | **A：fix-a** |
+| G12 | `Framework/GunMagPatch.cs:2617-2618,2724` + `AA12ItemSystem.cs:22,71` | 装/卸弹匣补丁对 `feedType` 守卫口径相反，注释与实现矛盾 | **B：需实机**（供弹方式判定） |
+| G13 | `Framework/AimSystem.cs:216-217` + `AimMovementPatch.cs:21-22,30-31` | 瞄准键位永久缓存、改键后不失效 | **A：fix-a** |
+| L4 | `Framework/LootTuning.cs:46-50,63-72,177-178` vs `VanillaBlockPatch.cs:76` | `cookednoodles` 同时被「仅合成/隐藏」与「注入食物池」处理，稀释其余食物约 9% | **A：fix-b** |
+| L5 | `Framework/WeaponCacheBunker.cs:872-905` | `EnsureBulletproofSteelRegistered()` 两条失败路径把 `_tileRegistered` 永久置 true | **A：fix-c** |
+| L6 | `Framework/CustomSpawnPatch.cs:161-173` | `CustomMagIds` 缺 3 个非隐藏弹匣 `sks_a5_mag`/`vss_mag`/`aa12_mag`，世界中永远刷不出 | **A：fix-b** |
+| L7 | `Framework/WeaponCacheBunker.cs:59-162` | `WeaponPartIds` 漏 `m4longbarrel`/`pdc`/`sks_integral_mag`；`pdc` 是 8 个光学瞄具的前提 → 玩家永远装不上 | **A：fix-c** |
+| L8 | `BlueAreaBunker.cs:345` vs `BlueAreaKeycardItemSystem.cs:17` | 蓝卡扣 5%/次，描述承诺 2%/次（50 次） | **A：fix-c** |
+| L9 | `BlueAreaBunker.cs:324-390`、`RedAreaBunker.cs:304-456` | 蓝/红区刷卡器与掉落组件缺武器室已有的主机门控/上报 → 联机重复掉落 | **B：需实机** |
+| L10 | `Integration/WeaponCUCoreLibMode.cs:346-355` | `cheapplate`/`advancedplate` 在同一 else-if 链里各出现两次，后一组永久不可达 | **A：fix-b** |
+| L11 | `Framework/LootTuning.cs:327-357` | 旧版 CUCoreLib 的 `int` 回退 `>=0.5f?1:0` 把 <0.5 小数频率全压成 0，且仍置 `PoolInjectionAvailable=true` | **A：fix-b** |
+| L12 | `Framework/RecipePatch.cs:48-74,320-411,637-703` | 配方追加无重入防护（同文件液体/i18n 注入都有守卫）→ 重复进入产生重复配方 | **A：fix-b** |
+| L13 | `Framework/WeaponCacheBunker.cs:970-976` + `Plugin.cs:278` | 防弹钢减伤 `0.95f` 与两处注释「承受 25% / 降低 75%」矛盾 | **A：fix-c 仅统一注释**；**C：目标值需用户决定** |
+
+---
+
+## 已确认「无 bug」的部分（正面核对，避免误报）
+
+三个子代理用脚本做了集合一致性核对，以下差集均为 **0**，未发现可静态判定的问题：
+
+- `Core/WeaponItemSpec.cs` 219 个 id / 219 唯一；`ConfigureWeaponItem` 210 个分支（1 `if` + 209 `else if`）→ 219 唯一 id，**0 重复 / 0 遗漏 / 0 多余**；
+- `WeaponItemRegistryPatch.Postfix` 的 `EnsureRegisteredInItemTable` 210 次调用 → 219 唯一 id，**0 差集**；
+- 全部 `IsXxxRequest` 均为 `request.ItemKey.Equals(本类.ItemKey, OrdinalIgnoreCase)`，无 `Contains`/`StartsWith` 吞并；
+- `LootTuning.Backpacks/Food/NvgAndHeadsets/Melee/Excluded` 与 `WeaponItems` 对应 `Kind` / `SpawnFrequency=0f` 集合**双向差集均为 0**；
+- `LegacyWeight` 72 个分组 id 无重复、全部在 219 表内。
+
+> 这解释了为什么本轮问题集中在「局部集合漏项」「幂等」「权威判定」「补丁时序」，而不是 id 分发链本身。
+
+---
+
+## 不修项清单（必须实机日志 / 需产品决策）
+
+### B 档：必须实机双端日志才能动（13 项）
+R1 / R2 / R3（同一根因：物品复制链 `ci`/`mg`/`ReportConsumeItem`/`SuppressLocalInventoryDrop` 未接线）、
+R5（`IsTogetherInstalled` 一次判定）、R6（`fs` 漏字段）、R7（卸配件电量）、
+R23 / R24（Together 注册重试与会话缓存）、G12（AA-12 `feedType` 装/卸口径）、
+L9（蓝/红区多人门控）、以及审查报告里单列的「静态存疑」：
+`TogetherMpTransport.ReceiveServer` 的 `ScavPlayer.body` 是 field 还是 property、
+`AllClientIdsExceptHost` 在专用服务器的实际内容、`Server_SendToClients` 反射取到哪个重载、
+`RegisterCustomServerReceiver` 重复注册、`CaliberPatch` 上报失败回退、`SoundPlayPatch` 是否复用 AudioSource。
+
+### C 档：需产品决策（3 项）
+R20 / R22（存档 schema 版本与增量字段清空策略）、L13（防弹钢减伤目标值 0.25 还是 0.95）。
+
+### 低优先、未修（1 项）
+R17（`WeaponMpSync` 三个未使用的全量广播去重字段）。
+
+---
+
+## 验证边界
+
+本轮全部为**静态分析 + `dotnet build` 编译 + 静态回归测试**。以下无法验证，需实机日志：
+Harmony 补丁实际安装/执行顺序、`Item.SetupItems` 两个 Postfix 的先后、
+`ContentReload` 热重载重放、联机双端往返与去重、UI 观感与图标尺寸、掉落真实 roll、
+存档读档兼容、`No item icon was found` 是否归零。
+
+参照 `docs/REGISTRATION_TIMING_AUDIT.md` §5 的回退判据与 `CHANGELOG.md` v2.1.0 的
+「必须实机确认」清单一起执行。

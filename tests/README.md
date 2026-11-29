@@ -111,40 +111,19 @@ tests/
 | `WeaponAssets` 调 `WeaponIconSizing.ResolvePpu` | v0.5.0 修订记录 B：图标像素尺寸不统一（16×16 / 64×64 / 59×22 / 32×16）导致部分物品特别大；修复是读 PNG IHDR 反算 PPU，武器侧对应本调用 |
 | 两个 Link 文件不依赖引擎 | 保证 `net48` 与 `net8.0` 双编译成立，测的是真实生产代码而非副本 |
 
-## 已知待修项（当前 1 条 FAIL）
+## 已修复的待修项（红灯 → 全绿）
 
-`dotnet run -c Release` 当前结果：**28 passed, 1 failed, 29 total**（退出码 1）。
-唯一失败的是 **「全库禁止: 吞掉异常的空 catch {}」** 规则 —— 当前生产源码仍有
-**20 个文件**存在真正空的 `catch`（裸空 catch / 仅注释的 catch）：
+移植初期 `dotnet run -c Release` 为 **28 passed, 1 failed, 29 total**（退出码 1），
+唯一 FAIL 是「全库禁止: 吞掉异常的空 catch {}」—— 当时生产源码有 **20 个文件**
+存在真正空的 `catch`（裸空 catch / 仅注释的 catch）。
 
-```
-Core/WeaponDiagnostics.cs
-Framework/AimCrosshair.cs
-Framework/AimNarrowedEyesPatch.cs
-Framework/FastVisor2HeadProtectionPatch.cs
-Framework/FastVisorHeadProtectionPatch.cs
-Framework/GuardLoadout.cs
-Framework/GunsmithPanel.cs
-Framework/HearingProtectionPatch.cs
-Framework/Hhs1ZoomUiPatch.cs
-Framework/I18nRefreshPatch.cs
-Framework/JamChancePatch.cs
-Framework/LootTuning.cs
-Framework/NeuralBoosterImmunitySuppression.cs
-Framework/RecipeSpawnPatch.cs
-Framework/RysTHeadProtectionPatch.cs
-Framework/SuppressorSystem.cs
-Framework/TacticalLightHelper.cs
-Framework/Tep300Controller.cs
-Framework/VanillaBlockPatch.cs
-Framework/WeaponMpSync.cs
-```
+主代理随后清理了这 20 个文件共 **29 处**空 catch：每处补一条带类名/方法名的
+`LogDebug`（热路径用 Debug 级别避免刷屏），**不改变控制流**，规则随即转绿。
+之后又新增一条「Postfix 必须用真实数值重新 Register，禁止差集跳过守卫」规则，
+当前为 **30 passed / 0 failed / 30 total（ALL GREEN）**。
 
-这是 **待修项，主代理下一阶段处理**：给每个空 catch 至少补一条 `LogDebug` 或
-`rethrow`（对齐医疗 v0.5.0 AUDIT 修订记录 C 的做法）。按移植约定
-**没有删规则、也没有放宽规则来「变绿」** —— 红灯正是用来记录待修项、修完转全绿的
-（医疗版 `tests/` 当初也是先 10 FAIL 红灯、修完 31 PASS 全绿）。
-测试库的严格写入范围只限 `tests/`，无法改动 `Framework/` / `Core/` 生产源码，故此处如实列出。
+按移植约定**没有删规则、也没有放宽规则来「变绿」** —— 红灯记录待修项、
+修完转全绿（医疗版 `tests/` 当初也是先 10 FAIL 红灯、修完 31 PASS 全绿）。
 
 ## 如何新增用例
 
@@ -175,3 +154,88 @@ Framework/WeaponMpSync.cs
 这些仍需实机日志。测试库负责的是「**已修过的坑不要被改回去**」以及
 「**不依赖引擎的纯计算必须正确**」；架构级风险清单见
 [docs/AUDIT_2026-11-28.md](../../docs/AUDIT_2026-11-28.md) 第三节。
+
+## 真实程序集集成测试（CUTarkovWeaponMod.Integration）
+
+第三层：`tests/CUTarkovWeaponMod.Integration/`。它把**游戏本体 + 依赖 mod 的真实 DLL**
+（`Assembly-CSharp.dll` / `CUCoreLib.dll` / `CasualtiesMP.dll` / `0Harmony.dll` /
+`BepInEx.dll` / `UnityEngine.*.dll` / `Newtonsoft.Json.dll`）在**运行时**加载进来，用反射
+核对「新版本 API 是否断供」。它回答的是用户问的那件事：**测试用例能否引入游戏本身的代码
+和依赖 mod 一起跑** —— 答案是「**能加载进来做程序集级契约校验，但不能真正验证功能正常**」。
+
+### 运行方式
+
+```powershell
+$d = Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet'; $env:DOTNET_ROOT=$d; $env:PATH="$d;$env:PATH"; $env:DOTNET_NOLOGO='1'
+# 可选：显式指定游戏目录（本机默认路径已内置，一般不用设）
+$env:CU_GAME_DIR = 'E:\SteamLibrary\steamapps\common\Casualties Unknown'
+dotnet run --project E:\CUTarkovMedicalMod\CUTarkovWeaponMod\tests\CUTarkovWeaponMod.Integration\CUTarkovWeaponMod.Integration.csproj -c Release
+```
+
+- **环境变量 `CU_GAME_DIR`**：游戏安装根目录。缺失时回退到
+  `E:/SteamLibrary/steamapps/common/Casualties Unknown`；目录或必需的
+  `CasualtiesUnknown_Data/Managed` / `BepInEx/core` / `BepInEx/plugins` 不存在时输出清晰
+  FAIL 并退出码 1。路径不硬编码死在代码里。
+- **零 NuGet 包**：`net8.0` 控制台 Exe、`Nullable=enable`、`ImplicitUsings=disable`，
+  不引用 xunit/NUnit，只用 BCL；手写 `Runner`（PASS/FAIL/SKIP + 一行证据 +
+  `N passed, M failed, K skipped`），**退出码 0 = 无 FAIL / 1 = 有 FAIL**，与
+  `tests/CUTarkovWeaponMod.Tests` 一致。
+- **编译期不引用任何 net48 游戏 DLL**（`<Reference>` 会失败）：主 csproj 已排除
+  `tests/**/*.cs`，新增工程不污染主插件编译；纯逻辑文件用
+  `<Compile Include="../../Core/WeaponLootMath.cs" Link="Shared/WeaponLootMath.cs" />`
+  Link 编译，**不链接任何依赖 Unity 的文件**。
+
+### 原理：`Assembly.Load(byte[])` + `AssemblyResolve`
+
+本机实测：`[System.Reflection.Assembly]::LoadFrom(path)` 对 `CUCoreLib.dll` /
+`CasualtiesMP.dll` 抛 `0x80131515`，`Newtonsoft.Json.dll` 强名称校验失败；而
+`[System.Reflection.Assembly]::Load(File.ReadAllBytes(path))` 可成功加载。
+因此 `AssemblyProbe` 递归收集 `Managed/*.dll`、`BepInEx/core/*.dll`、
+`BepInEx/plugins/*.dll`（含 `Together/` 子目录），**全部按 byte[] 预加载**，建立按
+简单名（大小写不敏感）索引的字典，并同时注册
+`AppDomain.CurrentDomain.AssemblyResolve`（处理器返回 `Assembly`，未命中返回 `null`）与
+`AssemblyLoadContext.Default.Resolving`（.NET 8 处理器返回 `Assembly?`）两个钩子：
+被加载程序集引用谁，就按请求的程序集简单名从字典里把预加载实例交回去，依赖解析即可闭环。
+对 `ReflectionTypeLoadException` **容忍**：只记录 `LoaderExceptions` 数量、不算失败，
+用 `ex.Types.Where(t => t != null)` 的部分类型继续（`CasualtiesMP` 在纯 .NET 8 下因
+`netstandard 2.1` 差异会有少量类型缺失，属预期）。`FindType` 在全部已加载程序集里按
+FullName 优先、Name 回退查类型；对 `using` 别名 / 嵌套类 / 多个程序集同名类型（例如多个
+`Locale`，只有 `Assembly-CSharp.Locale` 有 `GetString`）用「任一候选命中即算存在」规避误判。
+
+### 5 类校验覆盖（全部用真实程序集反射，不读源码文本判结论）
+
+| # | 类别 | 核对内容 |
+|---|------|----------|
+| 1 | 关键程序集可枚举 | `Assembly-CSharp` / `CUCoreLib` / `CasualtiesMP` / `0Harmony` / `BepInEx` / `UnityEngine.CoreModule` / `Newtonsoft.Json` 都能拿到 >0 类型，报告各自类型数（实测 559 / 484 / 1636 / 229 / 134 / 1276 / 495） |
+| 2 | CUCoreLib 官方 API 签名 | `ItemRegistry.Register` 两个重载（`(string,ItemInfo,Sprite,float)` 与 `(string,CustomItemInfo,Sprite)`，按参数个数/类型名匹配）、`BeginOwnerRegistration(string) : IDisposable`、`GetRegisteredItemIds() : IEnumerable<string>`、`MultiplayerApi` 的 `IsServer/IsRunning/RegisterServerHandler/SendToServer/Broadcast`、`AssetLoader` 的 `LoadSpriteFromPluginFolder/GetCachedSprite`、6 个注册器类型、`CustomItemInfo.SpriteScale` 默认值是否确为 `1f`（用 `Activator.CreateInstance` 读字段初始值；无法实例化则 SKIP） |
+| 3 | Harmony 补丁目标存在 | 正则扫描主项目源码所有 `[HarmonyPatch(typeof(X), "M"/nameof(X.M))]`、`[HarmonyPatch(typeof(X))]` 与 `AccessTools.Method(typeof(X), "M"/nameof, ...)` 的字符串目标（56 个），用 `FindType` 在真实程序集里查类型+方法（`BindingFlags.Public\|NonPublic\|Static\|Instance`）是否存在；输出「目标数 / 命中 / 未命中 / SKIP」，未命中列 FAIL 并逐条给出类型+方法名；额外硬校验 9 个必须覆盖目标（`Body.GetWearableBySlotID/WearWearable/FixedUpdate`、`Item.SetupItems`、`Settings.EnsureLoaded`、`WorldGeneration.DamageBlock/GenerateBlockCircle`、`StructureRegistry.SpawnBackgroundTile/PlaceStructure`） |
+| 4 | 反射目标存在 | 抽查源码 `AccessTools.TypeByName("Together.X")` / `AccessTools.Field(...,"name")` / `GetMethod("...")` 字符串（`Together.Multiplayer/Net/ServerMain/ScavPlayer/MyLiteNetLibExtensions`、`AllClientIdsExceptHost`、`Client_last_inventory_state` 等）能否在 `CasualtiesMP.dll` 里定位到类型或成员；容忍部分找不到，**「完全找不到」才列 FAIL** |
+| 5 | 物品表 / 真实原版 prefab | 读 `Core/WeaponItemSpec.cs` 提取 219 条 `Id`/`Prefab`，统计去重 prefab（11 种：`rifle/pistol/shotgun/bruisekit/riflemagazine/bread/flashlight/burger/chocolatebar/556round/12gauge`），硬校验「219 条 Id 无重复、Prefab 非空、无 `TKF_medical` 残留」；在 `Assembly-CSharp.dll` 查这些原版 id 是否有对应定义——游戏物品由数据表/资源驱动、不是 CLR 类型，0 命中时标注 **SKIP 并说明，不硬判 FAIL** |
+
+外加一条**纯逻辑联合测试**：把 `Core/WeaponLootMath.cs` Link 编译进本工程，跑
+`0.35/0.5/0.6`、NaN、Infinity、负数、倍率、零倍率等输入，断言输出有限非负、小数不被取整。
+
+### 能做什么 / 不能做什么（关键边界）
+
+**做不到**：实例化 `MonoBehaviour`/`Body`/`Item`/`Sprite`、执行 Harmony patch、跑
+`Update`/`OnGUI` 生命周期、联机双端——`UnityEngine.CoreModule` 的方法多为
+`[MethodImpl(InternalCall)]`，无 Unity 原生引擎即抛。
+
+**做得到**：加载真实程序集、枚举类型/方法/字段/特性、核对签名与默认值、验证「新版本
+API 是否断供」。这是**程序集级契约校验**，不是运行时功能验证；**不要在项目里宣称
+「功能正常」**。
+
+### 与静态规则层 / 纯逻辑层的分工
+
+- **静态规则层（`tests/CUTarkovWeaponMod.Tests`）**：`SourceIndex` 读源码文本做
+  「必须包含 / 禁止包含 / 正则」断言，防架构坑被改回去；不需要游戏安装目录，离线可跑。
+- **纯逻辑层（两层共有）**：`<Compile Link>` 直接编译 `Core/` 里只 `using System` 的
+  真实实现（`WeaponIconSizing` / `WeaponLootMath`），在任意装 dotnet 8 的机器上测计算正确性。
+- **本集成层**：把真实游戏 / 依赖 mod DLL 加载进来，用反射核对「类型/方法/签名/默认值
+  是否仍然存在」，即**检测 CUCoreLib / CasualtiesMP / 游戏本体升级后是否断供了本 mod 依赖
+  的 API**。它依赖 `CU_GAME_DIR` 指向的真实安装，不与前两层相互引用、不引入测试框架。
+- 三层都**不**验证运行时功能正确性：那需要实机启动日志 / 双端实测。
+
+本机当前结果：`13 passed, 0 failed, 1 skipped`（唯一 SKIP 是「原版 prefab id 在
+`Assembly-CSharp` 中对应定义」，因游戏用数据表而非 CLR 类型，按约定不硬判 FAIL）；
+主项目 `dotnet build -c Release` = 0 Error，原静态测试库 `30 passed / 0 failed`。
