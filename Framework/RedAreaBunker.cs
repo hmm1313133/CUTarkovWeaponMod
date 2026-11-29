@@ -34,13 +34,27 @@ public static class RedAreaBunker
     // 但实战掉落用的是 EquipmentCrateDrop.OnDestroy 里内联的同名表（这四个池全仓无人引用），
     // 属于"改池子极易改错位置、权重注释与实际脱钩"的死代码，已删除。掉落池请改 EquipmentCrateDrop 内的表。
 
+    // 新版事实：StructureRegistry.RegisterFromJson 首行有 ContentReloadSession.AssertNotActive，
+    // 重复调用会重复注册；幂等守卫 + 失败复位以便下次重试（对应医疗 v0.5.0 注册隔离）。
+    private static bool _registered;
+
     public static void Register()
     {
-        RegisterRedDoorAndReader();
-        RegisterEquipmentCrate();
-        RegisterAmmoCrate(AmmoCrateId, optional: false);
-        RegisterAmmoCrate(AmmoCrateOptionalId, optional: true);
-        RegisterRedAreaStructure();
+        if (_registered) return;
+        _registered = true;
+        try
+        {
+            RegisterRedDoorAndReader();
+            RegisterEquipmentCrate();
+            RegisterAmmoCrate(AmmoCrateId, optional: false);
+            RegisterAmmoCrate(AmmoCrateOptionalId, optional: true);
+            RegisterRedAreaStructure();
+        }
+        catch (Exception ex)
+        {
+            _registered = false; // 复位守卫，允许下次重试
+            Plugin.Log.LogWarning($"[RedAreaBunker] Register() failed (target '{BunkerId}'): {ex}");
+        }
     }
 
     private static void RegisterRedDoorAndReader()

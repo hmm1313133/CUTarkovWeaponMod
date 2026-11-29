@@ -50,8 +50,8 @@ public static class LeathermanItemSystem
         item.Stats.autoAttack = false;
         item.Stats.wearable = false;
         item.Stats.category = "custom";
-        // 用 "tool" tag 标识，但**不**调用 SetTags()，避免把 "tool" 写入 actualTags
-        // 干扰游戏其他逻辑（参考 tkfastmt 的 bikehelmet 方案）。
+        // 新版事实：SetTags() 在 EnsureRegisteredInItemTable 注册 ItemInfo 时调用（见下）；
+        // HasTag 依赖 actualTags，漏调会产生 [HasTag] actualTags is null（医疗日志 ×646 根因）。
         item.Stats.tags = "tool";
         item.Stats.weight = Weight;
         item.Stats.value = Value;
@@ -93,11 +93,11 @@ public static class LeathermanItemSystem
                 tags = "tool",
                 rec = new Recognition(RecognitionMin),
             };
-            // 工具钳不调用 SetTags()，参考 tkfastmt 仿制做法：
-            // 把 "tool" 保留在 tags 字段但不让其进入 actualTags，
-            // 避免被其他游戏逻辑（如某些 patch 检查 tool tag）误判。
+            // 新版事实：v1.0.2 的 SetTags() 是 actualTags = tags.Split(',')，HasTag 依赖它；
+            // 与 RedAreaKeycardItemSystem 一致补调，消除 [HasTag] actualTags is null（医疗日志 ×646）。
+            info.SetTags();
             Item.GlobalItems[ItemKey] = info;
-            Plugin.Log.LogInfo($"[Leatherman] Registered '{ItemKey}' as tool (tag=tool, no SetTags).");
+            Plugin.Log.LogInfo($"[Leatherman] Registered '{ItemKey}' as tool (tag=tool).");
             return true;
         }
         catch (Exception ex) { Plugin.Log.LogError($"[Leatherman] Failed: {ex}"); return false; }

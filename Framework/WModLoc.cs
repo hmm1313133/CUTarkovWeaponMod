@@ -49,7 +49,11 @@ public static class WModLoc
             if (_zh.TryGetValue(key, out zh))
                 return zh;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 新版事实：医疗 AUDIT_2026-11-28 明确「禁止空 catch」，异常必须留痕（不引入 Core/ 依赖）。
+            Plugin.Log?.LogWarning($"[WModLoc] Tr('{key}') failed, using zhFallback: {ex.Message}");
+        }
         finally
         {
             _inTr = false;
@@ -69,7 +73,11 @@ public static class WModLoc
             LoadJsonInto(Path.Combine(langDir, "EN.json"), _en);
             LoadJsonInto(Path.Combine(langDir, "zh_CN.json"), _zh);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 新版事实：医疗 AUDIT「禁止空 catch」；Lang 目录读取失败必须留痕，不依赖 Core/。
+            Plugin.Log?.LogWarning($"[WModLoc] EnsureFallbackLoaded failed: {ex.Message}");
+        }
     }
 
     private static void LoadJsonInto(string path, Dictionary<string, string> output)

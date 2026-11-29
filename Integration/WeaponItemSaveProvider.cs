@@ -32,6 +32,7 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
     /// <summary>弹匣容量上限（与 WeaponMpSync.MaxAllowedMagCapacity 对齐）。</summary>
     private const int MaxMagCapacity = 150;
 
+    /// <summary>当前存档格式版本；Restore 对未知 version 仅记 debug 日志，保持旧档兼容（医疗 AUDIT 禁止静默忽略入参）。</summary>
     public int GetVersion() => 1;
 
     public JToken Capture(Item item, string itemKey)
@@ -99,6 +100,12 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
         if (item == null || payload is not JObject obj) return;
         if (string.IsNullOrEmpty(item.id) || !WeaponItemRegistration.IsWeaponItem(item.id)) return;
 
+        // 新版事实：GetVersion() 恒为 1；未知 version 只记 debug 日志，不改变现有存档兼容行为
+        //（对应医疗 AUDIT_2026-11-28「禁止静默忽略」）。
+        if (version != 1)
+            Plugin.Log.LogDebug(
+                $"[WeaponSave] Unknown payload version {version} for '{item.id}' (expected 1); restoring with current schema.");
+
         // 保存 condition（由游戏从存档数据设置，ConfigureCustomItem 可能覆盖）
         var savedCondition = item.condition;
 
@@ -107,8 +114,13 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
         // 不配置武器特有字段（射速、伤害、枪管位置、弹匣兼容性等）。
         try
         {
+            // 新版事实：医疗 v0.5.0 把 ConfigureCustomItem 改成 public static，
+            // 旧 NonPublic 反射找不到 → 读档不重配枪械（医疗 CHANGELOG_v0.5.0 P0 修复）。
+            // 优先 Public，保留 NonPublic 作为旧程序集回退。
             var configureMethod = typeof(ConsoleSpawnPatch).GetMethod(
-                "ConfigureCustomItem", BindingFlags.NonPublic | BindingFlags.Static);
+                    "ConfigureCustomItem", BindingFlags.Public | BindingFlags.Static)
+                ?? typeof(ConsoleSpawnPatch).GetMethod(
+                    "ConfigureCustomItem", BindingFlags.NonPublic | BindingFlags.Static);
             configureMethod?.Invoke(null,
                 new object[] { item, new MedicalGrantRequest(item.id, item.id, 1, "SaveLoad") });
         }

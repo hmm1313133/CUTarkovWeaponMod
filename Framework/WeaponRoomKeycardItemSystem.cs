@@ -85,6 +85,9 @@ public static class WeaponRoomKeycardItemSystem
                 untradeable = true,
                 rec = new Recognition(RecognitionMin),
             };
+            // 新版事实：v1.0.2 的 ItemInfo.SetTags() 是 actualTags = tags.Split(',')，HasTag 依赖它；
+            // 仿 RedAreaKeycardItemSystem 补调，消除 [HasTag] actualTags is null（医疗日志 ×646 根因）。
+            info.SetTags();
             Item.GlobalItems[ItemKey] = info;
             Plugin.Log.LogInfo($"[WeaponRoomKeycard] Registered '{ItemKey}' in GlobalItems.");
             return true;

@@ -45,15 +45,41 @@ public sealed class WeaponCUCoreLibMode
 {
     public void Initialize(Harmony harmony)
     {
+        // 新版事实：CUCoreLib 1.1 的 SaveRegistry.RegisterItemProvider / MultiplayerApi 首行
+        // 都有 ContentReloadSession.AssertNotActive，任一抛异常会跳过后面全部注册；
+        // 每个调用各自 try/catch + 失败带目标名（对应医疗 Core/MedicalDiagnostics 分段隔离）。
+
         // 注册武器运行时状态保存提供者（弹药数、弹匣状态）
-        SaveRegistry.RegisterItemProvider("cutarkovweapon.runtime", new WeaponItemSaveProvider());
-        Plugin.Log.LogInfo("[WeaponCUCoreLib] Registered WeaponItemSaveProvider (ammo/mag state).");
+        try
+        {
+            SaveRegistry.RegisterItemProvider("cutarkovweapon.runtime", new WeaponItemSaveProvider());
+            Plugin.Log.LogInfo("[WeaponCUCoreLib] Registered WeaponItemSaveProvider (ammo/mag state).");
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning(
+                $"[WeaponCUCoreLib] SaveRegistry.RegisterItemProvider('cutarkovweapon.runtime') failed: {ex}");
+        }
 
         // 注册独立 vanillablock 控制台命令（原版物品拦截管理：list/on/off/[物品] true|false）
-        VanillaCommand.Register();
+        try
+        {
+            VanillaCommand.Register();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[WeaponCUCoreLib] VanillaCommand.Register() failed: {ex}");
+        }
 
         // 注册多人同步通道（退弹/地堡/配件操作的服务器权威同步）
-        WeaponMpSync.Register();
+        try
+        {
+            WeaponMpSync.Register();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[WeaponCUCoreLib] WeaponMpSync.Register() failed: {ex}");
+        }
     }
 
     public void OnItemsSetup()

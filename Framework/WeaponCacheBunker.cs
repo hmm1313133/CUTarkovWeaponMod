@@ -206,14 +206,29 @@ public static class WeaponCacheBunker
         return null;
     }
 
+    // 新版事实：StructureRegistry.RegisterFromJson 首行有 ContentReloadSession.AssertNotActive，
+    // 且 Plugin.cs 与 WeaponCUCoreLibMode.OnItemsSetup() 各调一次 Register()；
+    // 幂等守卫避免重复注册（对应医疗 v0.5.0 注册隔离）。
+    private static bool _registered;
+
     /// <summary>注册武器物资箱 + 地堡结构。</summary>
     public static void Register()
     {
-        RegisterWeaponCacheBox();
-        RegisterOptionalWeaponCacheBox();
-        RegisterLargeWeaponCacheBox();
-        RegisterDoorAndReader();
-        RegisterBunker();
+        if (_registered) return;
+        _registered = true;
+        try
+        {
+            RegisterWeaponCacheBox();
+            RegisterOptionalWeaponCacheBox();
+            RegisterLargeWeaponCacheBox();
+            RegisterDoorAndReader();
+            RegisterBunker();
+        }
+        catch (Exception ex)
+        {
+            _registered = false; // 复位守卫，允许下次重试
+            Plugin.Log.LogWarning($"[WeaponCacheBunker] Register() failed (target '{BunkerId}'): {ex}");
+        }
     }
 
     /// <summary>注册武器物资箱建筑（可开锁，掉落配件）。</summary>

@@ -42,12 +42,26 @@ public static class BlueAreaBunker
         "cu_morphine", "adrenaline", "zagustin", "propital", "sj12", "sj6", "mule", "etg_c", "blueblood",
     };
 
+    // 新版事实：StructureRegistry.RegisterFromJson 首行有 ContentReloadSession.AssertNotActive，
+    // 重复调用会重复注册；幂等守卫 + 失败复位以便下次重试（对应医疗 v0.5.0 注册隔离）。
+    private static bool _registered;
+
     public static void Register()
     {
-        RegisterBlueDoorAndReader();
-        RegisterSmu06Bags();
-        RegisterAutoMedSystem();
-        RegisterBlueAreaStructure();
+        if (_registered) return;
+        _registered = true;
+        try
+        {
+            RegisterBlueDoorAndReader();
+            RegisterSmu06Bags();
+            RegisterAutoMedSystem();
+            RegisterBlueAreaStructure();
+        }
+        catch (Exception ex)
+        {
+            _registered = false; // 复位守卫，允许下次重试
+            Plugin.Log.LogWarning($"[BlueAreaBunker] Register() failed (target '{BunkerId}'): {ex}");
+        }
     }
 
     private static void RegisterBlueDoorAndReader()

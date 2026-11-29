@@ -92,15 +92,23 @@ public static class WeaponMpSync
 
         try
         {
-            var together = KrokMpHelper.IsTogetherInstalled || AccessTools.TypeByName("Together.NetObjectRegistry") != null;
-            var rootNamespace = together ? "Together" : "KrokoshaCasualtiesMP";
+            // 新版事实：Together-CasualtiesMP 5.5.5 只有 "Together" 命名空间，
+            // 旧版 KrokMP 命名空间程序集已不存在（医疗 CHANGELOG_v0.5.0.md:32 判定该 fallback 为死分支）。
+            var rootNamespace = "Together";
             var registryType = AccessTools.TypeByName(rootNamespace + ".NetObjectRegistry");
             var syncInfoType = AccessTools.TypeByName(rootNamespace + ".SyncInfo");
             _itemSyncType = AccessTools.TypeByName(rootNamespace + ".ItemSync");
             _knetidType = AccessTools.TypeByName(rootNamespace + ".knetid");
             if (registryType == null || syncInfoType == null || _knetidType == null)
             {
-                Plugin.Log.LogWarning("[WeaponMpSync] No supported multiplayer registry found. MP sync disabled.");
+                // 解析失败必须带目标名，不允许静默禁用 MP 同步（医疗 AUDIT 禁止静默失败）。
+                Plugin.Log.LogWarning(
+                    $"[WeaponMpSync] MP registry resolve failed for target namespace '{rootNamespace}' " +
+                    "(NetObjectRegistry/SyncInfo/ItemSync/knetid): " +
+                    $"NetObjectRegistry={registryType?.FullName ?? "<missing>"}, " +
+                    $"SyncInfo={syncInfoType?.FullName ?? "<missing>"}, " +
+                    $"ItemSync={_itemSyncType?.FullName ?? "<missing>"}, " +
+                    $"knetid={_knetidType?.FullName ?? "<missing>"}. MP sync disabled.");
                 return;
             }
 
@@ -448,10 +456,16 @@ public static class WeaponMpSync
         {
             if (_itemSyncType == null)
             {
-                var rootNamespace = KrokMpHelper.IsTogetherInstalled ? "Together" : "KrokoshaCasualtiesMP";
+                // 新版事实：统一 "Together" 命名空间，删除已不存在的旧 KrokMP 命名空间死分支。
+                var rootNamespace = "Together";
                 _itemSyncType = AccessTools.TypeByName(rootNamespace + ".ItemSync");
             }
-            if (_itemSyncType == null) return;
+            if (_itemSyncType == null)
+            {
+                // 解析失败带目标名，不再静默 return（医疗 AUDIT 禁止静默失败）。
+                Plugin.Log.LogWarning("[WeaponMpSync] ItemSync resolve failed for target 'Together.ItemSync' in SuppressLocalInventoryDrop.");
+                return;
+            }
             if (_clientLastInventoryStateField == null)
                 _clientLastInventoryStateField = AccessTools.Field(_itemSyncType, "Client_last_inventory_state");
             if (_clientLastInventoryStateField == null) return;

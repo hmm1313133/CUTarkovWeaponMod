@@ -1,0 +1,122 @@
+// 移植自 CUTarkovMedicalMod/Core/MedicalLocalization.cs（医疗 mod v0.5.0）。
+// 改写：去掉对 CUTarkovMedicalMod.Framework.I18n 的依赖，改为注入式 Translator；
+// 默认实现从插件目录 Lang/{lang}.json 用 Newtonsoft.Json 读扁平字典，
+// 以游戏原生 Locale.currentLangName 检测语言，失败回退 zh_CN；
+// Register(string, CustomItemInfo) 走官方 LocaleRegistry.Register。
+using System;
+using System.Collections.Generic;
+using System.IO;
+using CUCoreLib.Registries;
+using Newtonsoft.Json;
+
+namespace CUTarkovWeaponMod.Core;
+
+/// <summary>
+/// 物品名/描述统一注册到 CUCoreLib LocaleRegistry（官方负责 Locale.GetString 覆盖、
+/// 语言切换与联机快照），并保留我们自己的 CustomItemInfo 引用以便即时刷新。
+/// 翻译来源通过 <see cref="Translator"/> 注入；未注入时走自带 Lang 文件读取。
+/// </summary>
+public static class WeaponLocalization
+{
+    private const string FallbackLanguage = "zh_CN";
+
+    private static readonly Dictionary<string, string> _translations =
+        new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, CUCoreLib.Data.CustomItemInfo> _infos =
+        new(StringComparer.OrdinalIgnoreCase);
+    private static string _lastLanguage = "";
+    private static string _pluginDir = "";
+
+    /// <summary>
+    /// 注入式翻译器：key → 文案。可由外部（如自带 I18n 服务）替换；
+    /// 默认实现从插件目录 Lang/{lang}.json 读取扁平字典，找不到时返回 key 本身。
+    /// </summary>
+    public static Func<string, string> Translator { get; set; } = DefaultTranslate;
+
+    public static void Register(string id, CUCoreLib.Data.CustomItemInfo info)
+    {
+        _infos[id] = info;
+        LocaleRegistry.Register(LocaleRegistry.LocaleCategory.Item, id, info.fullName ?? id);
+        LocaleRegistry.Register(LocaleRegistry.LocaleCategory.Item, id + "dsc", info.description ?? "");
+    }
+
+    public static void Refresh()
+    {
+        var translate = Translator ?? DefaultTranslate;
+        foreach (var kv in _infos)
+        {
+            var name = translate(kv.Key + ".name");
+            var desc = translate(kv.Key + ".desc");
+            if (!string.IsNullOrEmpty(name)) kv.Value.fullName = name;
+            if (!string.IsNullOrEmpty(desc)) kv.Value.description = desc;
+            LocaleRegistry.Register(LocaleRegistry.LocaleCategory.Item, kv.Key, kv.Value.fullName ?? kv.Key);
+            LocaleRegistry.Register(LocaleRegistry.LocaleCategory.Item, kv.Key + "dsc", kv.Value.description ?? "");
+        }
+    }
+
+    /// <summary>语言切换后强制重新加载默认翻译字典。</summary>
+    public static void Reload()
+    {
+        _lastLanguage = "";
+        _translations.Clear();
+        EnsureLoaded();
+    }
+
+    private static string DefaultTranslate(string key)
+    {
+        EnsureLoaded();
+        return _translations.TryGetValue(key, out var value) ? value : key;
+    }
+
+    private static void EnsureLoaded()
+    {
+        var lang = DetectLanguage();
+        if (lang == _lastLanguage && _translations.Count > 0) return;
+        _lastLanguage = lang;
+        _translations.Clear();
+        if (!TryLoad(lang) && lang != FallbackLanguage)
+            TryLoad(FallbackLanguage);
+    }
+
+    private static string DetectLanguage()
+    {
+        try
+        {
+            // AssemblyPublicizer 已将游戏成员公开，直接读取原生 Locale.currentLangName。
+            var name = Locale.currentLangName;
+            if (!string.IsNullOrEmpty(name)) return name!;
+        }
+        catch (Exception ex)
+        {
+            WeaponLog.Warn($"[WeaponLocalization] language detection failed: {ex.Message}");
+        }
+        return FallbackLanguage;
+    }
+
+    private static bool TryLoad(string langCode)
+    {
+        try
+        {
+            var path = Path.Combine(GetPluginDir(), "Lang", langCode + ".json");
+            if (!File.Exists(path)) return false;
+            var json = File.ReadAllText(path);
+            var dict = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
+            if (dict == null) return false;
+            foreach (var kv in dict)
+                if (kv.Value != null) _translations[kv.Key] = kv.Value;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            WeaponLog.Warn($"[WeaponLocalization] failed to load lang '{langCode}': {ex.Message}");
+            return false;
+        }
+    }
+
+    private static string GetPluginDir()
+    {
+        if (string.IsNullOrEmpty(_pluginDir))
+            _pluginDir = Path.GetDirectoryName(typeof(WeaponLocalization).Assembly.Location) ?? "";
+        return _pluginDir;
+    }
+}

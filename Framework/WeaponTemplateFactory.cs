@@ -54,8 +54,8 @@ internal static class WeaponTemplateFactory
             var item = template.GetComponent<Item>();
             if (item == null) throw new InvalidOperationException($"Weapon template has no Item: {id}");
             item.id = id;
-            if (Item.GlobalItems.TryGetValue(id, out var info))
-                AccessTools.Field(typeof(Item), "<Stats>k__BackingField")?.SetValue(item, info);
+            // 新版事实：v1.0.2 的 Item.Stats 是计算属性 => GetItem(id)，没有 <Stats>k__BackingField，
+            // 原反射写入恒为 no-op（对应医疗 CHANGELOG_v0.5.0.md:31 删除同名反射）。
             WeaponItemRegistration.ConfigureWeaponItem(item, new MedicalGrantRequest(id, id, 1, "TemplateSetup", usedId));
             if (template.GetComponent<GunScript>() != null && template.GetComponent<GunAttachmentHolder>() == null)
                 template.AddComponent<GunAttachmentHolder>();
