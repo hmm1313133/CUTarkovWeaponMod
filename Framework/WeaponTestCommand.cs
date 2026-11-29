@@ -37,10 +37,12 @@ namespace CUTarkovWeaponMod.Framework;
 ///   weapontest spawnall [n]              批量生成前 n 个（1..20，默认 10）
 ///   weapontest sync                      触发同步通道 + 发 1 条测试消息
 ///   weapontest attach                    生成枪+弹匣，触发装配件/本地掉落抑制链
+///   weapontest ammo                      生成枪 + 预装满的弹匣 + 2 种子弹（验证上弹/开枪）
+///   weapontest gun                       只读：导出场上自定义枪的 GunScript 状态
 ///   weapontest save                      触发 SaveProvider Capture/Restore
 ///   weapontest keybinds                  触发 5 个键位 Tick() 重试
 ///   weapontest bunkers                   二次调用三个地堡 Register() 验证幂等
-///   weapontest all                       以上除 spawnall 外全部（含生成 3 个物品）
+///   weapontest all                       以上除 spawnall 外全部（含 gun 只读检查）
 /// </summary>
 public static class WeaponTestCommand
 {
@@ -52,7 +54,8 @@ public static class WeaponTestCommand
 
     private static readonly string[] Cases =
     {
-        "all", "spawn", "spawnall", "sync", "attach", "save", "keybinds", "bunkers", "help",
+        "all", "spawn", "spawnall", "sync", "attach", "ammo", "gun", "save",
+        "keybinds", "bunkers", "help",
     };
 
     private static ConsoleScript? _cachedConsole;
@@ -96,7 +99,7 @@ public static class WeaponTestCommand
         ConsoleLine("[WeaponTest] WARNING: side effects ahead (items / sync message). Test world recommended.");
 
         var run = testCase == "all"
-            ? new[] { "spawn", "sync", "attach", "save", "keybinds", "bunkers" }
+            ? new[] { "spawn", "sync", "attach", "ammo", "save", "keybinds", "bunkers", "gun" }
             : new[] { testCase };
 
         foreach (var c in run)
@@ -109,6 +112,8 @@ public static class WeaponTestCommand
                     case "spawnall": TestSpawnAll(args); break;
                     case "sync": TestSync(); break;
                     case "attach": TestAttach(); break;
+                    case "ammo": TestAmmo(); break;
+                    case "gun": TestGunState(); break;
                     case "save": TestSave(); break;
                     case "keybinds": TestKeybinds(); break;
                     case "bunkers": TestBunkers(); break;
@@ -254,6 +259,91 @@ public static class WeaponTestCommand
             Line(g, "reportAttachInstall", "skipped (gun or mag not created)");
             _failures++;
         }
+    }
+
+    // ---------------------------------------------------------------- 用例 4：弹药 / 上弹 / 开枪准备
+
+    /// <summary>
+    /// 生成「枪 + 预装满的弹匣 + 子弹物品」。各 *MagItemSystem 把控制台生成的弹匣
+    /// 设为空（ammo.rounds = 0，世界生成时由 SpawnCustomItemAt 随机装弹），
+    /// 所以 weapontest 直接生成的空弹匣装上去后 roundsInMag=0，无法上弹/开枪。
+    /// 这里只在测试指令里把弹匣预装满，不改动任何生产逻辑。
+    /// </summary>
+    private static void TestAmmo()
+    {
+        const string g = "ammo";
+        Line(g, "note", "console-spawned magazines are EMPTY by design (ammo.rounds=0; world spawn fills them randomly)");
+
+        var gun = SpawnOne(g, DefaultGunId);
+        var mag = SpawnOne(g, DefaultMagId);
+
+        int bulletItems = 0;
+        foreach (var id in new[] { "55645fmj", "76239sp" })
+        {
+            try { if (ConsoleSpawnPatch.TrySpawnCustomItem(id)) bulletItems++; }
+            catch (Exception ex) { Line(g, "spawn.exception." + id, ex.Message); }
+        }
+        Line(g, "bulletItems.spawned", bulletItems);
+
+        if (mag != null)
+        {
+            var ammo = mag.GetComponent<AmmoScript>();
+            if (ammo != null)
+            {
+                ammo.rounds = ammo.maxRounds;
+                Line(g, "mag.id", mag.id);
+                Line(g, "mag.maxRounds", ammo.maxRounds);
+                Line(g, "mag.preloadedRounds", ammo.rounds);
+                Line(g, "mag.ammoType", ammo.ammoType.ToString());
+                Line(g, "mag.itemType", ammo.itemType.ToString());
+            }
+            else { Line(g, "mag.ammoScript", "MISSING"); _failures++; }
+        }
+        else _failures++;
+
+        if (gun != null) DumpGunState(g, "before", gun);
+        Line(g, "hint", "drag the preloaded magazine onto the gun, then run 'weapontest gun' to inspect GunScript state and try firing");
+        if (bulletItems == 0) _failures++;
+    }
+
+    /// <summary>只读扫描场上自定义枪械的 GunScript 状态（装弹匣/开枪后复验用）。</summary>
+    private static void TestGunState()
+    {
+        const string g = "gunstate";
+        GunScript[] guns;
+        try { guns = UnityEngine.Object.FindObjectsOfType<GunScript>(); }
+        catch (Exception ex) { Line(g, "scan", "n/a: " + ex.Message); return; }
+        Line(g, "gunScript.count", guns.Length);
+
+        int shown = 0;
+        foreach (var gs in guns)
+        {
+            if (gs == null || shown >= 20) continue;
+            var item = gs.GetComponent<Item>();
+            if (item == null || !WeaponItems.IsWeaponItem(item.id)) continue;
+            DumpGunState(g, "gun" + shown, item);
+            shown++;
+        }
+        Line(g, "gun.shown", shown);
+        if (shown == 0)
+            Line(g, "hint", "no custom gun in scene - run 'weapontest ammo' first and drag the magazine on it");
+    }
+
+    private static void DumpGunState(string group, string tag, Item item)
+    {
+        var gs = item.GetComponent<GunScript>();
+        if (gs == null) { Line(group, tag + ".gunScript", "MISSING"); return; }
+        Line(group, tag + ".hasMag", gs.hasMag);
+        Line(group, tag + ".roundsInMag", gs.roundsInMag);
+        Line(group, tag + ".magCapacity", gs.magCapacity);
+        Line(group, tag + ".feedType", gs.feedType.ToString());
+        Line(group, tag + ".ammoType", gs.ammoType.ToString());
+        Line(group, tag + ".racked", gs.racked);
+        Line(group, tag + ".triggerPressed", gs.triggerPressed);
+        Line(group, tag + ".normalSprite", gs.normalSprite == null ? "NULL" : gs.normalSprite.name);
+        Line(group, tag + ".normalSpriteNoMag", gs.normalSpriteNoMag == null ? "NULL" : gs.normalSpriteNoMag.name);
+        var sr = item.GetComponent<SpriteRenderer>();
+        Line(group, tag + ".spriteRenderer", sr == null || sr.sprite == null ? "NULL" : sr.sprite.name);
     }
 
     // ---------------------------------------------------------------- 用例 4：存档 Capture / Restore
@@ -426,10 +516,12 @@ public static class WeaponTestCommand
         ConsoleLine($"  spawnall [n]     spawn first n items (1..{MaxBatchSpawn}, default 10)");
         ConsoleLine("  sync             Tick + send one t=bb test message");
         ConsoleLine("  attach           gun+mag spawn, SuppressLocalInventoryDrop / ReportAttachInstall");
+        ConsoleLine("  ammo             gun + PRELOADED magazine + 2 bullet items (for load/fire check)");
+        ConsoleLine("  gun              read-only: dump GunScript state of custom guns in scene");
         ConsoleLine("  save             SaveProvider Capture + Restore");
         ConsoleLine("  keybinds         5 keybind Tick() retries");
         ConsoleLine("  bunkers          second Register() on 3 bunkers (idempotency check)");
-        ConsoleLine("  all              all of the above except spawnall");
+        ConsoleLine("  all              all of the above except spawnall (+ read-only gun dump)");
         ConsoleLine("  report file is written next to the plugin DLL.");
     }
 

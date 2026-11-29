@@ -373,10 +373,12 @@ weapontest spawn [id]            # 生成 1 个自定义物品（默认 akm）
 weapontest spawnall [n]          # 批量生成前 n 个（1..20，默认 10）
 weapontest sync                  # WeaponMpSync.Tick + 发 1 条测试消息
 weapontest attach                # 生成枪+弹匣，触发 SuppressLocalInventoryDrop / ReportAttachInstall
+weapontest ammo                  # 生成枪 + 预装满的弹匣 + 2 种子弹物品（验证上弹/开枪）
+weapontest gun                   # 只读：导出场上自定义枪的 GunScript 状态
 weapontest save                  # SaveProvider Capture + Restore
 weapontest keybinds              # 5 个键位 Tick() 重试
 weapontest bunkers               # 三个地堡二次 Register() 验证幂等
-weapontest all                   # 以上除 spawnall 外全部（生成 3 个物品）
+weapontest all                   # 以上除 spawnall 外全部（含 gun 只读检查）
 ```
 
 | 用例 | 触发的真实代码 | 对应之前「需双端实际操作」的登记项 |
@@ -384,6 +386,8 @@ weapontest all                   # 以上除 spawnall 外全部（生成 3 个�
 | `spawn` / `spawnall` | `ConsoleSpawnPatch.TrySpawnCustomItem` → `ConfigureCustomItem` → `WeaponItemRegistration.ConfigureWeaponItem` | 219 条配置器分支、`tags`/`useAction`/图标注入 |
 | `sync` | `WeaponMpSync.Tick` + `ReportBunkerBox`（`SendToServer`） | R5 `IsTogetherInstalled` 晚加载、R23 通道注册重试、R1/R3 消息可达性 |
 | `attach` | `CanSync` / `SuppressLocalInventoryDrop` / `ReportAttachInstall` | R2/R3 客户端装配件后地上多一个物品、`ci`/`mg` 死链 |
+| `ammo` | 生成枪 + 弹匣（**预装满**）+ `55645fmj` / `76239sp` 子弹物品 | 上弹 / 开枪链路；解决「控制台生成的弹匣是空的」导致的误判 |
+| `gun` | 只读扫描 `GunScript`：`hasMag` / `roundsInMag` / `feedType` / `ammoType` / `racked` / `normalSprite*` / `SpriteRenderer` | 装弹匣后状态与图标切换复验 |
 | `save` | `WeaponItemSaveProvider.Capture` + `Restore` | R20/R22 存档 schema 与增量字段残留 |
 | `keybinds` | 5 个 `Tick()` → `ModOptionKeybindHelper.RegisterKeybind` | R11 键位重试、`Settings` 未就绪后能否补注册 |
 | `bunkers` | 三个 `Register()` 二次调用 | L1 幂等整体复位导致重复注册 |
@@ -396,6 +400,25 @@ weapontest all                   # 以上除 spawnall 外全部（生成 3 个�
 
 **推荐流程**：进世界 → `weapondiag` 取基线 → `weapontest all` → 再 `weapondiag` 取差异 →
 两个报告 + `LogOutput.log` 一起发回来。
+
+**两个实机现象的说明（2026-11-29 第二轮日志）**：
+
+- **装弹匣后「无法上弹开枪」不是 bug**：各 `*MagItemSystem.ConfigureSpawnedItem`
+  把控制台生成的弹匣设为空（`ammo.rounds = 0`，注释明确「世界生成时由
+  `SpawnCustomItemAt` 随机装弹」）。`weapontest` 走控制台生成，装上去后
+  `roundsInMag=0`，日志 `[HHS-1] Check mag: 空.` / `Unloaded ... rounds=0`
+  正是这个设计。要开枪需要子弹物品（如 `55645fmj`，走 `AmmoScript.LoadRound()`），
+  而旧的 `weapontest all` 没生成子弹。现已补 `ammo` 用例：生成枪 +
+  **预装满的弹匣** + 2 种子弹，并新增只读 `gun` 用例导出 `GunScript` 状态。
+- **物品栏图标不变也是设计**：确实有 `akm_magout.png`（无弹匣）与 `akm.png`（有弹匣），
+  `AKMItemSystem` 分别设到 `gun.normalSpriteNoMag` / `normalSprite`；原版
+  `GunScript.cs:268` 按 `hasMag` 切换的是**世界/手上**的 `SpriteRenderer.sprite`。
+  物品栏槽位图标来自 `ItemRegistry` 注册的静态 icon，不随弹匣状态变化，所以不变是正常的。
+  用 `weapontest gun` 可看到 `normalSprite` / `normalSpriteNoMag` / `spriteRenderer` 三个值。
+
+**复验开枪流程**：进世界 → `weapontest ammo`（生成枪 + 满弹匣 + 子弹）→
+把弹匣拖到枪上 → `weapontest gun` 确认 `hasMag=True`、`roundsInMag>0` → 左键开枪；
+若仍不行，把 `weapontest gun` 的报告和日志发回来。
 
 ## 15 把枪械一览
 

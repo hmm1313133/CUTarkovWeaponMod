@@ -314,6 +314,43 @@ All notable changes to this project will be documented in this file.
 **仍需实机复验**：重新部署后进世界跑 `weapondiag items` + `weapontest spawn`，
 确认能装弹匣、按钮出现、拖弹匣不再消失。
 
+### 第二轮实机日志：装弹匣后的两个「不是 bug」现象 + 测试指令补强
+
+`weapondiag items`（18:02）确认上一轮修复生效：`sample.akm.useAction=Use`、
+`tags=cangetwet,gun`、`usableWithLMB=True`、`autoAttack=True`、`category=utility`、
+`failures=0`；日志也出现 `[AKM] Registered 'akm' (cloned from 'rifle')`，
+说明 219 个 `EnsureRegisteredInItemTable()` 不再空转。用户反馈能装弹匣了。
+
+两个新现象经核对均属设计，不是玩法回归：
+
+1. **「无法上弹开枪」**：各 `*MagItemSystem.ConfigureSpawnedItem` 把控制台生成的
+   弹匣设为空（`ammo.rounds = 0`，注释「世界生成时由 `SpawnCustomItemAt` 随机装弹」）。
+   `weapontest` 走控制台生成 → 装上去 `roundsInMag=0`，日志
+   `[HHS-1] Check mag: 空.` / `[GunMagPatch] Unloaded custom magazine 'akm_mag' ..., rounds=0.`
+   印证。开枪需要子弹物品（`55645fmj` 等，走 `AmmoScript.LoadRound()`），
+   而旧 `weapontest all` 只生成枪 + 空弹匣，没有子弹。
+2. **「装弹匣后物品栏图标不变」**：确实设计了 `akm_magout.png`（无弹匣）与
+   `akm.png`（有弹匣），`AKMItemSystem` 分别设到 `gun.normalSpriteNoMag` /
+   `normalSprite`；原版 `GunScript.cs:268` 按 `hasMag` 切换的是世界/手上的
+   `SpriteRenderer.sprite`。物品栏槽位图标来自 `ItemRegistry` 的静态 icon，
+   不随弹匣状态变化。
+
+**测试指令补强**（`Framework/WeaponTestCommand.cs`）：
+
+- 新增 `weapontest ammo`：生成枪 + **预装满的弹匣**（`ammo.rounds = ammo.maxRounds`，
+  只在测试指令里改，不动任何生产逻辑）+ 2 种子弹物品，并输出 `mag.maxRounds` /
+  `preloadedRounds` / `ammoType` / `itemType`。
+- 新增 `weapontest gun`（只读）：扫描场上自定义枪的 `GunScript`，导出
+  `hasMag` / `roundsInMag` / `magCapacity` / `feedType` / `ammoType` / `racked` /
+  `triggerPressed` / `normalSprite` / `normalSpriteNoMag` / `spriteRenderer`。
+- `all` 包含 `ammo` 与末尾的 `gun` 只读检查；静态回归规则改为覆盖 9 组，并锁定
+  「弹匣必须预装」「gun 转储必须只读」。
+- 复验流程见 `README.md`：`weapontest ammo` → 拖满弹匣上枪 → `weapontest gun`
+  确认 `hasMag=True` / `roundsInMag>0` → 左键开枪。
+
+本阶段验证：`dotnet build -c Release` **0 Error / 284 Warning**；静态 **36 passed / 0 failed**；
+集成 **16 passed / 0 failed / 1 skipped**；`git diff --check` clean。
+
 **剩余链路（P2）**：多人链路收敛到 `WeaponSync` / `MultiplayerApi`（涉及联机时序，
 需实机双端日志后再动；玩法审查 R1/R2/R3/R5/R6/R7/R23/R24 已登记在
 `docs/GAMEPLAY_AUDIT.md`）。P1 的注册 / 图标 / 本地化 / 配方 / 键位 / 存档至此全部走官方 API。

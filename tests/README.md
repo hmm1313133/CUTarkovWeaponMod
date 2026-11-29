@@ -91,7 +91,7 @@ tests/
 | 配方链路 | 1 | `Framework/RecipePatch.cs` 必须调 `RecipeRegistry.Register`（经 `RegisterOfficial` 逐项隔离）且保留 `recipes.Add(` 数据源；全库禁止 `EnableOfficialRecipes` 回退开关 |
 | 依赖收敛 / 旧路径 | 1 | 全库 `.cs` 禁止 `KrokMpHelper.`、`EnableOfficialRegistration`、`EnableOfficialRecipes`；`Core/WeaponExecution.cs` 必须提供 `IsServer` + `ShouldSpawnLoot` |
 | 实机自检指令 | 1 | `Framework/WeaponDiagCommand.cs` 必须经 `ConsoleCommandRegistry.Register` 注册 `weapondiag`、覆盖 9 组、逐组 try/catch、落盘报告，且只读（不改 Settings / 不加配方 / 不重跑注册） |
-| 交互触发指令 | 1 | `Framework/WeaponTestCommand.cs` 必须注册 `weapontest`、覆盖 7 组、`MaxBatchSpawn = 20`、声明副作用、落盘报告，且必须实际触发 `TrySpawnCustomItem` / `ReportBunkerBox` / `SuppressLocalInventoryDrop` / `ReportAttachInstall` / `Capture` / `Restore` / `Tick()` |
+| 交互触发指令 | 1 | `Framework/WeaponTestCommand.cs` 必须注册 `weapontest`、覆盖 9 组（含 `ammo` 预装弹匣、只读 `gun` 状态）、`MaxBatchSpawn = 20`、声明副作用、落盘报告，且必须实际触发 `TrySpawnCustomItem` / `ReportBunkerBox` / `SuppressLocalInventoryDrop` / `ReportAttachInstall` / `Capture` / `Restore` / `Tick()` |
 | 条件式 | 1 | `Core/WeaponItemSpec.cs` 存在时检查 id 无重复；文件暂缺则跳过（不因此失败） |
 
 ### 每条规则对应的真实故障

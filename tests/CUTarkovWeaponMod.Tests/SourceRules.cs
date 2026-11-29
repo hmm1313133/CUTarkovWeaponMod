@@ -356,7 +356,7 @@ internal static class SourceRules
         });
 
         // ============================================================ 交互触发指令（有副作用）
-        runner.Add("test: 游戏内 weapontest 交互触发 / 7 组 / 批量上限 / 副作用声明 / 落盘", () =>
+        runner.Add("test: 游戏内 weapontest 交互触发 / 9 组 / 弹药预装 / 枪械状态只读 / 上限 / 落盘", () =>
         {
             var s = src.Read("Framework/WeaponTestCommand.cs");
             Check.Contains(s, "ConsoleCommandRegistry.Register(", "test command must be registered via official registry");
@@ -366,9 +366,15 @@ internal static class SourceRules
             Check.Contains(s, "WARNING", "side effects must be declared in log/help");
             foreach (var c in new[]
                      {
-                         "spawn", "spawnall", "sync", "attach", "save", "keybinds", "bunkers",
+                         "spawn", "spawnall", "sync", "attach", "ammo", "gun",
+                         "save", "keybinds", "bunkers",
                      })
                 Check.Contains(s, "case \"" + c + "\"", "weapontest must cover case " + c);
+            Check.Contains(s, "ammo.rounds = ammo.maxRounds",
+                "ammo case must preload the console-spawned empty magazine so load/fire can be verified");
+            Check.Contains(s, "FindObjectsOfType<GunScript>",
+                "gun case must inspect real GunScript state (hasMag / roundsInMag / sprites)");
+            Check.DoesNotContain(s, "gs.hasMag =", "gun state dump must stay read-only");
             Check.Contains(src.Read("Integration/WeaponCUCoreLibMode.cs"), "WeaponTestCommand.Register()",
                 "test command must be wired into Initialize()");
             foreach (var api in new[]

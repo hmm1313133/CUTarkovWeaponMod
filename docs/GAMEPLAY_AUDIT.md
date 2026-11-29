@@ -229,3 +229,21 @@ v2.1.0 的「必须实机确认」清单，静态验证不能替代。
 `globalItems.withUseAction≈219`、`sample.akm.useAction` 非 `NULL`、
 `sample.akm.tags` 含 `gun`；再跑 `weapontest spawn` 手动装弹匣确认按钮出现、
 拖拽不再吞掉弹匣。
+
+---
+
+## 第二轮实机（2026-11-29 18:02）：两条「非 bug」现象与测试补强
+
+`weapondiag items` 确认第 51 条修复生效（`sample.akm.useAction=Use`、
+`tags=cangetwet,gun`、`usableWithLMB=True`、`failures=0`），用户反馈能装弹匣。
+
+| 现象 | 判定 | 依据 |
+|---|---|---|
+| 装弹匣后无法上弹/开枪 | **非 bug**：控制台生成的弹匣按设计为空 | 各 `*MagItemSystem` 的 `ammo.rounds = 0` + 注释「世界生成时由 `SpawnCustomItemAt` 随机装弹」；日志 `[HHS-1] Check mag: 空.`、`Unloaded ... rounds=0`；需子弹物品 `55645fmj` 走 `AmmoScript.LoadRound()` |
+| 装弹匣后物品栏图标不变 | **非 bug**：物品栏用静态 icon | 确实有 `akm_magout.png` / `akm.png`，`AKMItemSystem` 设到 `gun.normalSpriteNoMag` / `normalSprite`；`GunScript.cs:268` 按 `hasMag` 切换的是世界/手上 `SpriteRenderer.sprite`，物品栏槽位图标来自 `ItemRegistry` 静态注册 |
+
+**测试指令补强**（非玩法改动）：`weapontest` 新增 `ammo`（生成枪 + 预装满弹匣 +
+2 种子弹）与只读 `gun`（导出 `GunScript` 的 `hasMag` / `roundsInMag` /
+`feedType` / `normalSprite*` / `spriteRenderer`），`all` 一并执行。
+复验流程：`weapontest ammo` → 拖满弹匣上枪 → `weapontest gun`
+（期望 `hasMag=True` / `roundsInMag>0`）→ 左键开枪。
