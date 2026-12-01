@@ -104,7 +104,7 @@ public static class AimCrosshair
             if (float.IsNaN(screenPos.x) || float.IsNaN(screenPos.y)
                 || float.IsInfinity(screenPos.x) || float.IsInfinity(screenPos.y))
                 return;
-            _root.transform.position = screenPos;
+            _root!.transform.position = screenPos;
         }
         catch (Exception ex)
         {

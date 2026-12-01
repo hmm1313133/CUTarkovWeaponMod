@@ -3,6 +3,8 @@
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
+    <!-- v3 W0：警告视为错误，防止可空性警告回潮。 -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>CUTarkovWeaponMod</AssemblyName>
     <RootNamespace>CUTarkovWeaponMod</RootNamespace>
     <Product>Casualties: Unknown - Tarkov-Style Weapon Mod</Product>
@@ -97,11 +99,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 过渡期：仍引用医疗 mod 程序集以复用其兼容扩展点；P2 收敛为自带 Core 后移除。 -->
-    <ProjectReference Include="..\CUTarkovMedicalMod\CUTarkovMedicalMod.csproj">
-      <Private>false</Private>
-    </ProjectReference>
-
     <!-- CUCoreLib 1.1 编译期直接引用真实 DLL，运行时由 BepInEx 加载。
          与 CUTarkovMedicalMod v0.5.0 保持同一引用形态，不再依赖未入库的 CUCoreLibRef 桩项目。 -->
     <Reference Include="CUCoreLib">

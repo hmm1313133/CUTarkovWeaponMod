@@ -27,8 +27,11 @@ public static class BlueAreaBunker
     public static float Snu06BagFloorOffset = 0f;
     public static float AutoMedFloorOffset = 1.5f;
 
-    public static Sprite AutoMedNormalSprite;
-    public static Sprite AutoMedCoolingSprite;
+    public static Sprite? AutoMedNormalSprite;
+    public static Sprite? AutoMedCoolingSprite;
+
+    /// <summary>医疗 mod 的插件 GUID：SMU06 包里的掉落只有装了医疗 mod 才生成。</summary>
+    public const string MedicalModGuid = "com.yourname.cu.tarkovmedicalmod";
 
     public static readonly string[] MedicalItemIds =
     {
@@ -302,12 +305,12 @@ public static class BlueAreaBunker
         Plugin.Log.LogInfo($"[BlueAreaBunker] Registered structure '{BunkerId}': {ok}");
     }
 
-    private static Sprite LoadSprite(string name)
+    private static Sprite? LoadSprite(string name)
     {
         return LoadSpriteWithPpu(name, 0f);
     }
 
-    private static Sprite LoadSpriteWithPpu(string name, float ppuOverride)
+    private static Sprite? LoadSpriteWithPpu(string name, float ppuOverride)
     {
         try
         {
@@ -378,7 +381,7 @@ public class BlueCardReaderDevice : MonoBehaviour
 /// <summary>SMU06 医疗包：右键开启，掉落 2~3 药品和 2~4 针剂。</summary>
 public class SMU06BagDrop : MonoBehaviour
 {
-    private BuildingEntity _building;
+    private BuildingEntity _building = null!;
 
     private void Awake()
     {
@@ -390,6 +393,15 @@ public class SMU06BagDrop : MonoBehaviour
         try
         {
             if (_building == null) return;
+
+            // v3 W1：这个包只掉医疗 mod 的物品。武器 mod 可以单独安装，没装医疗 mod 时不生成
+            // （原版 Utils.Create 对未知 id 会实例化空对象并报错）。
+            if (!BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(BlueAreaBunker.MedicalModGuid))
+            {
+                _building.health = 0f;
+                Plugin.Log.LogInfo("[BlueAreaBunker] SMU06 bag opened: medical mod not installed, no drops.");
+                return;
+            }
 
             int medCount = UnityEngine.Random.Range(2, 4);
             int injectorCount = UnityEngine.Random.Range(2, 5);
@@ -444,7 +456,7 @@ public class BlueBagOptionalCuller : MonoBehaviour
 public class AutoMedSystemDevice : MonoBehaviour
 {
     private float _nextUseTime = -1f;
-    private SpriteRenderer _spriteRenderer;
+    private SpriteRenderer _spriteRenderer = null!;
 
     private void Awake()
     {
@@ -515,12 +527,12 @@ public static class BlueAreaBackgroundPatch
 {
     public const int LimestoneBlockId = 19;
 
-    private static GameObject _template;
-    private static Sprite _customBackground;
+    private static GameObject? _template;
+    private static Sprite? _customBackground;
     private static bool _customBackgroundLoaded;
-    private static Sprite _customBackgroundDirty;
+    private static Sprite? _customBackgroundDirty;
     private static bool _customBackgroundDirtyLoaded;
-    private static Sprite _stripSprite;
+    private static Sprite? _stripSprite;
     private static bool _stripSpriteLoaded;
     private static int _backgroundTileCount;
 
@@ -557,7 +569,7 @@ public static class BlueAreaBackgroundPatch
         return false;
     }
 
-    private static void SpawnBlueStrip(Vector2 position, Transform parent)
+    private static void SpawnBlueStrip(Vector2 position, Transform? parent)
     {
         try
         {
@@ -580,7 +592,7 @@ public static class BlueAreaBackgroundPatch
         }
     }
 
-    private static Sprite GetStripSprite()
+    private static Sprite? GetStripSprite()
     {
         if (!_stripSpriteLoaded)
         {
@@ -610,7 +622,7 @@ public static class BlueAreaBackgroundPatch
         return h % 10 < 3 ? dirty : clean;
     }
 
-    private static Sprite LoadCustomSprite(string folder, string name)
+    private static Sprite? LoadCustomSprite(string folder, string name)
     {
         try
         {

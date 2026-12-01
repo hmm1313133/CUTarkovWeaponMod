@@ -3,7 +3,7 @@
 // WeaponDiagnostics.Validate()）。本阶段只建立该类，不改动 Plugin.cs / WeaponDiagnostics.cs。
 //
 // 过渡期依赖说明（P2 移除）：
-//   第 5 项检查需要读取医疗程序集里 ConsoleSpawnPatch 的 CustomItemPrefabs 字典。
+//   （v3 W1：第 5 项已删除，不再读取医疗程序集。）
 //   该字段为 internal，且 Core/*.cs 的静态规则禁止出现医疗程序集命名空间字面量，
 //   因此这里用「按简单类型名反射」定位，刻意不写该命名空间字面量，也不需要编译期可见性。
 // ============================================================================
@@ -63,72 +63,11 @@ public static class WeaponCatalogConsistency
         if (extraInReg.Length > 0)
             issues.Add("[4] 存在于 WeaponItemIds 但不属于 WeaponItems 的 id: " + string.Join(", ", extraInReg));
 
-        // 5) ConsoleSpawnPatch.CustomItemPrefabs：只校验「武器 id 子集」是否齐全且值一致。
-        //    该字典是医疗 mod 的共享容器，医疗侧会用 MedicalItems.All（42 条医疗 id）预填充，
-        //    Register() 再追加 219 条武器 id，因此运行时 key 集合是 WeaponItems.Ids 的**超集**。
-        //    额外的医疗 id 属合法，不能按双向差集判为 issue（否则每次启动都会误报约 42 条）。
-        var prefabs = TryLocatePrefabDictionary();
-        if (prefabs == null)
-        {
-            issues.Add("[5] 无法访问 ConsoleSpawnPatch.CustomItemPrefabs（反射未定位到该字段），跳过第 5 项校验。");
-        }
-        else
-        {
-            var keySet = new HashSet<string>(prefabs.Keys, StringComparer.OrdinalIgnoreCase);
-            var missingKeys = specIds.Except(keySet, StringComparer.OrdinalIgnoreCase).ToArray();
-            if (missingKeys.Length > 0)
-                issues.Add("[5] 存在于 WeaponItems 但缺失于 CustomItemPrefabs 的 id: " + string.Join(", ", missingKeys));
-
-            // 用大小写不敏感包装，避免字典默认比较器与 spec.Id 大小写不一致
-            var ci = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var kv in prefabs) ci[kv.Key] = kv.Value;
-            foreach (var spec in WeaponItems.All)
-            {
-                if (string.IsNullOrEmpty(spec.Id)) continue;
-                if (!ci.TryGetValue(spec.Id, out var prefab))
-                    issues.Add($"[5] prefabs 缺少 id '{spec.Id}' 的条目。");
-                else if (!string.Equals(prefab, spec.Prefab, StringComparison.Ordinal))
-                    issues.Add($"[5] prefabs['{spec.Id}'] = '{prefab}'，与 spec.Prefab = '{spec.Prefab}' 不一致。");
-            }
-        }
+        // 5)（v3 W1 删除）原来反射读医疗 mod 的 ConsoleSpawnPatch.CustomItemPrefabs 核对映射；
+        //    武器 mod 的预制体映射现在直接读物品表（WeaponPrefabs），没有第二份可以核对。
 
         if (issues.Count == 0) return Array.Empty<string>();
         return issues;
     }
 
-    /// <summary>
-    /// 过渡期：按简单类型名反射定位医疗程序集里 ConsoleSpawnPatch 的 CustomItemPrefabs 字典。
-    /// 刻意不写医疗程序集命名空间字面量（Core/*.cs 自包含规则），也不依赖该字段的编译期可见性。
-    /// 找不到 / 类型不匹配时返回 null，由调用方记「无法访问，跳过」issue。
-    /// </summary>
-    private static IDictionary<string, string>? TryLocatePrefabDictionary()
-    {
-        const string typeName = "ConsoleSpawnPatch";
-        const string fieldName = "CustomItemPrefabs";
-        var flags = System.Reflection.BindingFlags.Static
-                  | System.Reflection.BindingFlags.Public
-                  | System.Reflection.BindingFlags.NonPublic;
-
-        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            Type[] types;
-            try { types = asm.GetTypes(); }
-            catch (Exception) { continue; }
-
-            foreach (var t in types)
-            {
-                if (!string.Equals(t.Name, typeName, StringComparison.Ordinal)) continue;
-                var field = t.GetField(fieldName, flags);
-                if (field == null) continue;
-
-                object? raw;
-                try { raw = field.GetValue(null); }
-                catch (Exception) { continue; }
-
-                if (raw is IDictionary<string, string> dict)
-                    return dict;
-            }
-        }
-        return null;
-    }
 }

@@ -13,7 +13,8 @@ using CUTarkovWeaponMod.Integration;
 namespace CUTarkovWeaponMod;
 
 [BepInPlugin(ModGuid, ModName, ModVersion)]
-[BepInDependency("com.yourname.cu.tarkovmedicalmod", BepInDependency.DependencyFlags.HardDependency)]
+// v3 W1：不再依赖医疗 mod。保留软依赖只为两者同时安装时加载顺序不变（医疗先于武器）。
+[BepInDependency("com.yourname.cu.tarkovmedicalmod", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("net.cucorelib", BepInDependency.DependencyFlags.HardDependency)]
 [BepInDependency("CasualtiesMP", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class Plugin : BaseUnityPlugin

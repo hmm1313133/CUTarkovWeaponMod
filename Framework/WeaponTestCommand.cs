@@ -21,7 +21,6 @@ using System.Reflection;
 using System.Text;
 using CUCoreLib.Registries;
 using CUCoreLib.Saving;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using CUTarkovWeaponMod.Core;
 using CUTarkovWeaponMod.Integration;
@@ -158,7 +157,7 @@ public static class WeaponTestCommand
         int ok = 0;
         foreach (var id in ids)
         {
-            try { if (ConsoleSpawnPatch.TrySpawnCustomItem(id)) ok++; }
+            try { if (WeaponPrefabs.TrySpawnNearPlayer(id)) ok++; }
             catch (Exception ex) { Line(g, "spawn.exception." + id, ex.Message); }
         }
         Line(g, "succeeded", ok);
@@ -173,7 +172,7 @@ public static class WeaponTestCommand
         try { before = UnityEngine.Object.FindObjectsOfType<Item>(); }
         catch (Exception ex) { Line(group, "snapshot.before", "n/a: " + ex.Message); before = Array.Empty<Item>(); }
 
-        bool ok = ConsoleSpawnPatch.TrySpawnCustomItem(id);
+        bool ok = WeaponPrefabs.TrySpawnNearPlayer(id);
         Line(group, "trySpawnCustomItem", ok);
 
         Item[] after;
@@ -280,7 +279,7 @@ public static class WeaponTestCommand
         int bulletItems = 0;
         foreach (var id in new[] { "55645fmj", "76239sp" })
         {
-            try { if (ConsoleSpawnPatch.TrySpawnCustomItem(id)) bulletItems++; }
+            try { if (WeaponPrefabs.TrySpawnNearPlayer(id)) bulletItems++; }
             catch (Exception ex) { Line(g, "spawn.exception." + id, ex.Message); }
         }
         Line(g, "bulletItems.spawned", bulletItems);

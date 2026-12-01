@@ -269,11 +269,11 @@ public sealed class BaldrProController : MonoBehaviour
         if (ownerBody != null)
         {
             bool isRight = ownerBody.isRight;
-            dir = (Vector2)_gunItem.transform.right * (isRight ? 1f : -1f);
+            dir = (Vector2)_gunItem!.transform.right * (isRight ? 1f : -1f);
         }
         else
         {
-            dir = (Vector2)_gunItem.transform.right;
+            dir = (Vector2)_gunItem!.transform.right;
         }
 
         float len = BaldrProItemSystem.LaserRange;

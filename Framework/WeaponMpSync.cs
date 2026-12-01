@@ -52,16 +52,16 @@ public static class WeaponMpSync
     //   NetObjectRegistry.TryGetSyncInfo(knetid syncid, out SyncInfo si)
     //   ItemSync.TryGetItemSyncInfo(Item item, out SyncInfo si)  // 也可用，但 CUCoreLib
     //                                                            // 未封装 ItemSync，仍走反射
-    private static MethodInfo _tryGetByItem;
-    private static MethodInfo _getSyncInfoByItem;
-    private static MethodInfo _tryGetById;
-    private static PropertyInfo _syncIdProperty;
-    private static FieldInfo _syncIdField;
-    private static FieldInfo _knetidIdField;
-    private static PropertyInfo _itemProperty;
-    private static Type _knetidType;
-    private static Type _itemSyncType;
-    private static FieldInfo _clientLastInventoryStateField;
+    private static MethodInfo? _tryGetByItem;
+    private static MethodInfo? _getSyncInfoByItem;
+    private static MethodInfo? _tryGetById;
+    private static PropertyInfo? _syncIdProperty;
+    private static FieldInfo? _syncIdField;
+    private static FieldInfo? _knetidIdField;
+    private static PropertyInfo? _itemProperty;
+    private static Type? _knetidType;
+    private static Type? _itemSyncType;
+    private static FieldInfo? _clientLastInventoryStateField;
     private static bool _reflectionResolved;
     private static bool _reflectionAttempted;
     private static int _reflectionAttempts;
@@ -165,15 +165,15 @@ public static class WeaponMpSync
         if (_tryGetByItem == null && _getSyncInfoByItem == null) return null;
         try
         {
-            object syncInfo = null;
+            object? syncInfo = null;
             if (_getSyncInfoByItem != null)
             {
                 syncInfo = _getSyncInfoByItem.Invoke(null, new object[] { item });
             }
             else
             {
-                var parameters = new object[] { item, null };
-                if (!(bool)_tryGetByItem.Invoke(null, parameters) || parameters[1] == null) return null;
+                var parameters = new object?[] { item, null };
+                if (!(bool)_tryGetByItem!.Invoke(null, parameters) || parameters[1] == null) return null;
                 syncInfo = parameters[1];
             }
             if (syncInfo == null) return null;
@@ -181,16 +181,16 @@ public static class WeaponMpSync
             // Together 5.x 使用属性，旧版 KrokMP 使用同名字段。
             var knetidObj = _syncIdProperty != null
                 ? _syncIdProperty.GetValue(syncInfo, null)
-                : _syncIdField.GetValue(syncInfo);
+                : _syncIdField!.GetValue(syncInfo);
             if (knetidObj == null) return null;
-            var idObj = _knetidIdField.GetValue(knetidObj);
+            var idObj = _knetidIdField!.GetValue(knetidObj);
             return idObj != null ? (ushort?)Convert.ToUInt16(idObj) : null;
         }
         catch { return null; }
     }
 
     /// <summary>通过 syncId 查找本进程的物品镜像（服务器端用）。</summary>
-    public static Item FindItemBySyncId(ushort syncId)
+    public static Item? FindItemBySyncId(ushort syncId)
     {
         ResolveReflection();
         if (_tryGetById == null || _knetidType == null) return null;
@@ -198,9 +198,9 @@ public static class WeaponMpSync
         {
             // knetid 是 struct，需按构造函数 knetid(ushort) 装箱后传入
             var knetidInstance = Activator.CreateInstance(_knetidType, (ushort)syncId);
-            var parameters = new object[] { knetidInstance, null };
+            var parameters = new object?[] { knetidInstance, null };
             if (!(bool)_tryGetById.Invoke(null, parameters) || parameters[1] == null) return null;
-            return _itemProperty.GetValue(parameters[1]) as Item;
+            return _itemProperty!.GetValue(parameters[1]) as Item;
         }
         catch { return null; }
     }
@@ -318,7 +318,7 @@ public static class WeaponMpSync
         return false;
     }
 
-    private static void BroadcastFullState(Item onlyGun = null)
+    private static void BroadcastFullState(Item? onlyGun = null)
     {
         var holderForGun = onlyGun != null ? onlyGun.GetComponent<GunAttachmentHolder>() : null;
         var holders = onlyGun != null ? new[] { holderForGun } : UnityEngine.Object.FindObjectsOfType<GunAttachmentHolder>();
@@ -364,7 +364,7 @@ public static class WeaponMpSync
             bool hasState = (holder.attachmentIds != null && holder.attachmentIds.Count > 0)
                 || !string.IsNullOrEmpty(holder.currentMagId)
                 || gs.hasMag
-                || holder.noBatteryAttachments.Count > 0
+                || holder.noBatteryAttachments!.Count > 0
                 || holder.lasTacCharge < 1f
                 || holder.kleschCharge < 1f
                 || holder.baldrCharge < 1f
@@ -482,9 +482,9 @@ public static class WeaponMpSync
                 if (syncInfo == null) continue;
                 var knetidObj = _syncIdProperty != null
                     ? _syncIdProperty.GetValue(syncInfo, null)
-                    : _syncIdField.GetValue(syncInfo);
+                    : _syncIdField!.GetValue(syncInfo);
                 if (knetidObj == null) continue;
-                var idObj = _knetidIdField.GetValue(knetidObj);
+                var idObj = _knetidIdField!.GetValue(knetidObj);
                 if (idObj != null && Convert.ToUInt16(idObj) == syncId.Value)
                 {
                     arr.SetValue(null, i);
@@ -599,7 +599,7 @@ public static class WeaponMpSync
         var gun = item != null ? item.GetComponent<GunScript>() : null;
         var ammo = magazine != null ? magazine.GetComponent<AmmoScript>() : null;
         if (gun == null || ammo == null || gun.hasMag || ammo.itemType != AmmoScript.AmmoItemType.Magazine) return;
-        if (!GunLoadMagPatch.GunToMagMap.TryGetValue(item.id, out var allowed) || !allowed.Contains(magazine.id)) return;
+        if (!GunLoadMagPatch.GunToMagMap.TryGetValue(item!.id, out var allowed) || !allowed.Contains(magazine!.id)) return;
         gun.LoadMag(ammo);
     }
 
@@ -667,7 +667,7 @@ public static class WeaponMpSync
         Plugin.Log.LogInfo($"[WeaponMpSync] Broadcasted attach '{attachmentId}' for gun syncId={gsid.Value}.");
     }
 
-    private static void BroadcastTacticalState(Item gun, string attachmentId, int state)
+    private static void BroadcastTacticalState(Item gun, string? attachmentId, int state)
     {
         var gsid = GetSyncId(gun);
         if (gsid == null)
@@ -742,7 +742,7 @@ public static class WeaponMpSync
         return Vector2.Distance(sender.transform.position, item.transform.position) <= 3f;
     }
 
-    private static JToken HandleServerMessage(JToken payload)
+    private static JToken? HandleServerMessage(JToken payload)
     {
         try
         {
@@ -789,8 +789,8 @@ public static class WeaponMpSync
             {
                 "lm" => transactionGun != null && transactionGun.GetComponent<GunScript>()?.hasMag == true,
                 "em" => transactionGun != null && transactionGun.GetComponent<GunScript>()?.hasMag == false,
-                "ai" => transactionGun != null && transactionGun.GetComponent<GunAttachmentHolder>()?.attachmentIds.Contains(msg.Value<string>("a")) == true,
-                "ad" => transactionGun != null && transactionGun.GetComponent<GunAttachmentHolder>()?.attachmentIds.Contains(msg.Value<string>("a")) == false,
+                "ai" => transactionGun != null && transactionGun.GetComponent<GunAttachmentHolder>()?.attachmentIds.Contains(msg.Value<string>("a")!) == true,
+                "ad" => transactionGun != null && transactionGun.GetComponent<GunAttachmentHolder>()?.attachmentIds.Contains(msg.Value<string>("a")!) == false,
                 "ur" => transactionAmmo != null && transactionAmmo.rounds == beforeRounds - 1,
                 "tl" => transactionGun != null,
                 _ => false
@@ -894,7 +894,7 @@ public static class WeaponMpSync
     private static void ServerAttachInstall(JObject msg)
     {
         var gun = FindItemBySyncId(msg.Value<ushort>("gs"));
-        var attachmentId = msg.Value<string>("a");
+        var attachmentId = msg.Value<string>("a")!;
         var attachmentItem = FindItemBySyncId(msg.Value<ushort>("is"));
         if (gun == null || attachmentItem == null || !IsKnownAttachmentId(attachmentId))
         {
@@ -933,7 +933,7 @@ public static class WeaponMpSync
 
         if (WeaponExecution.IsAvailable)
         {
-            SuppressorSystem.AttachToGun(gun, attachmentItem);
+            SuppressorSystem.AttachToGun(gun, attachmentItem!);
             return;
         }
         if (holder == null)
@@ -1002,7 +1002,7 @@ public static class WeaponMpSync
             return;
         }
 
-        var id = msg.Value<string>("a");
+        var id = msg.Value<string>("a")!;
         if (!IsKnownAttachmentId(id))
         {
             Plugin.Log.LogWarning($"[WeaponMpSync] ServerAttachDetach rejected: '{id ?? "null"}' is not a known attachment.");
@@ -1121,7 +1121,7 @@ public static class WeaponMpSync
             if (string.Equals(partId, id, StringComparison.OrdinalIgnoreCase))
                 return true;
 
-        return GunAttachmentSlots.GetSlotType(id) switch
+        return GunAttachmentSlots.GetSlotType(id!) switch
         {
             AttachmentSlotType.None => false,
             AttachmentSlotType.Other => false,
@@ -1160,27 +1160,6 @@ public static class WeaponMpSync
         return pos;
     }
 
-    /// <summary>客机装弹匣后请求服务器销毁该弹匣镜像，避免背包/地上多出重复弹匣。</summary>
-    public static void ReportConsumeItem(Item item)
-    {
-        if (!WeaponExecution.IsMultiplayer || WeaponExecution.IsHost || WeaponExecution.IsServer) return;
-        var sid = GetSyncId(item);
-        if (sid == null) return;
-        SendToServer(new JObject { ["t"] = "ci", ["sid"] = sid.Value });
-    }
-
-    private static void ServerConsumeItem(JObject msg)
-    {
-        var item = FindItemBySyncId(msg.Value<ushort>("sid"));
-        if (item == null)
-        {
-            Plugin.Log.LogWarning($"[WeaponMpSync] ServerConsumeItem: item not found (sid={msg.Value<ushort>("sid")}).");
-            return;
-        }
-        Plugin.Log.LogInfo($"[WeaponMpSync] Server consumed item '{item.id}' (sid={msg.Value<ushort>("sid")}).");
-        try { UnityEngine.Object.Destroy(item.gameObject); }
-        catch (Exception ex) { Plugin.Log.LogWarning($"[WeaponMpSync] ServerConsumeItem destroy failed: {ex.Message}"); }
-    }
 
     private static void ServerMagState(JObject msg)
     {
@@ -1209,7 +1188,7 @@ public static class WeaponMpSync
             string oldVisual = string.Join("|", holder.attachmentIds) + ":" + holder.currentMagId;
             if (msg["att"] is JArray arr)
                 holder.attachmentIds = arr.OfType<JValue>()
-                    .Select(v => v.Value<string>())
+                    .Select(v => v.Value<string>()!)
                     .Where(s => !string.IsNullOrEmpty(s))
                     .ToList();
             holder.currentMagId = msg.Value<string>("mag") ?? "";
@@ -1221,7 +1200,7 @@ public static class WeaponMpSync
                 foreach (var tok in nbArr.OfType<JValue>())
                 {
                     var id = tok.Value<string>();
-                    if (!string.IsNullOrEmpty(id)) holder.noBatteryAttachments.Add(id);
+                    if (!string.IsNullOrEmpty(id)) holder.noBatteryAttachments.Add(id!);
                 }
             }
 
@@ -1312,7 +1291,7 @@ public static class WeaponMpSync
         ApplyTacticalState(gun, msg.Value<string>("a"), msg.Value<int>("m"));
     }
 
-    private static void ApplyTacticalState(Item gun, string id, int state)
+    private static void ApplyTacticalState(Item gun, string? id, int state)
     {
         if (gun == null || string.IsNullOrEmpty(id)) return;
         try
@@ -1353,7 +1332,7 @@ public static class WeaponMpSync
     private static void ClientAttachInstall(JObject msg)
     {
         var gun = FindItemBySyncId(msg.Value<ushort>("gs"));
-        var id = msg.Value<string>("a");
+        var id = msg.Value<string>("a")!;
         if (gun == null || string.IsNullOrEmpty(id))
         {
             Plugin.Log.LogWarning($"[WeaponMpSync] ClientAttachInstall: cannot find local gun for syncId={msg.Value<ushort>("gs")}.");
@@ -1382,7 +1361,7 @@ public static class WeaponMpSync
     private static void ClientAttachDetach(JObject msg)
     {
         var gun = FindItemBySyncId(msg.Value<ushort>("gs"));
-        var id = msg.Value<string>("a");
+        var id = msg.Value<string>("a")!;
         if (gun == null || string.IsNullOrEmpty(id))
         {
             Plugin.Log.LogWarning($"[WeaponMpSync] ClientAttachDetach: cannot find local gun for syncId={msg.Value<ushort>("gs")}.");
@@ -1542,7 +1521,7 @@ public static class WeaponMpSync
         Plugin.Log.LogWarning($"[WeaponMpSync] DestroyBoxAt: no weapon box found near {pos} (tried {string.Join("/", tried)}).");
     }
 
-    private static BuildingEntity FindBuildingAt(Vector2 pos, string buildingId)
+    private static BuildingEntity? FindBuildingAt(Vector2 pos, string buildingId)
     {
         var hits = Physics2D.OverlapCircleAll(pos, 1.5f);
         foreach (var hit in hits)
@@ -1554,7 +1533,7 @@ public static class WeaponMpSync
             return building;
         }
         // 精确匹配失败时退回最近匹配
-        BuildingEntity closest = null;
+        BuildingEntity? closest = null;
         var closestDist = float.MaxValue;
         foreach (var hit in hits)
         {

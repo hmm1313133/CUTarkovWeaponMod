@@ -54,7 +54,7 @@ public static class SuppressorSystem
     // ===== 配件状态查询 =====
 
     /// <summary>检查枪械是否装有指定配件。</summary>
-    public static bool IsAttachmentInstalled(Item gunItem, string attachmentId)
+    public static bool IsAttachmentInstalled(Item? gunItem, string attachmentId)
     {
         if (gunItem == null || string.IsNullOrEmpty(attachmentId)) return false;
         var holder = gunItem.GetComponent<GunAttachmentHolder>();
@@ -66,7 +66,7 @@ public static class SuppressorSystem
         => IsAttachmentInstalled(gunItem, HexagonAKMSuppressorItemSystem.ItemKey);
 
     /// <summary>检查枪械是否装有任一改装护木（MOE SL 等）。</summary>
-    public static bool IsHandguardInstalled(Item gunItem)
+    public static bool IsHandguardInstalled(Item? gunItem)
     {
         if (gunItem == null) return false;
         var holder = gunItem.GetComponent<GunAttachmentHolder>();
@@ -554,7 +554,7 @@ public static class SuppressorSystem
     /// 集中管理所有"原厂即可装瞄准镜"的枪械，避免逐个硬编码遗漏。
     /// 新枪原厂可装瞄准镜时，只需在此方法加一行。
     /// </summary>
-    public static bool IsGunSightExempt(Item gunItem)
+    public static bool IsGunSightExempt(Item? gunItem)
     {
         if (gunItem == null) return false;
         // M4A1：机匣顶部有皮卡汀尼导轨
@@ -595,7 +595,7 @@ public static class SuppressorSystem
     /// 倍镜是否已放大（IsZoomed/Mode>0）。
     /// 用于 AXMC 视野扩展判断：1x 档位（倍镜未放大）不激活视野扩展。
     /// </summary>
-    public static bool IsMagnifiedSightZoomed(Item gunItem)
+    public static bool IsMagnifiedSightZoomed(Item? gunItem)
     {
         if (gunItem == null) return false;
 
@@ -767,12 +767,12 @@ public static class SuppressorSystem
         => !string.IsNullOrEmpty(attachmentId) && AkmOnlySlotIds.Contains(attachmentId);
 
     /// <summary>判断枪是否为 AKM 系。</summary>
-    public static bool IsAkmGun(Item gunItem)
+    public static bool IsAkmGun(Item? gunItem)
         => gunItem != null
            && gunItem.id.IndexOf("akm", StringComparison.OrdinalIgnoreCase) >= 0;
 
     /// <summary>判断枪是否为 M4A1。</summary>
-    public static bool IsM4Gun(Item gunItem)
+    public static bool IsM4Gun(Item? gunItem)
         => gunItem != null
            && string.Equals(gunItem.id, M4A1ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
 
@@ -788,7 +788,7 @@ public static class SuppressorSystem
            && !IsHandguardInstalled(gunItem);
 
     /// <summary>判断枪是否为 SKS。</summary>
-    public static bool IsSksGun(Item gunItem)
+    public static bool IsSksGun(Item? gunItem)
         => gunItem != null
            && string.Equals(gunItem.id, SKSItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
 
@@ -798,7 +798,7 @@ public static class SuppressorSystem
            && string.Equals(gunItem.id, AXMCItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>判断枪是否为沙鹰（Desert Eagle）。</summary>
-    public static bool IsDeagleGun(Item gunItem)
+    public static bool IsDeagleGun(Item? gunItem)
         => gunItem != null
            && string.Equals(gunItem.id, DeagleItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
 
@@ -808,12 +808,12 @@ public static class SuppressorSystem
            && string.Equals(gunItem.id, Glock17ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>判断枪是否为 P90。</summary>
-    public static bool IsP90Gun(Item gunItem)
+    public static bool IsP90Gun(Item? gunItem)
         => gunItem != null
            && string.Equals(gunItem.id, P90ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>判断枪是否为 UMP45。</summary>
-    public static bool IsUmpGun(Item gunItem)
+    public static bool IsUmpGun(Item? gunItem)
         => gunItem != null
            && string.Equals(gunItem.id, UMP45ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
 
@@ -826,7 +826,7 @@ public static class SuppressorSystem
     /// P90 限制：原厂只能改装枪口（Attenuator 消音器）。
     /// 其他配件（瞄准镜/护木/后托/握把/防尘盖/弹匣槽等）P90 不可装。
     /// </summary>
-    public static bool IsAttachmentBlockedForP90(Item gun, string attachmentId)
+    public static bool IsAttachmentBlockedForP90(Item? gun, string attachmentId)
     {
         if (!IsP90Gun(gun)) return false;
         // P90 专属枪口消音器直接放行
@@ -844,7 +844,7 @@ public static class SuppressorSystem
     /// UMP 限制：原厂可安装前握把、枪口（UMP OEM）、战术设备（手电/激光），
     /// 以及除 Razor HD / PM II 之外的瞄准镜。
     /// </summary>
-    public static bool IsAttachmentBlockedForUmp(Item gun, string attachmentId)
+    public static bool IsAttachmentBlockedForUmp(Item? gun, string attachmentId)
     {
         if (!IsUmpGun(gun)) return false;
         // UMP 专属消音器直接放行
@@ -931,7 +931,7 @@ public static class SuppressorSystem
     /// 沙鹰限制：原厂即可安装瞄准镜和战术设备。
     /// 瞄准镜只能安装白名单（553全息 / MRS / 微型速瞄），与 UAS 白名单一致。
     /// </summary>
-    public static bool IsAttachmentBlockedForDeagle(Item gun, string attachmentId)
+    public static bool IsAttachmentBlockedForDeagle(Item? gun, string attachmentId)
     {
         if (!IsDeagleGun(gun)) return false;
         // 瞄准镜：仅白名单（553/MRS/微型速瞄）
@@ -982,7 +982,7 @@ public static class SuppressorSystem
     /// 装了 SKS MC 枪托后无附加安装位（不可安装手电、握把、瞄准镜、护木、M4后托等
     /// 依附于枪托的配件），但枪口装置等不依附于枪托的配件仍可安装。
     /// </summary>
-    public static bool IsAttachmentBlockedForSks(Item gun, string attachmentId)
+    public static bool IsAttachmentBlockedForSks(Item? gun, string attachmentId)
     {
         if (!IsSksGun(gun)) return false;
         // 已装 UAS / Tapco / WT0032-1 / SKS MC 套件
@@ -1068,7 +1068,7 @@ public static class SuppressorSystem
     /// 装了带 M-LOK 接口的护木（MOE SL/Viper/KAC RIS/SMR/2-15/LVOA-S）后可安装战术设备和前握把。
     /// 注意：2-15木制护木不可安装握把和战术设备（在 AttachToGun 单独拦截）。
     /// </summary>
-    public static bool IsAttachmentBlockedForM4(Item gun, string attachmentId)
+    public static bool IsAttachmentBlockedForM4(Item? gun, string attachmentId)
     {
         if (!IsM4Gun(gun)) return false;
         // 战术设备（手电/激光）与前握把：装了带 M-LOK 接口的护木后允许
@@ -1131,7 +1131,7 @@ public static class SuppressorSystem
     /// 提示文案应为「需先安装任一改装护木」，不要按下面 3 个代表 ID 枚举全部可选护木。
     /// 返回缺失的前提配件 ID 列表（已满足返回空列表）；返回集合逻辑不变。
     /// </summary>
-    public static List<string> GetForegripMissingPrereq(Item gunItem, string attachmentId)
+    public static List<string> GetForegripMissingPrereq(Item? gunItem, string attachmentId)
     {
         var missing = new List<string>();
         if (!IsForegripItem(attachmentId)) return missing;
@@ -1225,7 +1225,7 @@ public static class SuppressorSystem
     }
 
     /// <summary>枪上是否已装任一护木（排除 WASR，因 WASR 不可装战术设备/前握把）。</summary>
-    public static bool HasAnyHandguardExceptWasr(Item gunItem)
+    public static bool HasAnyHandguardExceptWasr(Item? gunItem)
     {
         var holder = gunItem?.GetComponent<GunAttachmentHolder>();
         if (holder == null || holder.attachmentIds == null) return false;
@@ -1249,7 +1249,7 @@ public static class SuppressorSystem
     }
 
     /// <summary>枪上是否已装任一后托（用于 Tapco INTRAFUSE 动态效果判断）。</summary>
-    public static bool HasAnyStock(Item gunItem)
+    public static bool HasAnyStock(Item? gunItem)
     {
         var holder = gunItem?.GetComponent<GunAttachmentHolder>();
         if (holder == null || holder.attachmentIds == null) return false;
@@ -1912,7 +1912,7 @@ public static class SuppressorSystem
     /// 本地创建会产生重复物品（客户端 Utils.Create 不注册网络同步）。
     /// 调用方已有 if (spawned != null) 守卫，返回 null 时自动跳过电量写回等后续逻辑。
     /// </summary>
-    private static GameObject SpawnDetachedAttachment(string id, Vector2 spawnPos, bool skipCreate)
+    private static GameObject? SpawnDetachedAttachment(string id, Vector2 spawnPos, bool skipCreate)
     {
         if (skipCreate) return null;
         return Utils.Create(id, spawnPos, 0f);
@@ -2004,7 +2004,7 @@ public static class SuppressorSystem
             // 关闭枪上的灯、移除控制器、重置电量（防止残留功能 / 不耗电问题）。
             if (string.Equals(id, LasTac2ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
             {
-                float savedCharge = holder.lasTacCharge;
+                float savedCharge = holder!.lasTacCharge;
                 if (savedCharge <= 0.01f) savedCharge = 0.01f; // 防止完全没电的不可用
                 var spawned = SpawnDetachedAttachment(id, spawnPos, skipCreate);
                 if (spawned != null)
@@ -2021,7 +2021,7 @@ public static class SuppressorSystem
             }
             else if (string.Equals(id, Klesch2UItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
             {
-                float savedCharge = holder.kleschCharge;
+                float savedCharge = holder!.kleschCharge;
                 if (savedCharge <= 0.01f) savedCharge = 0.01f;
                 var spawned = SpawnDetachedAttachment(id, spawnPos, skipCreate);
                 if (spawned != null)
@@ -2037,7 +2037,7 @@ public static class SuppressorSystem
             }
             else if (string.Equals(id, BaldrProItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
             {
-                float savedCharge = holder.baldrCharge;
+                float savedCharge = holder!.baldrCharge;
                 if (savedCharge <= 0.01f) savedCharge = 0.01f;
                 var spawned = SpawnDetachedAttachment(id, spawnPos, skipCreate);
                 if (spawned != null)
@@ -2053,7 +2053,7 @@ public static class SuppressorSystem
             }
             else if (string.Equals(id, TblItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
             {
-                float savedCharge = holder.tblCharge;
+                float savedCharge = holder!.tblCharge;
                 if (savedCharge <= 0.01f) savedCharge = 0.01f;
                 var spawned = SpawnDetachedAttachment(id, spawnPos, skipCreate);
                 if (spawned != null)
@@ -2140,7 +2140,7 @@ public static class SuppressorSystem
                     gsForSync != null ? gsForSync.roundsInMag : 0);
             }
             Sound.Play("drop", gun.transform.position);
-            Plugin.Log.LogInfo($"[Attachment] Detached '{id}' from '{gun.id}' ({holder.attachmentIds.Count} left).");
+            Plugin.Log.LogInfo($"[Attachment] Detached '{id}' from '{gun.id}' ({holder!.attachmentIds.Count} left).");
             // 失效瞄准时间缓存（配件变化影响瞄准速度）
             AimSystem.InvalidateAimTimeCache(gun);
             UpdateSuppressorVisual(gun);

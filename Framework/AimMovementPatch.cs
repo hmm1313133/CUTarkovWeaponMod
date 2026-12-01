@@ -61,7 +61,7 @@ public static class AimMovementPatch
         {
             var dead = new List<Body>();
             foreach (var kv in LastVelY)
-                if (kv.Key == null) dead.Add(kv.Key);
+                if (kv.Key == null) dead.Add(kv.Key!);
             foreach (var key in dead) LastVelY.Remove(key);
         }
     }

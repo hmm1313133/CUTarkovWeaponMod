@@ -1687,9 +1687,9 @@ public static class GunVisualComposer
                 if (layer.EraseLeftX.HasValue)
                 {
                     fEl = layer.EraseLeftX.Value;
-                    fEr = layer.EraseRightX.Value;
-                    fEb = layer.EraseBotY.Value;
-                    fEt = layer.EraseTopY.Value;
+                    fEr = layer.EraseRightX!.Value;
+                    fEb = layer.EraseBotY!.Value;
+                    fEt = layer.EraseTopY!.Value;
                 }
                 else
                 {
@@ -1818,7 +1818,7 @@ public static class GunVisualComposer
     /// </summary>
     private static Sprite AdjustPivot(Sprite src, float dx, float dy)
     {
-        if (src == null) return src;
+        if (src == null) return src!;
         var tex = src.texture;
         if (tex == null) return src;
         float normX = src.pivot.x / tex.width + dx;

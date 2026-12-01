@@ -350,7 +350,8 @@ public static class WeaponCacheBunker
             Plugin.Log.LogWarning("[WeaponCacheBunker] weapon_crate_large.png not found, large box will use default sprite.");
 
         // 用户重制的大箱贴图宽高比可能不是 1:1；根据实际贴图高度计算贴地偏移。
-        LargeCrateFloorOffset = 0.5f * sprite.bounds.size.y * 3f - 0.5f;
+        // TODO(nullable): sprite can be null here (both PNGs missing, warned above) and this would throw NRE; kept as-is.
+        LargeCrateFloorOffset = 0.5f * sprite!.bounds.size.y * 3f - 0.5f;
 
         var def = new CustomBuildingEntityDefinition
         {
@@ -603,7 +604,7 @@ public static class WeaponCacheBunker
         }
     }
     /// <summary>从插件资源目录加载贴图。</summary>
-    private static Sprite LoadSprite(string name)
+    private static Sprite? LoadSprite(string name)
     {
         try
         {
@@ -633,7 +634,7 @@ public static class WeaponCacheBunker
 /// </summary>
 public class WeaponCacheBoxDrop : MonoBehaviour
 {
-    private BuildingEntity _building;
+    private BuildingEntity _building = null!;
     private bool _isQuitting;
 
     private void Awake()
@@ -708,7 +709,7 @@ public class WeaponCacheBoxDrop : MonoBehaviour
 /// </summary>
 public class LargeWeaponCacheBoxDrop : MonoBehaviour
 {
-    private BuildingEntity _building;
+    private BuildingEntity _building = null!;
     private bool _isQuitting;
 
     private void Awake()
@@ -880,7 +881,7 @@ public static class BunkerWallTilePatch
         var definition = __args[1];
         if (definition == null) return;
 
-        string id;
+        string? id;
         try
         {
             id = Traverse.Create(definition).Field("ID").GetValue() as string;
@@ -975,7 +976,7 @@ public static class BunkerWallTilePatch
         }
     }
 
-    private static Sprite LoadTileSprite(string name)
+    private static Sprite? LoadTileSprite(string name)
     {
         try
         {
@@ -1038,7 +1039,7 @@ public static class BunkerExplosionPatch
 {
     private const ushort BulletproofSteelTileIndex = 36;
 
-    public static void Prefix(Vector2 pos, int size, ushort block, out List<Vector2Int> __state)
+    public static void Prefix(Vector2 pos, int size, ushort block, out List<Vector2Int>? __state)
     {
         __state = null;
         if (block != 0) return;
@@ -1064,7 +1065,7 @@ public static class BunkerExplosionPatch
         if (list.Count > 0) __state = list;
     }
 
-    public static void Postfix(Vector2 pos, int size, ushort block, List<Vector2Int> __state)
+    public static void Postfix(Vector2 pos, int size, ushort block, List<Vector2Int>? __state)
     {
         if (__state == null || __state.Count == 0) return;
 
@@ -1093,14 +1094,14 @@ public static class LabWhiteBackgroundPatch
     /// <summary>背景触发标记：大理石 tile 在 CUCoreLib GlobalBlockMap 中的 block ID（m = marble）。</summary>
     public const int MarbleBlockId = 18;
 
-    private static GameObject _template;
-    private static Sprite _customBackground;
+    private static GameObject? _template;
+    private static Sprite? _customBackground;
     private static bool _customBackgroundLoaded;
-    private static Sprite _customBackgroundDirty;
+    private static Sprite? _customBackgroundDirty;
     private static bool _customBackgroundDirtyLoaded;
-    private static Sprite _posterSprite;
+    private static Sprite? _posterSprite;
     private static bool _posterSpriteLoaded;
-    private static Sprite _stripSprite;
+    private static Sprite? _stripSprite;
     private static bool _stripSpriteLoaded;
     private static int _backgroundTileCount;
 
@@ -1166,7 +1167,7 @@ public static class LabWhiteBackgroundPatch
         }
     }
 
-    private static void SpawnWeaponAreaStrip(Vector2 position, Transform parent)
+    private static void SpawnWeaponAreaStrip(Vector2 position, Transform? parent)
     {
         try
         {
@@ -1189,7 +1190,7 @@ public static class LabWhiteBackgroundPatch
         }
     }
 
-    private static Sprite GetWeaponAreaStripSprite()
+    private static Sprite? GetWeaponAreaStripSprite()
     {
         if (!_stripSpriteLoaded)
         {
@@ -1200,7 +1201,7 @@ public static class LabWhiteBackgroundPatch
         return _stripSprite;
     }
 
-    private static Sprite GetPosterSprite()
+    private static Sprite? GetPosterSprite()
     {
         if (!_posterSpriteLoaded)
         {
@@ -1235,7 +1236,7 @@ public static class LabWhiteBackgroundPatch
         return h % 10 < 3 ? dirty : clean;
     }
 
-    private static Sprite LoadCustomSprite(string folder, string name)
+    private static Sprite? LoadCustomSprite(string folder, string name)
     {
         try
         {

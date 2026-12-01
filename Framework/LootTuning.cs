@@ -310,12 +310,12 @@ public static class LootTuning
 
     /// <summary>优先用公开 float 重载完成注册；旧版没有该重载时返回 false，由调用方走反射回退。</summary>
     public static bool TryRegisterWithFrequency(
-        string itemId, CUCoreLib.Data.CustomItemInfo info, Sprite icon, float frequency)
+        string itemId, CUCoreLib.Data.CustomItemInfo info, Sprite? icon, float frequency)
     {
         if (RegisterWithFloatMethod == null || info == null) return false;
         try
         {
-            RegisterWithFloatMethod.Invoke(null, new object[] { itemId, info, icon, frequency });
+            RegisterWithFloatMethod.Invoke(null, new object?[] { itemId, info, icon, frequency });
             PoolInjectionAvailable = true;
             NoteMode("fractional-api");
             return true;

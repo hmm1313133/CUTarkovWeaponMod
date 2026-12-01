@@ -292,7 +292,7 @@ public static class RedAreaBunker
         Plugin.Log.LogInfo($"[RedAreaBunker] Registered structure '{BunkerId}': {ok}");
     }
 
-    private static Sprite LoadSprite(string name)
+    private static Sprite? LoadSprite(string name)
     {
         try
         {
@@ -358,7 +358,7 @@ public class RedCardReaderDevice : MonoBehaviour
 /// <summary>装备物资箱：需要开锁。开锁成功（health 归零）或被破坏时从 4 个物资池中随机选 2~4 个池子掉落。</summary>
 public class EquipmentCrateDrop : MonoBehaviour
 {
-    private BuildingEntity _building;
+    private BuildingEntity _building = null!;
     private bool _isQuitting;
 
     private void Awake()
@@ -427,7 +427,7 @@ public class EquipmentCrateDrop : MonoBehaviour
 /// <summary>子弹箱：开启后随机掉落两个不同口径的满弹弹药盒。</summary>
 public class AmmoCrateDrop : MonoBehaviour
 {
-    private BuildingEntity _building;
+    private BuildingEntity _building = null!;
     private bool _opened;
 
     private void Awake()
@@ -494,12 +494,12 @@ public static class RedAreaBackgroundPatch
 {
     public const int RedBackgroundBlockId = 17; // n
 
-    private static GameObject _template;
-    private static Sprite _customBackground;
+    private static GameObject? _template;
+    private static Sprite? _customBackground;
     private static bool _customBackgroundLoaded;
-    private static Sprite _customBackgroundDirty;
+    private static Sprite? _customBackgroundDirty;
     private static bool _customBackgroundDirtyLoaded;
-    private static Sprite _stripSprite;
+    private static Sprite? _stripSprite;
     private static bool _stripSpriteLoaded;
     private static int _backgroundTileCount;
 
@@ -536,7 +536,7 @@ public static class RedAreaBackgroundPatch
         return false;
     }
 
-    private static void SpawnRedStrip(Vector2 position, Transform parent)
+    private static void SpawnRedStrip(Vector2 position, Transform? parent)
     {
         try
         {
@@ -559,7 +559,7 @@ public static class RedAreaBackgroundPatch
         }
     }
 
-    private static Sprite GetStripSprite()
+    private static Sprite? GetStripSprite()
     {
         if (!_stripSpriteLoaded)
         {
@@ -570,7 +570,7 @@ public static class RedAreaBackgroundPatch
     }
 
     /// <summary>加载 Red Area 红底白字长条贴图。</summary>
-    private static Sprite LoadRedStripSprite()
+    private static Sprite? LoadRedStripSprite()
     {
         try
         {
@@ -612,7 +612,7 @@ public static class RedAreaBackgroundPatch
         return h % 10 < 3 ? dirty : clean;
     }
 
-    private static Sprite LoadCustomSprite(string folder, string name)
+    private static Sprite? LoadCustomSprite(string folder, string name)
     {
         try
         {

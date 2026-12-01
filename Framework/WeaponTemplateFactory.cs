@@ -2,7 +2,6 @@ using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using CUCoreLib.Helpers;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 
@@ -35,7 +34,7 @@ internal static class WeaponTemplateFactory
             __result = existing;
             return false;
         }
-        if (!ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(id, out var prefabId)) return true;
+        if (!WeaponPrefabs.TryGetPrefab(id, out var prefabId)) return true;
         var prefab = VanillaPrefabFallback.Load(prefabId, out var usedId);
         if (prefab == null) throw new InvalidOperationException($"Weapon base prefab unavailable: {id}/{prefabId}");
         if (_root == null)

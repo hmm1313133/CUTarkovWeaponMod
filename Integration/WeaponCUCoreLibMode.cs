@@ -5,7 +5,6 @@ using CUCoreLib.Data;
 using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
 using CUCoreLib.Saving;
-using CUTarkovMedicalMod.Framework;
 using CUTarkovWeaponMod.Core;
 using CUTarkovWeaponMod.Framework;
 using HarmonyLib;
@@ -180,7 +179,7 @@ public sealed class WeaponCUCoreLibMode
                 // SpriteRenderer；GetInventorySprite() 也优先返回这张占位图。
                 // 结果：物品在背包和世界里都显示成占位图
                 // （实测症状：弹匣/子弹背包与世界贴图都错、枪械背包预览错乱，但功能全部正常）。
-                Sprite icon = null;
+                Sprite? icon = null;
                 if (itemTypeMap.TryGetValue(itemId, out var itemSystemType))
                 {
                     icon = ResolveIcon(itemSystemType, itemId);
@@ -214,7 +213,7 @@ public sealed class WeaponCUCoreLibMode
                 // --- 4. 注册到 CUCoreLib ItemRegistry ---
                 // 所有物品都传入解析到的图标（不能留 null，见步骤 2 的说明）；
                 // 护甲/胸挂等装备另行覆盖为各自的图标并设置 WornSprite。
-                Sprite registerIcon = icon;
+                Sprite? registerIcon = icon;
                 // 护甲插板 / 弹药盒：图标按物品 ID 区分，ItemSystem 里的 TryLoadIcon 带参数，
                 // 通用 ResolveIcon（只反射无参 TryLoadIcon）拿不到 → 之前 CUCoreLib 侧 Icon 为 null，
                 // 物品回退到基础预制体贴图（贴图错误）。这里逐个显式解析。
@@ -954,7 +953,7 @@ public sealed class WeaponCUCoreLibMode
             if (keyField == null || !keyField.IsLiteral) continue;
             var itemId = keyField.GetRawConstantValue() as string;
             if (!string.IsNullOrEmpty(itemId))
-                map[itemId] = type;
+                map[itemId!] = type;
         }
         return map;
     }
@@ -963,9 +962,9 @@ public sealed class WeaponCUCoreLibMode
     /// 图标兜底：取基础预制体自身的 SpriteRenderer 贴图。
     /// 用于 ItemSystem 没有可解析图标的情况，避免 CUCoreLib 把 null 图标替换成 MissingItem 占位图。
     /// </summary>
-    private static Sprite TryLoadBasePrefabSprite(string itemId)
+    private static Sprite? TryLoadBasePrefabSprite(string itemId)
     {
-        if (!ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemId, out var basePrefabId))
+        if (!WeaponPrefabs.TryGetPrefab(itemId, out var basePrefabId))
             return null;
 
         var prefab = VanillaPrefabFallback.Load(basePrefabId);
@@ -981,7 +980,7 @@ public sealed class WeaponCUCoreLibMode
     /// 注意：只匹配**无参**重载——部分 ItemSystem（护甲插板/弹药盒）的 TryLoadIcon 带参数，
     /// 若用 GetMethod 取到带参版本再以 null 参数调用会抛异常，导致图标静默丢失。
     /// </summary>
-    private static Sprite ResolveIcon(Type itemSystemType, string itemId)
+    private static Sprite? ResolveIcon(Type itemSystemType, string itemId)
     {
         // 单一物品表 + 官方 AssetLoader：按 PNG 尺寸归一化 PPU，取代 330 处手工 Sprite.Create。
         if (WeaponItems.TryGet(itemId, out var spec) && !string.IsNullOrEmpty(spec.IconFile))
@@ -1000,7 +999,7 @@ public sealed class WeaponCUCoreLibMode
         }
         catch (Exception ex)
         {
-            Plugin.Log.LogWarning(
+            Plugin.Log!.LogWarning(
                 $"[WeaponCUCoreLib] Failed to resolve icon for '{itemId}': {ex.Message}");
             return null;
         }

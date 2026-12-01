@@ -152,37 +152,6 @@ public static class IDEAItemSystem
 
     // === 时间衰减 ===
 
-    /// <summary>
-    /// 每帧调用（由 Plugin.Update 驱动）。
-    /// 检查本地玩家是否穿戴 IDEA 胸挂，若是则按时间衰减耐久。
-    /// 耐久归零时销毁物品（destroyAtZeroCondition = true）。
-    /// </summary>
-    public static void TickDecay()
-    {
-        // 衰减现在由游戏原生 Item.HandleDecay 通过 rotSpeed + decayInfo(NoDecayWhenNotWorn) 处理
-        return;
-        var cam = PlayerCamera.main;
-        if (cam == null) return;
-        var body = cam.body;
-        if (body == null) return;
-
-        var item = body.GetWearableBySlotID(WearSlotId);
-        if (item == null) return;
-        if (!item.id.Equals(ItemKey, StringComparison.OrdinalIgnoreCase)) return;
-
-        var newCondition = item.condition - DecayRatePerSecond * Time.deltaTime;
-
-        if (newCondition <= 0f)
-        {
-            Plugin.Log.LogInfo($"[IDEA] Shopping bag deteriorated to zero condition, destroying.");
-            item.condition = 0f;
-            UnityEngine.Object.Destroy(item.gameObject);
-        }
-        else
-        {
-            item.condition = newCondition;
-        }
-    }
 
     // === Icon ===
 

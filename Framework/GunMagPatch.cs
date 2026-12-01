@@ -2887,7 +2887,7 @@ public static class GunUnloadMagPatch
             else
             {
                 go.AddComponent<FreshItemDrop>();
-                body.AutoPickUpItem(newItem);
+                body!.AutoPickUpItem(newItem);
                 Plugin.Log.LogInfo($"[GunMagPatch] Spawned custom mag '{magId}' via AutoPickUpItem (rounds={rounds}).");
             }
 

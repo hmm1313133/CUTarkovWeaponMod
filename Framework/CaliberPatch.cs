@@ -215,7 +215,7 @@ public static class AmmoUnloadRoundPatch
         // 只处理"该弹匣确实在本地玩家身上"的调用；远程重放直接吞掉（主机侧由 ur 消息权威处理）。
         // 单机 / 未装 KrokMP 时 ShouldApplyUseEffect 恒为 true，行为完全不变。
         if (WeaponExecution.IsMultiplayer
-            && !WeaponExecution.ShouldApplyUseEffect(PlayerCamera.main?.body, magItem))
+            && !WeaponExecution.ShouldApplyUseEffect(PlayerCamera.main?.body!, magItem))
         {
             return false;
         }

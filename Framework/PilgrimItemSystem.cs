@@ -177,32 +177,6 @@ public static class PilgrimItemSystem
 
     // === 时间衰减 ===
 
-    public static void TickDecay()
-    {
-        // 衰减现在由游戏原生 Item.HandleDecay 通过 rotSpeed + decayInfo(NoDecayWhenNotWorn) 处理
-        return;
-        var cam = PlayerCamera.main;
-        if (cam == null) return;
-        var body = cam.body;
-        if (body == null) return;
-
-        var item = body.GetWearableBySlotID(WearSlotId);
-        if (item == null) return;
-        if (!item.id.Equals(ItemKey, StringComparison.OrdinalIgnoreCase)) return;
-
-        var newCondition = item.condition - DecayRatePerSecond * Time.deltaTime;
-
-        if (newCondition <= 0f)
-        {
-            Plugin.Log.LogInfo($"[Pilgrim] Backpack deteriorated to zero condition, destroying.");
-            item.condition = 0f;
-            UnityEngine.Object.Destroy(item.gameObject);
-        }
-        else
-        {
-            item.condition = newCondition;
-        }
-    }
 
     // === Icon ===
 

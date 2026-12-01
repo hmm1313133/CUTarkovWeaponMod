@@ -87,7 +87,7 @@ public static class WModLoc
         foreach (var prop in obj.Properties())
         {
             if (prop.Value.Type == JTokenType.String)
-                output[prop.Name] = (string)prop.Value;
+                output[prop.Name] = ((string?)prop.Value)!;
         }
     }
 }

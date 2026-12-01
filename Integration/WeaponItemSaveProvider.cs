@@ -172,7 +172,7 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
                 {
                     var savedHolder = item.GetComponent<GunAttachmentHolder>();
                     if (savedHolder == null) savedHolder = item.gameObject.AddComponent<GunAttachmentHolder>();
-                    savedHolder.currentMagId = savedMagId;
+                    savedHolder.currentMagId = savedMagId!;
                     int actualCapacity = GunUnloadMagPatch.GetMagCapacity(item);
                     if (actualCapacity > 0) gun.magCapacity = actualCapacity;
                 }
@@ -196,7 +196,7 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
             var magHolder = item.GetComponent<GunAttachmentHolder>();
             if (magHolder == null)
                 magHolder = item.gameObject.AddComponent<GunAttachmentHolder>();
-            magHolder.currentMagId = currentMagToken.Value<string>();
+            magHolder.currentMagId = currentMagToken.Value<string>()!;
         }
 
         // 恢复配件状态（安装顺序列表）
@@ -208,7 +208,7 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
                 holder = item.gameObject.AddComponent<GunAttachmentHolder>();
             holder.attachmentIds = attachments
                 .Where(t => t.Type == JTokenType.String)
-                .Select(t => t.Value<string>())
+                .Select(t => t.Value<string>()!)
                 .Where(s => !string.IsNullOrEmpty(s))
                 .ToList();
         }
@@ -269,7 +269,7 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
             foreach (var tok in noBatteryArr.OfType<JValue>())
             {
                 var id = tok.Value<string>();
-                if (!string.IsNullOrEmpty(id)) holder.noBatteryAttachments.Add(id);
+                if (!string.IsNullOrEmpty(id)) holder.noBatteryAttachments.Add(id!);
             }
         }
         // 变倍瞄具（HHS-1 / SpecterDR / Monstr 2x32）：恢复时挂上倍率控制器（无供电机制）

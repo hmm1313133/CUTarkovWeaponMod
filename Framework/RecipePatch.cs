@@ -631,7 +631,9 @@ public static class RecipePatch
                 resultCondition = 1f,
             },
             items = allItems,
+#pragma warning disable Harmony003 // false positive: this is Recipe.category in an object initializer, not a write to the parameter
             category = category,
+#pragma warning restore Harmony003
         };
 
         // SetUpRecipes 后处理循环会为每个 Recipe 设置 index = 列表位置，

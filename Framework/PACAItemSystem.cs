@@ -88,19 +88,6 @@ public static class PACAItemSystem
         Plugin.Log.LogInfo($"[PACA] CUCoreLib: WornSprite={customInfo.WornSprite != null}, Icon={customInfo.Icon != null}.");
     }
 
-    public static void TickDecay()
-    {
-        var cam = PlayerCamera.main;
-        if (cam == null) return;
-        var body = cam.body;
-        if (body == null) return;
-        var item = body.GetWearableBySlotID(WearSlotId);
-        if (item == null) return;
-        if (!item.id.Equals(ItemKey, StringComparison.OrdinalIgnoreCase)) return;
-        var newCondition = item.condition - DecayRatePerSecond * Time.deltaTime;
-        if (newCondition <= 0f) { item.condition = 0f; UnityEngine.Object.Destroy(item.gameObject); }
-        else { item.condition = newCondition; }
-    }
 
     private static Sprite? TryLoadIcon()
     {

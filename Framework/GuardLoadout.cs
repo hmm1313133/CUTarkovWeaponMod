@@ -2,7 +2,6 @@ using CUTarkovWeaponMod.Core;
 using System;
 using HarmonyLib;
 using UnityEngine;
-using CUTarkovMedicalMod.Framework;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -91,7 +90,7 @@ internal static class GuardLoadout
                     var holder = item.GetComponent<GunAttachmentHolder>()
                                  ?? item.gameObject.AddComponent<GunAttachmentHolder>();
                     var magId = GunLoadMagPatch.GetDefaultMagId(gunId);
-                    if (!string.IsNullOrEmpty(magId)) holder.currentMagId = magId;
+                    if (!string.IsNullOrEmpty(magId)) holder.currentMagId = magId!;
                 }
             }
 
@@ -169,7 +168,7 @@ internal static class GuardLoadout
 
     private static void Configure(Item item, string itemId)
     {
-        if (!ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemId, out var prefabName))
+        if (!WeaponPrefabs.TryGetPrefab(itemId, out var prefabName))
             return;
 
         var request = new WeaponGrantRequest(itemId, itemId, 1, "GuardDrop", prefabName);

@@ -36,7 +36,7 @@ public static class ToolSystem
     /// 检测玩家 body.slots 顶层是否持有指定工具物品（或任一已注册工具物品）。
     /// 检查范围：仅顶层槽位（与 GetAvailableAttachments 一致）。
     /// </summary>
-    public static bool HasTool(Body body, string toolItemId)
+    public static bool HasTool(Body? body, string toolItemId)
     {
         if (body == null) return false;
         try

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
-using CUTarkovMedicalMod.Framework;
 using CUTarkovWeaponMod.Core;
 using UnityEngine;
 
@@ -14,7 +13,7 @@ namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
 /// 枪械物品注册系统。
-/// 在启动时将枪械/弹匣/弹药注册到医疗mod的 ConsoleSpawnPatch 系统中。
+/// 在启动时注册枪械/弹匣/弹药的配置器与配件安装条件（v3 起不再依赖医疗 mod）。
 /// </summary>
 public static class WeaponItemRegistration
 {
@@ -53,21 +52,10 @@ public static class WeaponItemRegistration
         // 一致性断言：单一物品表条目数与 Prefab 完整性（fail-fast）
         ValidateWeaponCatalog();
 
-        // 1. 注册枪械/弹匣/弹药的预制体映射到 ConsoleSpawnPatch
-        var prefabs = ConsoleSpawnPatch.CustomItemPrefabs;
+        // v3 W1：预制体映射直接读 WeaponItems（WeaponPrefabs），生成回退与控制台补全由
+        // WeaponSpawnFallbackPatch / WeaponConsoleAutofillPatch 自己提供，不再写进医疗 mod 的字典。
 
-        // id→prefab 映射统一从 WeaponItems.All 派生，禁止再手写第二份逐行赋值。
-        foreach (var spec in WeaponItems.All)
-            prefabs[spec.Id] = spec.Prefab;
-
-        // 2. 设置外部物品配置器。医疗 mod 的委托仍是 MedicalGrantRequest，
-        // 这里做一次边界适配：转成自带的 WeaponGrantRequest 后再进入 219 个配置器。
-        // 这是全库唯一保留医疗类型编译期引用的地方（医疗 mod 保持不动）。
-        ConsoleSpawnPatch.ExternalItemConfigurer = (item, request) =>
-            ConfigureWeaponItem(item, new WeaponGrantRequest(
-                request.ItemKey, request.DisplayName, request.Count, request.Source, request.GameItemId));
-
-        // 3. 配件安装条件注册
+        // 1. 配件安装条件注册
         // MOE AKM 护木需要 Leatherman 工具钳才能安装
         ToolSystem.RegisterAttachmentRequiringLeatherman(MoeAkmItemSystem.ItemKey);
         // Hexagon AK 管状护木需要 Leatherman 工具钳才能安装

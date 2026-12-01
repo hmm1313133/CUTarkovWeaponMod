@@ -113,12 +113,12 @@ internal static class SourceRules
         });
 
         // ============================================================ 联机协议 / 常量
-        // v0.5.0 单一 SyncEnvelope(v3) 通道；武器侧把通道常量收敛到 WeaponIds。
-        runner.Add("sync: WeaponSync 必须 ver=3 且用 WeaponIds.Channel", () =>
+        // v3 W0：Core/WeaponSync.cs（SyncEnvelope v3）从未被调用，已删除；实际同步走 Framework/WeaponMpSync。
+        runner.Add("sync: 无调用方的 WeaponSync 通道已删除，不再有第二套传输层", () =>
         {
-            var s = src.Read("Core/WeaponSync.cs");
-            Check.Matches(s, @"CurrentVersion\s*=\s*3|\bver\s*=\s*3", "SyncEnvelope must stay v3");
-            Check.Contains(s, "WeaponIds.Channel", "channel must come from WeaponIds");
+            Check.False(src.HasProjectFile("Core/WeaponSync.cs"), "dead SyncEnvelope channel removed");
+            foreach (var kv in src.All)
+                Check.DoesNotContain(SourceIndex.CodeOnly(kv.Value), "WeaponSync.", kv.Key);
         });
 
         runner.Add("ids: WeaponIds 全局前缀必须是 cutarkovweapon", () =>
@@ -383,7 +383,7 @@ internal static class SourceRules
                 "test command must be wired into Initialize()");
             foreach (var api in new[]
                      {
-                         "TrySpawnCustomItem", "ReportBunkerBox", "SuppressLocalInventoryDrop",
+                         "WeaponPrefabs.TrySpawnNearPlayer", "ReportBunkerBox", "SuppressLocalInventoryDrop",
                          "ReportAttachInstall", "Capture(", "Restore(", "Tick()",
                      })
                 Check.Contains(s, api, "weapontest must actually trigger " + api);
@@ -441,6 +441,48 @@ internal static class SourceRules
             }
             Check.True(medicalRequestUsers.Count == 0,
                 "medical grant request leaked back into production code: " + string.Join(", ", medicalRequestUsers));
+        });
+
+        runner.Add("deps: v3 W1 不再引用医疗 mod（无 ProjectReference、无硬依赖、无医疗命名空间）", () =>
+        {
+            var csproj = SourceIndex.StripXmlComments(src.ReadProjectFile("CUTarkovWeaponMod.csproj"));
+            Check.DoesNotContain(csproj, "CUTarkovMedicalMod.csproj", "no ProjectReference to the medical mod");
+            var plugin = SourceIndex.CodeOnly(src.Read("Plugin.cs"));
+            Check.DoesNotMatch(plugin, @"tarkovmedicalmod"",\s*BepInDependency\.DependencyFlags\.HardDependency",
+                "medical mod must not be a hard dependency");
+            var offenders = new List<string>();
+            foreach (var kv in src.All)
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                if (Regex.IsMatch(code, @"(?m)^using CUTarkovMedicalMod") || code.Contains("ConsoleSpawnPatch.") ||
+                    code.Contains("MedicalGrantRequest"))
+                    offenders.Add(kv.Key);
+            }
+            Check.True(offenders.Count == 0, "medical mod types still referenced: " + string.Join(", ", offenders));
+            Check.Contains(src.ReadProjectFile("Core/WeaponGrantRequest.cs"), "class WeaponGrantRequest",
+                "self-owned grant request type must exist");
+            var prefabs = SourceIndex.CodeOnly(src.Read("Framework/WeaponPrefabs.cs"));
+            Check.Contains(prefabs, "WeaponItems.TryGet(itemId, out var spec)", "prefab mapping comes from the item table");
+            var fallback = SourceIndex.CodeOnly(src.Read("Framework/WeaponSpawnFallbackPatch.cs"));
+            Check.Contains(fallback, "[HarmonyPatch(typeof(Utils), nameof(Utils.Create)", "self-owned Utils.Create fallback");
+            Check.Contains(fallback, "[HarmonyPatch(typeof(ConsoleScript), nameof(ConsoleScript.RegisterSpawnEntities))]",
+                "self-owned spawn autofill");
+            var bunker = SourceIndex.CodeOnly(src.Read("Framework/BlueAreaBunker.cs"));
+            Check.Contains(bunker, "Chainloader.PluginInfos.ContainsKey(BlueAreaBunker.MedicalModGuid)",
+                "medical drops only when the medical mod is installed");
+        });
+
+        runner.Add("w0: 警告视为错误已开启，死代码已删除", () =>
+        {
+            var csproj = SourceIndex.StripXmlComments(src.ReadProjectFile("CUTarkovWeaponMod.csproj"));
+            Check.Contains(csproj, "<TreatWarningsAsErrors>true</TreatWarningsAsErrors>");
+            foreach (var f in new[] { "Core/WeaponSync.cs", "Core/WeaponStateSerializer.cs", "Core/WeaponUseAttribute.cs", "Core/WeaponMoodles.cs" })
+                Check.False(src.HasProjectFile(f), f + " deleted");
+            var all = string.Join("\n", src.All.Select(kv => SourceIndex.CodeOnly(kv.Value)));
+            foreach (var sym in new[] { "TickDecay(", "ReportConsumeItem", "ServerConsumeItem", "[WeaponUse(", "IWeaponEffectController" })
+                Check.DoesNotContain(all, sym, "dead symbol " + sym);
+            foreach (var kv in src.All)
+                Check.DoesNotMatch(SourceIndex.CodeOnly(kv.Value), @"#pragma warning disable CS86\d\d", kv.Key + ": no nullable suppressions");
         });
 
         // ============================================================ 多人客机 worldgen 权威守卫

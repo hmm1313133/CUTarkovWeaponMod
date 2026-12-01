@@ -147,7 +147,7 @@ public static class VanillaBlockPatch
     [HarmonyPatch(typeof(ItemLootPool), nameof(ItemLootPool.InitializePool))]
     public static class ItemLootPoolPatch
     {
-        private static System.Reflection.FieldInfo _cachedPoolField;
+        private static System.Reflection.FieldInfo? _cachedPoolField;
         private static bool _fieldSearchDone;
 
         [HarmonyPostfix]
@@ -183,7 +183,7 @@ public static class VanillaBlockPatch
         /// 获取 ItemLootPool 的战利池字典。
         /// 先尝试 "pool" 字段名，失败则按类型搜索所有静态字段。
         /// </summary>
-        private static Dictionary<string, List<string>> GetPoolDictionary()
+        private static Dictionary<string, List<string>>? GetPoolDictionary()
         {
             if (_cachedPoolField != null)
                 return _cachedPoolField.GetValue(null) as Dictionary<string, List<string>>;
@@ -408,12 +408,12 @@ public static class VanillaBlockPatch
                 {
                     if (id == "pistol")
                     {
-                        __result = GuardLoadout.SpawnGun(pos, rot);
+                        __result = GuardLoadout.SpawnGun(pos, rot)!;
                         return false;
                     }
                     if (id == "smallmagazine")
                     {
-                        __result = GuardLoadout.SpawnMag(pos, rot);
+                        __result = GuardLoadout.SpawnMag(pos, rot)!;
                         return false;
                     }
                 }

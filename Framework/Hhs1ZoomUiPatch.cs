@@ -148,7 +148,7 @@ public static class Hhs1ZoomUiPatch
             // ===== 倍率显示（所有变倍瞄具，zoom.png 背景）=====
             if (hasZoomSight)
             {
-                if (_cachedZoomGunId != handItem.GetInstanceID())
+                if (_cachedZoomGunId != handItem!.GetInstanceID())
                 {
                     _cachedZoomGunId = handItem.GetInstanceID();
                     _cachedZoomHhs = handItem.GetComponent<Hhs1Controller>();
@@ -309,7 +309,7 @@ public static class Hhs1ZoomUiPatch
             // - 其他 Direct 枪：播放各自的拉开枪栓音效（gun.customRack，无则回退原版）
             // - 其他 Mag 模式枪：播放该枪自定义卸弹匣音效（无自定义则回退原版）
             //   （若未安装弹匣则不播放插拔音效）
-            bool isSks = gunItem.id == SKSItemSystem.ItemKey;
+            bool isSks = gunItem!.id == SKSItemSystem.ItemKey;
             _hadMag = gun.hasMag;
             if (isSks || gun.feedType == GunScript.FeedType.Direct)
             {
@@ -367,7 +367,7 @@ public static class Hhs1ZoomUiPatch
             var gun = gunItem != null ? gunItem.GetComponent<GunScript>() : null;
             if (gun == null) return 0f;
 
-            bool isSks = gunItem.id == SKSItemSystem.ItemKey;
+            bool isSks = gunItem!.id == SKSItemSystem.ItemKey;
             if (isSks || gun.feedType == GunScript.FeedType.Direct)
             {
                 if (gun.customRack != null)

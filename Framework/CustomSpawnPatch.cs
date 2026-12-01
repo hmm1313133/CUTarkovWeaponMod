@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
-using CUTarkovMedicalMod.Framework;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -459,7 +458,7 @@ public static class CustomSpawnPatch
     {
         try
         {
-            if (!ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemKey, out var prefabName))
+            if (!WeaponPrefabs.TryGetPrefab(itemKey, out var prefabName))
             {
                 Plugin.Log.LogWarning($"[CustomSpawn] No prefab mapping for '{itemKey}'.");
                 return;
@@ -514,7 +513,7 @@ public static class CustomSpawnPatch
                     holder = item.gameObject.AddComponent<GunAttachmentHolder>();
                 var defaultMagId = GunLoadMagPatch.GetDefaultMagId(item.id);
                 if (!string.IsNullOrEmpty(defaultMagId))
-                    holder.currentMagId = defaultMagId;
+                    holder.currentMagId = defaultMagId!;
 
                 if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Gun '{itemKey}' spawned with magazine '{holder.currentMagId}', rounds={gun.roundsInMag}/{gun.magCapacity}.");
             }

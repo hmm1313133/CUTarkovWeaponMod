@@ -168,7 +168,7 @@ public sealed class LasTac2Controller : MonoBehaviour
             }
             // 开启/切换模式时播放原版手电开启音效（状态从关到开或模式变化）
             if (!_wasLit || _wasMode != _mode)
-                Sound.Play("flashlight", _gunItem.transform.position);
+                Sound.Play("flashlight", _gunItem!.transform.position);
         }
         else if (_light != null)
         {

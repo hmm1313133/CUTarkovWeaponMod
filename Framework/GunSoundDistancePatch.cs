@@ -16,7 +16,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// </summary>
 public static class GunSoundDistancePatch
 {
-    private static GunScript _currentGun;
+    private static GunScript? _currentGun;
 
     [HarmonyPatch(typeof(GunScript), nameof(GunScript.Update))]
     [HarmonyPrefix]

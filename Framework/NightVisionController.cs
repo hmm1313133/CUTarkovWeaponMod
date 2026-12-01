@@ -64,8 +64,6 @@ public static class NightVisionController
 
     private static AudioClip? _cachedToggleSound;
 
-    private static int _debugFrameCounter;
-
     public static bool IsNvgActive => _nvgActive;
 
     /// <summary>
