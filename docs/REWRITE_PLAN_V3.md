@@ -187,6 +187,40 @@ W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是
 
 ---
 
+## 八、进度
+
+### W0 清理与骨架：清理部分完成（2026-12-01，`ee27b4c`）
+
+- 284 个警告清零，开启 `TreatWarningsAsErrors`。修复方式只加 `?` / `!` 标注，没有新增判断或提前返回；
+  构建前后的 IL 逐条对比，除下面几项外没有指令差异：删除 3 个未使用字段
+  （`NightVisionController._debugFrameCounter`、`WeaponUpdateNotifier._totalBytes` / `_downloadedBytes`，
+  后者构造函数少了一条给未读字段赋 −1 的指令），编译器生成的异步状态机因此改名，三个静态数组换了数据地址（内容相同）。
+- `RecipePatch.cs:634` 的 Harmony003 是误报（对象初始化器的成员名与参数同名），局部抑制并注明原因。
+- 两处 `!` 可能掩盖已有的空引用，行为与 v2.1 相同，没有改：`WeaponCacheBunker.cs:353`（两张箱子图都缺失时）、
+  `GunMagPatch.cs:2890`（实际不会为空）。
+- 删除死代码：`Core/WeaponSync.cs`、`WeaponStateSerializer.cs`、`WeaponUseAttribute.cs`、`WeaponMoodles.cs`，
+  `WeaponMpSync.ReportConsumeItem` / `ServerConsumeItem`，23 个无调用方的 `TickDecay`（其中 PACA 那份不是空函数，但同样没有调用方）。
+- 分层骨架与结构性断言留到 W2 开始时与数据定义一起建，避免先建空目录。
+
+### W1 去掉医疗依赖：完成（2026-12-01，`ee27b4c`）
+
+- `Framework/WeaponPrefabs`：预制体映射与调试生成从物品表派生，取代医疗 mod 的 `ConsoleSpawnPatch.CustomItemPrefabs` / `TrySpawnCustomItem`。
+- `Framework/WeaponSpawnFallbackPatch`：自带 `Utils.Create` 生成回退与 spawn 指令补全，逻辑与医疗 v0.5 相同。
+- 删除医疗 mod 的 `ProjectReference`；`BepInDependency` 改为软依赖，只保证同时安装时医疗先加载。
+- 删除 `WeaponCatalogConsistency` 的第 5 项（反射读医疗 mod 的字典）。
+- 蓝区 SMU06 包只掉医疗物品，没装医疗 mod 时打开后不掉落（原来会生成不存在的物品并报错）。
+- 测试：静态 41 条、集成 16 条全绿（1 条按约定跳过）；集成测试确认 57 个补丁目标全部命中真实程序集。
+
+**实机验证清单（W0 / W1）**：
+1. 只装武器 mod（不装医疗 mod）：能启动、进世界；控制台 `spawn` 能补全并生成任意武器物品；`weapontest spawn` 正常。
+2. 同时装两个 mod：行为与 v2.1 相同（日志里医疗先于武器加载）；蓝区 SMU06 包照常掉落医疗物品。
+3. 只装武器 mod 时打开蓝区 SMU06 包：日志 `medical mod not installed, no drops`，没有报错。
+
+### 下一步
+
+W2（数据定义与一次性注册）是工作量最大的一步：约 200 个物品要先从 `CloneItemInfo` 方法体里提取真实数值。
+按第五节的顺序分批（食物、背包、钥匙卡 → 护甲 → 弹药与弹匣 → 枪），每批一个提交。
+
 ## 七、风险
 
 | 风险 | 应对 |
