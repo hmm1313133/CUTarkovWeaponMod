@@ -1,0 +1,207 @@
+# CUTarkovWeaponMod v3.0 重构方案
+
+**日期**：2026-12-01
+**状态**：草案，待确认（第六节列出需要决定的事项）
+**起点**：分支 `refactor/v2.1.0-cucorelib1.1` @ `759082e`，278 个生产 `.cs`、78,379 行；Release 构建 0 错误 284 警告（全部是可空性警告）；测试 39 条（静态）+ 16 条（加载真实 DLL 的集成测试）
+**依据**：本仓库源码、`docs/` 下四份审计、Together 5.5.5 / CUCoreLib 1.1 反编译源码，以及医疗 mod v0.6 的重写经验（`../docs/ARCHITECTURE_V2.md`、`../docs/REWRITE_PLAN_V0.6.md`）
+
+本文件只定方案，不改生产代码。实施中发现与本文件不符的事实，先改本文件再改代码。
+
+---
+
+## 一、现状
+
+### 1. 规模
+
+| 项 | 数量 |
+|---|---|
+| 物品（`Core/WeaponItemSpec.cs`） | 219 |
+| `Framework/*ItemSystem.cs` | 174 个文件；另有 35 个物品的类塞在 `GunMagPatch.cs`（14 种枪匣）、`AmmoItemSystem.cs`（10 种子弹）、M4 多类文件里 |
+| 手写 `Item.GlobalItems[...] =` | 175 个文件、252 处 |
+| `File.ReadAllBytes` / `Sprite.Create` | 142 / 174 个文件；共享的 `WeaponAssets` 加载器 0 处使用 |
+| 每个文件一份 `ResizeColliderToSprite` | 157 份 |
+| 最大的共享文件 | `SuppressorSystem.cs` 3,647 行、`GunMagPatch.cs` 3,007、`GunVisualComposer.cs` 1,832、`AmmoItemSystem.cs` 1,684、`WeaponMpSync.cs` 1,569 |
+
+### 2. 注册：每次 `Item.SetupItems` 注册三遍
+
+1. `Plugin.Awake` → `WeaponRegistrar`：219 个物品向 CUCoreLib `ItemRegistry` 注册**只有 id 的空壳**（`WeaponRegistrar.cs:86-98`）。物品表里的重量、价值、识别度是推断值，不敢写进去。
+2. CUCoreLib 的 `InjectItems` 把空壳写进 `Item.GlobalItems`。
+3. `WeaponItemRegistryPatch`（`WeaponItemRegistration.cs:663`）先把 219 个 id 从 `GlobalItems` 删掉，再调用 208 次 `EnsureRegisteredInItemTable`（每个文件用 `CloneItemInfo` 手写一份 `ItemInfo`），最后 `WeaponCUCoreLibMode.OnItemsSetup` 反射复制字段、按物品 id 走约 30 个 `if` 分支补图标，再注册一次。
+
+原因是**真实数值只存在 175 个 `CloneItemInfo` 方法体里**，物品表与代码已经漂移（例：`6b45` 表里重量 0.1、价值 10，`6B45ItemSystem.cs:37-40` 实际是 4.4、64；65 个物品用的是默认重量/价值）。`docs/REGISTRATION_TIMING_AUDIT.md` 推荐的「Awake 一次性官方注册」因此一直做不了。
+
+### 3. 配件数据分散在四个地方
+
+一个配件的数值在自己的 `*ItemSystem.cs`（1–5 个 `const` 倍率），但它的槽位、与哪把枪兼容、开火效果、贴图偏移分别硬编码在：
+
+- `SuppressorSystem.cs`：14 个 `HashSet<string>` 槽位表（`:264-743`）、5 个按枪的兼容函数（`:839-1057`）、`FireEffectsPatch` 里 79 段 `if (HasAttachment(X.ItemKey)) knockBack *= X.KnockBackMult`，引用 98 个物品类型。
+- `GunVisualComposer.cs`：86 处物品 id、104 次贴图加载、写死的像素偏移。
+- `M4VisualComposer.cs`：58 处物品 id。
+- `CaliberPatch.cs`：口径表 3 个字典。
+
+新增一个配件要改 4–5 个文件。
+
+### 4. 联机：与医疗 mod v0.5 同类的结构问题
+
+- **只有一个判断**：`WeaponExecution.IsAuthority`。没有「这次回调是施救者预测 / 主机权威 / 旁观重放」的区分，也不知道是谁开的枪。
+- **模拟里直接做表现**：主机上 `AttachToGun` 播放 `combine` 音效并刷新贴图（`SuppressorSystem.cs:1745`）；换匣补丁在同一处改状态、放音效、刷新贴图、广播（`GunMagPatch.cs:2635-2652`）。主机替客户端执行时，这些都发生在主机屏幕上。
+- **开火效果按本机玩家算**：`FireEffectsPatch` 的 `GetGunBody` 恒为 `PlayerCamera.main.body`（`SuppressorSystem.cs:2317`），连发的「枪口上跳」写到本机玩家手臂上，哪怕是在重放别人的射击。M4 长枪管扳机拦截会吞掉 Together 的重放并在主机屏幕上弹提示（`:2174-2203`）。
+- **两套传输层**：`WeaponMpSync.Register` 启动时选一次 Together 命名消息或 CUCoreLib 通道，发送时每次重新判断（`WeaponMpSync.cs:213-232` 与 `:712, 1482`），两边可能不一致（审计 R5）。`Core/WeaponSync.cs`（SyncEnvelope）完全没有调用方。
+- **Together 反射散在两个文件**：`TogetherMpTransport.cs:80-140`、`WeaponMpSync.cs:95-150, 460-490`。
+- **已核实的 Together 覆盖**（本方案新增的发现）：联机时 Together 用 `Body_CombineItems_MultiplayerPatch` 接管 `Body.CombineItems`，自己写了一份 `LoadMag`（`Body_CombineItems_MultiplayerPatch.cs:57-123`），**不调用** `GunScript.LoadMag`。所以本 mod 挂在 `GunScript.LoadMag` 上的两个补丁（`GunMagPatch.cs:2515` 枪匣白名单与 `currentMagId`、`CaliberPatch.cs:351` 口径检查）在联机拖拽装匣时都不执行，只剩 `Body.CanCombine`（`CaliberPatch.cs:377`）还在。这能解释审计里「联机装匣后匣型 / 容量不对」一类问题。
+- **地堡没有联机判断**：蓝区、红区读卡器和掉落在每台机器各执行一次（`BlueAreaBunker.cs:344-414`、`RedAreaBunker.cs:326-462`，审计 L9）。`GuardLoadout`（守卫死亡掉落）也没有。
+- `GAMEPLAY_AUDIT.md` B 档 13 项里，代码可直接确认的有 R1、R2、R3、R5、R6、R7、R23、R24、L9。
+
+Together 已经同步的枪械状态（不用本 mod 管）：射击判定与伤害（`GunScript_Fire_MultiplayerPatch`）、上膛 / 保险、`hasMag`、`roundsInMag`、膛内子弹、物品 `condition` 与电量。**Together 不同步**：`magCapacity`、`feedType`、`GunAttachmentHolder`（当前匣型、配件、配件电量）。这些必须由本 mod 复制。
+
+### 5. 存档
+
+- 物品状态通过 CUCoreLib `SaveRegistry.RegisterItemProvider("cutarkovweapon.runtime")` 保存（`WeaponCUCoreLibMode.cs:56`）：子弹数、匣内状态、当前匣型、配件 id、战术灯电量。
+- 与医疗 mod 第五节的调研一致：单机、QoL 存档槽、Together 主机按玩家嵌套存档（`mp_save/<pid>`）都会经过 CUCoreLib 的 SaveCoordinator，**身上的**枪都能保存；客机不存档，以主机为准。
+- **缺口一**：放在地上或世界容器里的枪没有配件 / 匣型数据（CUCoreLib 只遍历 Body，本 mod 没有 `IWorldSaveProvider`）。读档后变成裸枪。
+- **缺口二**：`CustomSpawnPatch` 的「已经掉落过」记录按实例 id 存在静态集合里，读档后为空，同一个容器可能再掉一次。
+- 同局断线重连：Together 把物品 GameObject 原样挂到隐藏的 `invholder` 上（`PlayerSavedState.cs:64-109`），组件不丢，**不需要**医疗 mod 那样的 ReconnectCache，但要实机确认。
+- `Core/WeaponStateSerializer.cs` 是死代码。
+
+### 6. 对医疗 mod 的依赖
+
+硬依赖（`Plugin.cs:16`、csproj `ProjectReference`、医疗 mod 的 `InternalsVisibleTo`），实际只用了 7 个文件里的 `ConsoleSpawnPatch`：
+
+- `CustomItemPrefabs`（11 处，往医疗 mod 的字典里写 219 个武器 id 再读回来）
+- `ExternalItemConfigurer`（让医疗 mod 的生成回退调用武器配置）
+- `TrySpawnCustomItem`（测试指令）
+
+医疗 v0.6 下这些仍能编译、行为正确，但这是借用别人的内部字典，没有必要。其余 `I18n`、`MedicalItems` 等已在 v2.1.0 去掉。`BlueAreaBunker.cs:33-40` 的掉落表写了医疗物品 id，医疗 mod 没装时会生成不存在的物品。
+
+### 7. 其他
+
+- 284 个警告全部是可空性（CS8600 242 处等），集中在 `GunMagPatch`、`SuppressorSystem`、`WeaponMpSync`、`GunVisualComposer`、`AmmoItemSystem`。
+- `AimZoomFovPatch.cs:23` 是本 mod 唯一的 Transpiler。
+- `Core/WeaponUseAttribute.cs` 的 `[WeaponUse]` / `[WeaponEffect]` 从医疗 v0.5 移植过来，没有任何物品使用。
+- 22 个文件里有直接 `return` 的空 `TickDecay()`。
+- 没有自定义小游戏，医疗 mod 修过的 `minigame_ids` 问题不适用。
+
+---
+
+## 二、目标
+
+1. **物品是数据**：219 个物品的数值、槽位、兼容规则、开火效果、贴图偏移都在一处定义；删除 174 个 `*ItemSystem.cs`。
+2. **注册一次**：在 `Plugin.Awake` 用 CUCoreLib 官方注册表注册完整的 `CustomItemInfo`，不再写 `Item.GlobalItems`、不再 `CloneItemInfo`、不再 patch 模板工厂（CUCoreLib 1.1 能表达的部分）。
+3. **联机分层**：与医疗 v0.6 相同的回调角色判定；数值只在主机改；音效、贴图、提示只在本机；所有 Together 反射集中在一个文件。
+4. **独立于医疗 mod**：去掉硬依赖与 `ProjectReference`。
+5. **数值不变**：照搬现有代码的常量（不是注释、不是物品表里的推断值），每个物品有数值核对测试。
+6. **每一步**：Release 构建 0 错误 0 警告、测试全绿、提交并推送；联机相关步骤附实机验证清单。
+
+不在范围内：调整平衡、新增物品、改动美术资源。
+
+---
+
+## 三、分层
+
+沿用医疗 v0.6 的分层，按枪械需要调整：
+
+```
+Core/Defs/          纯数据（测试工程直接编译）：物品、枪、匣、弹、配件、护甲、背包、食物、钥匙卡
+Core/Rules/         纯逻辑：配件兼容、槽位、开火倍率汇总、口径匹配、回调角色、字段同步分类
+Runtime/Compat/     唯一接触 Together 内部的地方（命名消息、物品 netId、发送者 Body）
+Runtime/Invocation/ 判定回调角色；唯一的使用回调表
+Runtime/Simulation/ 只在主机改数值：装卸配件、装卸匣、上弹、开火倍率、护甲、地堡掉落
+Runtime/Replication/ 主机 → 客户端复制 Together 不管的枪械状态（匣型、配件、配件电量、容量、供弹方式）
+Runtime/Presentation/ 每台机器只为本机：枪械贴图合成、音效、瞄具缩放、夜视、提示、改枪面板
+Runtime/Interaction/ 改枪面板、钥匙卡读卡器等需要玩家操作的入口：只在操作者本机打开，结果作为请求交给主机
+```
+
+### 回调角色
+
+与医疗 v0.6 `InvocationRules` 相同（单机 / 施救者预测 / 主机权威 / 旁观重放），另加一条枪械特有的判定：
+**射击的发起者**。Together 的射击重放在其他机器上调用 `GunScript.Fire`（`GunScript_Fire_MultiplayerPatch.cs:511-548`），
+开火效果补丁需要知道这把枪握在谁手里（持枪 Body），而不是取 `PlayerCamera.main.body`。
+
+### 数值写入
+
+- 原版字段只在 `Runtime/Simulation/FieldWrites.cs` 写，并登记 Together 是否同步（`roundsInMag` 同步，`magCapacity` 不同步，等等）。
+- `GunScript` 上 Together 不同步的字段（`magCapacity`、`feedType`）与 `GunAttachmentHolder` 的内容由主机写入后，经 Replication 层下发。
+
+---
+
+## 四、数据模型
+
+按审计结果，219 个物品里约 190 个是纯数据，约 20 个需要一个小的命名钩子，约 10 个需要真正的代码。
+
+| 类别 | 物品数 | 定义 | 需要的代码 |
+|---|---|---|---|
+| 枪 | 15 | 弹容、口径、射速、后坐、伤害、音量、散布、耗损、供弹方式、射击模式、枪口偏移、音效文件、无匣贴图 | M4A1 弹鼓贴图、SKS 贴图两个命名钩子 |
+| 弹匣 | 20（含 14 个枪匣） | 弹容、口径、适用枪、图标 | 卸弹回调共用一个 |
+| 子弹 / 弹盒 | 20 | 口径、弹种、盒装数量 | 无 |
+| 配件 | 约 100（含 M4 零件） | 槽位、适用枪（规则表）、开火倍率（后坐 / 散布 / 瞄准 / 音量 / 耗损 / 伤害 / 噪声 / 耐久）、贴图层与偏移 | TapcoIntrafuse 的条件倍率一个钩子 |
+| 瞄具 / 灯 / 激光 | 12 | 缩放档位、耗电、激光参数 | 一个通用控制器（取代 8 个几乎相同的 `*Controller`） |
+| 护甲 / 插板 / 头盔 / 面罩 | 42 | 护甲值、耐久损失、保温、容器、可同时占用的槽位、视觉偏移 | 一个通用的「同时占用胸挂槽」补丁（取代 10 个 `*DualSlotPatch`） |
+| 背包 | 11 | 容器参数 | 无（删除空的 `TickDecay`） |
+| 夜视 / 热成像 / 耳机 | 6 | 需要的头盔、耗电、听觉参数 | 一个通用的「需要头盔」补丁（取代 3 个） |
+| 食物 | 11 | 饱食、水分、心情、次数、音效 | 无 |
+| 钥匙卡 | 3 | 对应地堡 | 无 |
+| 近战 / 工具 | 4 | — | RedRebel 跳跃补丁、修枪工具、多用刀（真正的代码，保留为命名钩子） |
+
+### 关键：从代码提取真实数值
+
+物品表现有的重量 / 价值 / 识别度 / 刷新率是推断值，**不能用**。每一批迁移先做一件事：
+用只读子代理逐个读取 `*ItemSystem.cs` 的 `CloneItemInfo` / `EnsureRegisteredInItemTable` / `ConfigureSpawnedItem` 与常量，
+把**运行时实际生效**的值写进数据定义，并在测试里写死这些旧值核对。物品表里与代码不一致的值以代码为准，差异列进本文件附录。
+
+### 配件规则表
+
+`SuppressorSystem` 里的 14 个槽位集合和 5 个按枪兼容函数改成一张表：
+「配件 id → 槽位、允许的枪（或枪的类别）、互斥关系」。
+`FireEffectsPatch` 的 79 段 `if` 改成「遍历这把枪上的配件，乘上各自定义的倍率」，规则写成纯函数，测试用 v0.5 的组合逐项核对
+（每把枪抽几种典型配件组合，核对汇总后的后坐 / 散布 / 伤害与现在的代码一致）。
+
+---
+
+## 五、步骤
+
+每一步结束：Release 构建 0 错误 0 警告、两套测试全绿、提交并推送。标注「需双端日志」的步骤附实机验证清单。
+
+| 步骤 | 内容 | 完成标准 |
+|---|---|---|
+| **W0 清理与骨架** | 新分支 `rewrite/v3`。消除 284 个可空性警告（不改行为）；删除死代码（`WeaponSync`、`WeaponStateSerializer`、`WeaponUseAttribute`、空 `TickDecay`、`ReportConsumeItem`、`ConfigureNetworkItem`）；建立 `Core/Defs`、`Core/Rules`、`Runtime/*` 骨架与结构性断言（先红灯） | 0 警告；断言就位：模拟层不调用表现；只有 `Runtime/Compat` 引用 Together；`Core/` 不引用引擎；原版字段只在 `FieldWrites` 写 |
+| **W1 去掉医疗依赖** | 自带 prefab 映射（从物品表派生）、自带生成回退（取代借用医疗 mod 的 `UtilsCreateFallbackPatch`）、测试指令改用 `Utils.Create`；删 `ProjectReference` 与硬依赖；蓝区掉落里的医疗物品改为「装了医疗 mod 才掉」 | 单独安装武器 mod 能启动、能生成全部 219 个物品；装医疗 mod 时行为不变 |
+| **W2 数据定义与一次性注册**（需双端日志） | 按类别分批：食物、背包、钥匙卡 → 护甲 / 头盔 → 子弹 / 弹盒 / 弹匣 → 枪。每批先提取真实数值、写数据定义与核对测试，再改为在 `Awake` 注册完整 `CustomItemInfo`，删除对应文件。全部迁完后删除 `WeaponItemRegistryPatch` 的删除重建、`OnItemsSetup`、`WeaponTemplateFactory`（若 CUCoreLib 1.1 有对应能力；没有则保留并写明原因） | 每批数值核对测试通过；`Item.GlobalItems[...] =` 写入为 0；启动只注册一次 |
+| **W3 配件规则** | 配件改为数据 + 规则表；`FireEffectsPatch`、`GunVisualComposer`、`M4VisualComposer`、`CaliberPatch` 改为读定义；删除剩余的配件 `*ItemSystem.cs` | 组合核对测试通过；新增一个配件只需加一条定义 |
+| **W4 联机分层**（需双端日志） | `Runtime/Compat/TogetherCompat` 收拢两处反射；只保留 Together 命名消息一条传输；回调角色判定；装卸配件 / 装卸匣 / 卸弹作为请求发给主机，主机执行后复制；音效、贴图、提示移到表现层只在本机；开火效果按持枪 Body 计算；**处理 Together 接管 `CombineItems` 的问题**：在 Together 的 `LoadMag` 之后挂补丁（或在 `Body.CombineItems` 层）做匣型白名单、口径检查和 `currentMagId` 更新；地堡、守卫掉落只在主机执行 | B 档 R1–R7、R23、R24、L9 逐项关闭或写明实机结论；主机屏幕不出现客户端操作的音效 / 提示 |
+| **W5 存档补齐**（需双端日志） | 世界里的枪：用 CUCoreLib 的世界存档 provider 保存地上 / 容器里枪的配件与匣型；掉落记录改为存进世界状态（不再按实例 id 放静态集合） | 地上放一把改装过的枪，存档读档后配件仍在；同一个容器读档后不再重复掉落 |
+| **W6 收尾** | 删除 `Framework/` 下剩余旧文件；更新 README、ITEMS.md、CHANGELOG；版本号 3.0.0 | 所有结构性断言全绿；单机与联机回归清单通过 |
+
+W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是工作量最大的一步（约 200 个物品的数值提取）。
+
+---
+
+## 六、需要确认的事项
+
+1. **版本号与分支**：建议 `rewrite/v3`、版本 3.0.0（GUID `com.yourname.cu.tarkovweaponmod` 不变，存档 key 是否沿用 `cutarkovweapon.runtime` 见第 3 条）。
+2. **去掉对医疗 mod 的硬依赖**：建议去掉。之后两个 mod 可以单独安装，只在蓝区掉落里互相感知。
+3. **旧存档**：建议旧档里的枪械状态继续读取（存档 provider 的 key 与字段不变，读档时转换），因为丢失的是玩家改装好的枪，比医疗效果丢失影响大。如果接受「旧档只要求不崩溃」，W2 / W5 可以更简单。
+4. **注释与代码不一致时以代码为准**：沿用医疗 mod 的约定，差异列进附录，不在重构中顺手修正。如果有想借机调整的数值，需要单独列出。
+5. **可空性警告**：建议在 W0 一次清掉并开启「警告视为错误」，防止回潮。
+
+---
+
+## 七、风险
+
+| 风险 | 应对 |
+|---|---|
+| 数值提取遗漏（约 200 个物品，大部分数值在方法体里） | 只读子代理按批提取，每个物品一条核对测试；物品表推断值一律不用 |
+| 配件组合多，规则表与现在的硬编码不等价 | 每把枪选典型组合，核对汇总倍率；兼容规则逐个函数迁移并保留原函数的测试用例 |
+| CUCoreLib 1.1 表达不了某些物品（例如需要 `TemplateItemId` 的模板） | 在本文件记录，保留最小的补丁并测试；不强行迁移 |
+| Together 接管 `CombineItems` 的修复依赖 Together 内部实现 | 补丁目标只在 `TogetherCompat` 解析，版本不匹配时跳过并在启动报告里写明 |
+| 联机行为无法静态验证 | W2、W4、W5 各需要一份双端日志；拿到日志前不进入下一步的联机部分 |
+| 与医疗 mod 并行开发 | W1 之后两个 mod 不再共享代码；医疗 mod 的 R5 与武器 mod 的改动互不阻塞 |
+
+---
+
+## 附录 A：数值差异（迁移时补全）
+
+迁移每一批时，在这里记录「物品表 / 注释」与「代码实际值」不一致的项，以代码为准。已知一例：
+
+| 物品 | 物品表 | 代码（采用） |
+|---|---|---|
+| 6b45 | 重量 0.1、价值 10 | 重量 4.4、价值 64、识别 5（`6B45ItemSystem.cs:37-41`） |
