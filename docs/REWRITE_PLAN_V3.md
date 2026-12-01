@@ -1,7 +1,7 @@
 # CUTarkovWeaponMod v3.0 重构方案
 
 **日期**：2026-12-01
-**状态**：草案，待确认（第六节列出需要决定的事项）
+**状态**：已确认（2026-12-01，决定见第六节），待实施
 **起点**：分支 `refactor/v2.1.0-cucorelib1.1` @ `759082e`，278 个生产 `.cs`、78,379 行；Release 构建 0 错误 284 警告（全部是可空性警告）；测试 39 条（静态）+ 16 条（加载真实 DLL 的集成测试）
 **依据**：本仓库源码、`docs/` 下四份审计、Together 5.5.5 / CUCoreLib 1.1 反编译源码，以及医疗 mod v0.6 的重写经验（`../docs/ARCHITECTURE_V2.md`、`../docs/REWRITE_PLAN_V0.6.md`）
 
@@ -163,25 +163,27 @@ Runtime/Interaction/ 改枪面板、钥匙卡读卡器等需要玩家操作的�
 
 | 步骤 | 内容 | 完成标准 |
 |---|---|---|
-| **W0 清理与骨架** | 新分支 `rewrite/v3`。消除 284 个可空性警告（不改行为）；删除死代码（`WeaponSync`、`WeaponStateSerializer`、`WeaponUseAttribute`、空 `TickDecay`、`ReportConsumeItem`、`ConfigureNetworkItem`）；建立 `Core/Defs`、`Core/Rules`、`Runtime/*` 骨架与结构性断言（先红灯） | 0 警告；断言就位：模拟层不调用表现；只有 `Runtime/Compat` 引用 Together；`Core/` 不引用引擎；原版字段只在 `FieldWrites` 写 |
+| **W0 清理与骨架** | 新分支 `rewrite/v3`。消除 284 个可空性警告（不改行为）并开启警告视为错误；删除死代码（`WeaponSync`、`WeaponStateSerializer`、`WeaponUseAttribute`、空 `TickDecay`、`ReportConsumeItem`、`ConfigureNetworkItem`）；建立 `Core/Defs`、`Core/Rules`、`Runtime/*` 骨架与结构性断言（先红灯） | 0 警告；断言就位：模拟层不调用表现；只有 `Runtime/Compat` 引用 Together；`Core/` 不引用引擎；原版字段只在 `FieldWrites` 写 |
 | **W1 去掉医疗依赖** | 自带 prefab 映射（从物品表派生）、自带生成回退（取代借用医疗 mod 的 `UtilsCreateFallbackPatch`）、测试指令改用 `Utils.Create`；删 `ProjectReference` 与硬依赖；蓝区掉落里的医疗物品改为「装了医疗 mod 才掉」 | 单独安装武器 mod 能启动、能生成全部 219 个物品；装医疗 mod 时行为不变 |
 | **W2 数据定义与一次性注册**（需双端日志） | 按类别分批：食物、背包、钥匙卡 → 护甲 / 头盔 → 子弹 / 弹盒 / 弹匣 → 枪。每批先提取真实数值、写数据定义与核对测试，再改为在 `Awake` 注册完整 `CustomItemInfo`，删除对应文件。全部迁完后删除 `WeaponItemRegistryPatch` 的删除重建、`OnItemsSetup`、`WeaponTemplateFactory`（若 CUCoreLib 1.1 有对应能力；没有则保留并写明原因） | 每批数值核对测试通过；`Item.GlobalItems[...] =` 写入为 0；启动只注册一次 |
 | **W3 配件规则** | 配件改为数据 + 规则表；`FireEffectsPatch`、`GunVisualComposer`、`M4VisualComposer`、`CaliberPatch` 改为读定义；删除剩余的配件 `*ItemSystem.cs` | 组合核对测试通过；新增一个配件只需加一条定义 |
 | **W4 联机分层**（需双端日志） | `Runtime/Compat/TogetherCompat` 收拢两处反射；只保留 Together 命名消息一条传输；回调角色判定；装卸配件 / 装卸匣 / 卸弹作为请求发给主机，主机执行后复制；音效、贴图、提示移到表现层只在本机；开火效果按持枪 Body 计算；**处理 Together 接管 `CombineItems` 的问题**：在 Together 的 `LoadMag` 之后挂补丁（或在 `Body.CombineItems` 层）做匣型白名单、口径检查和 `currentMagId` 更新；地堡、守卫掉落只在主机执行 | B 档 R1–R7、R23、R24、L9 逐项关闭或写明实机结论；主机屏幕不出现客户端操作的音效 / 提示 |
-| **W5 存档补齐**（需双端日志） | 世界里的枪：用 CUCoreLib 的世界存档 provider 保存地上 / 容器里枪的配件与匣型；掉落记录改为存进世界状态（不再按实例 id 放静态集合） | 地上放一把改装过的枪，存档读档后配件仍在；同一个容器读档后不再重复掉落 |
+| **W5 存档补齐**（需双端日志） | 新存档 key `cutarkovweapon.item.v3`（旧档不转换）。世界里的枪：用 CUCoreLib 的世界存档 provider 保存地上 / 容器里枪的配件与匣型；掉落记录改为存进世界状态（不再按实例 id 放静态集合） | 地上放一把改装过的枪，存档读档后配件仍在；同一个容器读档后不再重复掉落；v2.1 旧档能读取不报错 |
 | **W6 收尾** | 删除 `Framework/` 下剩余旧文件；更新 README、ITEMS.md、CHANGELOG；版本号 3.0.0 | 所有结构性断言全绿；单机与联机回归清单通过 |
 
 W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是工作量最大的一步（约 200 个物品的数值提取）。
 
 ---
 
-## 六、需要确认的事项
+## 六、已确认的决定（2026-12-01）
 
-1. **版本号与分支**：建议 `rewrite/v3`、版本 3.0.0（GUID `com.yourname.cu.tarkovweaponmod` 不变，存档 key 是否沿用 `cutarkovweapon.runtime` 见第 3 条）。
-2. **去掉对医疗 mod 的硬依赖**：建议去掉。之后两个 mod 可以单独安装，只在蓝区掉落里互相感知。
-3. **旧存档**：建议旧档里的枪械状态继续读取（存档 provider 的 key 与字段不变，读档时转换），因为丢失的是玩家改装好的枪，比医疗效果丢失影响大。如果接受「旧档只要求不崩溃」，W2 / W5 可以更简单。
-4. **注释与代码不一致时以代码为准**：沿用医疗 mod 的约定，差异列进附录，不在重构中顺手修正。如果有想借机调整的数值，需要单独列出。
-5. **可空性警告**：建议在 W0 一次清掉并开启「警告视为错误」，防止回潮。
+| # | 问题 | 决定 | 对方案的影响 |
+|---|---|---|---|
+| 1 | 版本号与分支 | 新分支 `rewrite/v3`，版本 3.0.0；GUID `com.yourname.cu.tarkovweaponmod` 不变 | — |
+| 2 | 对医疗 mod 的硬依赖 | 去掉 | W1 执行；两个 mod 可单独安装，只在蓝区掉落里检测医疗 mod 是否安装 |
+| 3 | 旧存档 | 不考虑。旧档只要求不崩溃，枪械状态可以丢失 | 存档 provider 换新 key `cutarkovweapon.item.v3`，字段按新数据模型设计，不写旧格式转换；旧 key `cutarkovweapon.runtime` 不再读取（CUCoreLib 对不认识的 key 只记警告） |
+| 4 | 注释与代码不一致 | 以代码为准 | 差异列进附录 A，不在重构中修正；物品表里的推断值一律不用 |
+| 5 | 可空性警告 | W0 一次清掉，并开启「警告视为错误」 | csproj 加 `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`，之后每一步都必须 0 警告才能构建 |
 
 ---
 
