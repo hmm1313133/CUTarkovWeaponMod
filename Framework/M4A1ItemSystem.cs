@@ -285,7 +285,7 @@ public static class M4A1ItemSystem
 
         var holder = gunItem.GetComponent<GunAttachmentHolder>();
         bool isDrum = holder != null
-            && holder.currentMagId.Equals(M4A1Mag560ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+            && holder.currentMagId.Equals("mag560", StringComparison.OrdinalIgnoreCase);
 
         Sprite? withMag = isDrum
             ? (TryLoadDrumIconPublic() ?? TryLoadIcon())

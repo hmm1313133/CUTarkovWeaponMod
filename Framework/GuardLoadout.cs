@@ -114,7 +114,7 @@ internal static class GuardLoadout
         string magId = (!string.IsNullOrEmpty(_lastGunId)
                             ? GunLoadMagPatch.GetDefaultMagId(_lastGunId!)
                             : null)
-                       ?? Glock17MagItemSystem.ItemKey;
+                       ?? "glock17_mag";
 
         try
         {

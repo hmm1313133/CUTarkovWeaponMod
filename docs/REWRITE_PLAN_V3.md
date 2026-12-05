@@ -283,11 +283,42 @@ W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是
     `CustomWearablePatches` 用 MultiWornSprites 的键生成 `secondaryLimbs`，减伤语义不变）。
 - 测试：静态 117 条全绿、集成 16 条全绿（1 条按约定跳过）；Release 构建 0 错误 0 警告。
 
+### W2 第三批（弹匣 17 + 子弹 10 + 弹盒 10 = 37 物品）：完成（2026-12-06）
+
+- 8 个旧文件删除；`GunMagPatch.cs` 从 3007 行降到约 520 行（12 个弹匣类与 Marker 迁出），
+  只保留 `GunLoadMagPatch` / `GunUnloadMagPatch` / `GunMagSoundHelper` 装匣与音效逻辑（W4 处理）。
+- `Core/Defs/AmmoDefs.cs`：`MagazineDefs`（17）、`AmmoRoundDefs`（10）、`AmmoBoxDefs`（10）；
+  `AmmoBoxLookup` 取代弹盒判定、子弹 prefab 选择、弹容量查询三处旧硬编码
+  （`CaliberPatch` 两处 10 分支 switch + 分派、`GunMagPatch.GetMagCapacity` 的 17 个 if、
+  `SuppressorSystem` / `WeaponMpSync` 对 SKS 弹容量的直引用）。
+- **克隆型物品的注册拆两步**（与食物/护具的关键差异）：旧代码克隆原版 ItemInfo，
+  category / slotRotation 来自运行时模板，Awake 时原版表不存在。因此
+  Awake 注册完整数值 + useAction + 图标 + 频率（fallback category=custom、slotRotation=-90），
+  `Runtime/Simulation/AmmoTemplateFields` 在 `Item.SetupItems` 补齐模板字段
+  （弹盒额外克隆 rotSpeed 与 tags）。CUCoreLib `InjectSingleItem` 把同一个 CustomItemInfo
+  放进 GlobalItems，所以补齐的就是注册对象本身，无需再注册。
+- `usp_mag` 保留旧差异：唯一不克隆模板、直接用 fallback 字段的弹匣（`UseFallbackFields`）。
+- 子弹不注册 useAction（旧代码就没有）；弹匣与弹盒共用「卸一发」回调；
+  弹盒保留独有的 `usableWithLMB=true`。
+- 弹匣 / 子弹的 22 个 `*Marker` 组件没有任何外部读取方，不再生成（存档不引用这些类型，
+  CUCoreLib 存档按物品 id + 状态，不按组件）。若实机发现悬停文案缺失，回到这一条查。
+- 格洛克弹鼓的**枪身**贴图保留旧参数（pivot 0.75、PPU 27），新增
+  `WeaponAssets.GetIconAtPpuAndPivot`（AssetLoader 只有 LoadSpriteFromBytes 支持 pivot）。
+- 测试：静态 158 条全绿（新增 41 条：17 弹匣 + 10 子弹 + 10 弹盒 + 查询助手 + 计数）、
+  集成 16 条全绿；Release 构建 0 错误 0 警告。
+
+**实机验证清单（W2 第三批，需双端日志）**：
+1. 单机：17 弹匣 + 10 子弹 + 10 弹盒全部能生成，图标正确（弹匣是长条、子弹是小图标、弹盒是大盒）。
+2. 装匣：每把枪只接受白名单弹匣（AKM 接受 akm_mag + x47mag，格洛克三种弹匣）；
+   弹容量正确（RPD 100、X47 50、MAG5-60 60）；卸弹生成对应自定义弹匣而非原版 riflemagazine。
+3. 弹盒：使用卸一发对应子弹，价值/重量随容量推算；弹盒不能塞进枪里。
+4. 联机：装匣 / 卸弹 / 卸弹盒在双端表现一致，不出现双倍弹药或丢弹匣。
+
 ### 下一步
 
-W2 第三批（弹药 / 弹盒 / 弹匣，40 个，含 `GunMagPatch.cs` 里 14 个枪匣与
-`AmmoItemSystem.cs` 里 10 种子弹）：这两个大文件还承担装匣逻辑，迁移时只抽数值，
-装匣白名单 / 口径检查留给 W4（Together 5.5.6 仍绕过 `GunScript.LoadMag`）。
+W2 第四批（枪 15 + 近战 / 工具 4）：枪械的 GunProperties 在 CUCoreLib 1.1 有官方支持
+（`CustomItemInfo.Gun` → `ApplyGunProperties`），需要逐个核对字段映射；
+迁完后删除 `WeaponItemRegistryPatch` 的删除重建与 `OnItemsSetup`，只保留 Awake 一次注册。
 
 **实机验证清单（W2 第二批，需双端日志）**：
 1. 单机：42 个物品全部能生成、能穿戴；图标与身上贴图尺寸与 v2.1.0 一致
@@ -343,5 +374,7 @@ W2 第一批提取时确认的注释 / 文案与代码不一致（**未修正行
 | PACA 衰减 | 有 `DecayRatePerSecond = 1/18000` 字段 | 注册与生成都不写衰减，迁移后保持不衰减 |
 | 6b516 下腹贴图 | 存在 `TryLoadDownIcon()` 与 6b516_down.png | 没有任何调用点；实际生效的是 1x1 透明占位图，迁移后沿用占位图 |
 | 头盔 / 面罩图标 PPU | 手写 8.5 | 旧链路里归一化结果被 8.5 覆盖，故以 8.5 为准（`WearableDef.IconPpu`） |
+| 弹匣 / 子弹图标 PPU | 手写 14 / 19 / 20 / 26.7 / 32 / 35 | 实际生效是 WeaponAssets 归一化 PPU（无 RegisterWithCUCoreLib 覆盖），迁移后沿用归一化 |
+| box_55645fmj 图标文件名 | id 是 55645fmj | 文件名是 `boxof54539fmj.png`（旧代码与物品表一致的拼写，保留） |
 | 图标 PPU | 各 ItemSystem 手写 `Sprite.Create(..., 6f/7f/14f/16f/18f)` | 实际生效的是 `WeaponAssets.GetIcon` 的归一化 PPU（`WeaponCUCoreLibMode.ResolveIcon` 优先），只有背包穿戴图用 7 PPU |
 

@@ -70,6 +70,38 @@ public static class WeaponAssets
     }
 
     /// <summary>
+    /// 按显式 PPU 与 pivot 加载（格洛克弹鼓的枪身贴图：pivot 0.75、PPU 27，
+    /// 与归一化世界图标不同，必须保留旧参数）。
+    /// </summary>
+    public static Sprite? GetIconAtPpuAndPivot(string fileName, string variant, float ppu, Vector2 pivot)
+    {
+        if (string.IsNullOrWhiteSpace(fileName)) return null;
+        var id = WeaponIds.AssetCacheKeyPrefix + "icon." + variant + "." + fileName;
+        var cached = AssetLoader.GetCachedSprite(id);
+        if (cached != null) return cached;
+        try
+        {
+            // AssetLoader 只有 LoadSpriteFromBytes 支持自定义 pivot，插件目录路径需自行解析。
+            var dir = System.IO.Path.GetDirectoryName(typeof(WeaponAssets).Assembly.Location) ?? "";
+            var path = System.IO.Path.Combine(dir, "Framework", "Assets", fileName);
+            if (!System.IO.File.Exists(path))
+            {
+                WeaponLog.Warn($"[WeaponAssets] icon '{fileName}' ({variant}) not found.");
+                return null;
+            }
+
+            var sprite = AssetLoader.LoadSpriteFromBytes(System.IO.File.ReadAllBytes(path), ppu, pivot);
+            if (sprite != null) AssetLoader.CacheSprite(id, sprite);
+            return sprite;
+        }
+        catch (System.Exception ex)
+        {
+            WeaponLog.Warn($"[WeaponAssets] icon '{fileName}' ({variant}) threw: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
     /// 多部位防护的 1x1 全透明占位图：让 CUCoreLib 的 MultiWornSprites 覆盖到该肢体
     /// （减伤生效）但不显示贴图。旧实现里 7 个护甲各自 new 一张，内容完全相同，合并为一个。
     /// </summary>

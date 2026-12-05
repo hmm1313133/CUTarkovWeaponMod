@@ -956,13 +956,13 @@ public static class WeaponMpSync
         var gunScript = gun.GetComponent<GunScript>();
         if (gunScript != null)
         {
-            if (string.Equals(attachmentId, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(attachmentId, "sks_a5_mag", StringComparison.OrdinalIgnoreCase))
             {
                 gunScript.feedType = GunScript.FeedType.Mag;
-                gunScript.magCapacity = SksA5MagItemSystem.MaxRounds;
+                gunScript.magCapacity = Core.Defs.AmmoBoxLookup.SksA5MagCapacity;
                 gunScript.roundsInMag = 0;
             }
-            else if (string.Equals(attachmentId, SksIntegralMagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(attachmentId, "sks_integral_mag", StringComparison.OrdinalIgnoreCase))
             {
                 gunScript.feedType = GunScript.FeedType.Direct;
                 gunScript.magCapacity = SKSItemSystem.MagCapacity;
@@ -1028,10 +1028,10 @@ public static class WeaponMpSync
         }
 
         // SKS 卸下 SKS-A5 弹匣：恢复默认 10 发弹仓改件（与客户端本地逻辑一致）
-        if (string.Equals(id, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
-            && !holder.attachmentIds.Contains(SksIntegralMagItemSystem.ItemKey))
+        if (string.Equals(id, "sks_a5_mag", StringComparison.OrdinalIgnoreCase)
+            && !holder.attachmentIds.Contains("sks_integral_mag"))
         {
-            holder.attachmentIds.Add(SksIntegralMagItemSystem.ItemKey);
+            holder.attachmentIds.Add("sks_integral_mag");
         }
 
         // 服务器端创建卸下的配件物品（Utils.Create 自动同步到所有客户端，包括发起客户端）
@@ -1374,10 +1374,10 @@ public static class WeaponMpSync
         holder.attachmentIds.Remove(id);
 
         // 与本地卸下 SKS-A5 的逻辑保持一致：恢复默认 10 发弹仓改件。
-        if (string.Equals(id, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
-            && !holder.attachmentIds.Contains(SksIntegralMagItemSystem.ItemKey))
+        if (string.Equals(id, "sks_a5_mag", StringComparison.OrdinalIgnoreCase)
+            && !holder.attachmentIds.Contains("sks_integral_mag"))
         {
-            holder.attachmentIds.Add(SksIntegralMagItemSystem.ItemKey);
+            holder.attachmentIds.Add("sks_integral_mag");
         }
 
         var gunScript = gun.GetComponent<GunScript>();

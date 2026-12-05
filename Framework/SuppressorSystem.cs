@@ -426,8 +426,8 @@ public static class SuppressorSystem
     // 卸下弹仓改件后可安装 SKS-A5 弹匣（切换为 Mag 弹匣模式）。
     private static readonly HashSet<string> MagSlotIds = new(StringComparer.OrdinalIgnoreCase)
     {
-        SksA5MagItemSystem.ItemKey,        // SKS-A5 20发弹匣（Mag 模式）
-        SksIntegralMagItemSystem.ItemKey,  // SKS 10发弹仓改件（Direct 模式）
+        "sks_a5_mag",        // SKS-A5 20发弹匣（Mag 模式）
+        "sks_integral_mag",  // SKS 10发弹仓改件（Direct 模式）
     };
 
     /// <summary>判断是否为占用弹匣槽的配件（弹仓改件/可拆卸弹匣）。</summary>
@@ -971,8 +971,8 @@ public static class SuppressorSystem
                || string.Equals(attachmentId, Wt0032_1ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
                || string.Equals(attachmentId, SksMcItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
                || string.Equals(attachmentId, Mtu017ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
-               || string.Equals(attachmentId, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
-               || string.Equals(attachmentId, SksIntegralMagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase));
+               || string.Equals(attachmentId, "sks_a5_mag", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(attachmentId, "sks_integral_mag", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// SKS 原厂限制：原厂 SKS 不可安装护木、瞄准镜、前后握把、手电、枪口装置。
@@ -1490,8 +1490,8 @@ public static class SuppressorSystem
 
             // SKS 特定守卫：SKS 仍装有 10 发弹仓改件时，禁止安装 SKS-A5 弹匣
             // （必须先卸下弹仓改件，枪才会变 Mag 模式，才能装弹匣）
-            if (string.Equals(attachment.id, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
-                && IsAttachmentInstalled(gun, SksIntegralMagItemSystem.ItemKey))
+            if (string.Equals(attachment.id, "sks_a5_mag", StringComparison.OrdinalIgnoreCase)
+                && IsAttachmentInstalled(gun, "sks_integral_mag"))
             {
                 Plugin.Log.LogInfo($"[SKS-A5] Blocked installing mag: 10-round integral mag still installed.");
                 return false;
@@ -1589,7 +1589,7 @@ public static class SuppressorSystem
 
             // SKS 特定守卫（必须在 holder.attachmentIds.Add 之前，否则弹仓会被加入导致"已安装"）：
             // - SKS 已装弹匣（hasMag）时，禁止安装弹仓改件（必须先卸下弹匣）
-            if (string.Equals(attachment.id, SksIntegralMagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(attachment.id, "sks_integral_mag", StringComparison.OrdinalIgnoreCase))
             {
                 var gs = gun.GetComponent<GunScript>();
                 if (gs != null && gs.hasMag)
@@ -1599,8 +1599,8 @@ public static class SuppressorSystem
                 }
             }
             // - SKS 仍装有弹仓改件时，禁止安装 SKS-A5 弹匣（改枪面板路径）
-            if (string.Equals(attachment.id, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
-                && IsAttachmentInstalled(gun, SksIntegralMagItemSystem.ItemKey))
+            if (string.Equals(attachment.id, "sks_a5_mag", StringComparison.OrdinalIgnoreCase)
+                && IsAttachmentInstalled(gun, "sks_integral_mag"))
             {
                 Plugin.Log.LogInfo($"[SKS-A5] Blocked installing mag: 10-round integral mag still installed.");
                 return false;
@@ -1623,21 +1623,21 @@ public static class SuppressorSystem
             // ===== SKS 供弹方式切换 =====
             // 核心规则：只要配件栏没有 10 发弹仓改件，枪械就是 Mag 模式。
             // 安装 SKS-A5 弹匣：直接切 Mag 模式（无需级联卸弹仓，卸弹仓本身已切 Mag）
-            if (string.Equals(attachment.id, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(attachment.id, "sks_a5_mag", StringComparison.OrdinalIgnoreCase))
             {
                 var gunScript = gun.GetComponent<GunScript>();
                 if (gunScript != null)
                 {
                     gunScript.feedType = GunScript.FeedType.Mag;
-                    gunScript.magCapacity = SksA5MagItemSystem.MaxRounds;
+                    gunScript.magCapacity = Core.Defs.AmmoBoxLookup.SksA5MagCapacity;
                     gunScript.roundsInMag = 0;
-                    Plugin.Log.LogInfo($"[SKS-A5] Installed: switched to Mag mode, magCapacity={SksA5MagItemSystem.MaxRounds}.");
+                    Plugin.Log.LogInfo($"[SKS-A5] Installed: switched to Mag mode, magCapacity={Core.Defs.AmmoBoxLookup.SksA5MagCapacity}.");
                 }
                 SKSItemSystem.UpdateSksVisual(gun); // 刷新为 SKS-A5 弹匣贴图
             }
             // SKS 10 发弹仓改件：安装时切换为弹仓模式（Direct）
             // （守卫已在上方 holder.attachmentIds.Add 之前处理，此处只做模式切换）
-            else if (string.Equals(attachment.id, SksIntegralMagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(attachment.id, "sks_integral_mag", StringComparison.OrdinalIgnoreCase))
             {
                 var gunScript = gun.GetComponent<GunScript>();
                 if (gunScript != null)
@@ -1971,7 +1971,7 @@ public static class SuppressorSystem
             // ===== SKS 供弹方式切换 =====
             // 核心规则：只要配件栏没有 10 发弹仓改件，枪械就是 Mag 模式。
             // 卸下 SKS-A5 弹匣：恢复默认 10 发弹仓改件，切回 Direct 模式
-            if (string.Equals(id, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(id, "sks_a5_mag", StringComparison.OrdinalIgnoreCase))
             {
                 var gunScript = gun.GetComponent<GunScript>();
                 if (gunScript != null)
@@ -1982,20 +1982,20 @@ public static class SuppressorSystem
                     Plugin.Log.LogInfo($"[SKS-A5] Detached: switched back to Direct mode, magCapacity={SKSItemSystem.MagCapacity}.");
                 }
                 // 恢复默认 10 发弹仓改件（重新加入 holder，改枪面板左栏重新显示）
-                if (holder != null && !holder.attachmentIds.Contains(SksIntegralMagItemSystem.ItemKey))
-                    holder.attachmentIds.Add(SksIntegralMagItemSystem.ItemKey);
+                if (holder != null && !holder.attachmentIds.Contains("sks_integral_mag"))
+                    holder.attachmentIds.Add("sks_integral_mag");
                 SKSItemSystem.UpdateSksVisual(gun); // 刷新为带弹仓贴图
             }
             // 卸下 10 发弹仓改件：枪械自动切换为 Mag 模式（此时可直接安装弹匣）
-            else if (string.Equals(id, SksIntegralMagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(id, "sks_integral_mag", StringComparison.OrdinalIgnoreCase))
             {
                 var gunScript = gun.GetComponent<GunScript>();
                 if (gunScript != null)
                 {
                     gunScript.feedType = GunScript.FeedType.Mag;
-                    gunScript.magCapacity = SksA5MagItemSystem.MaxRounds;
+                    gunScript.magCapacity = Core.Defs.AmmoBoxLookup.SksA5MagCapacity;
                     gunScript.roundsInMag = 0;
-                    Plugin.Log.LogInfo($"[SKS Integral] Detached: switched to Mag mode, magCapacity={SksA5MagItemSystem.MaxRounds}.");
+                    Plugin.Log.LogInfo($"[SKS Integral] Detached: switched to Mag mode, magCapacity={Core.Defs.AmmoBoxLookup.SksA5MagCapacity}.");
                 }
                 SKSItemSystem.UpdateSksVisual(gun); // 刷新为无弹匣贴图（sksmagout）
             }

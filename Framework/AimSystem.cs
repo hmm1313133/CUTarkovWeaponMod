@@ -196,12 +196,12 @@ public static class AimSystem
     // 弹匣通过 GunAttachmentHolder.currentMagId 追踪（不在 attachmentIds 中）
     private static readonly Dictionary<string, float> MagazineAimTimeDelta = new(StringComparer.OrdinalIgnoreCase)
     {
-        { AKMMagItemSystem.ItemKey, 0.00f },
-        { M4A1MagItemSystem.ItemKey, 0.00f },
-        { X47MagItemSystem.ItemKey, 0.15f },
-        { M4A1Mag560ItemSystem.ItemKey, 0.18f },
-        { GlockBigStickMagItemSystem.ItemKey, 0.05f },
-        { GlockG50MagItemSystem.ItemKey, 0.25f },
+        { "akm_mag", 0.00f },
+        { "m4a1_mag", 0.00f },
+        { "x47mag", 0.15f },
+        { "mag560", 0.18f },
+        { "bigstick_mag", 0.05f },
+        { "g50_mag", 0.25f },
     };
 
     // ===== 运行时状态 =====

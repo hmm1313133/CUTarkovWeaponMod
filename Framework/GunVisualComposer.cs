@@ -1,10 +1,11 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using CUCoreLib.Helpers;
 using UnityEngine;
 
-namespace CUTarkovWeaponMod.Framework;
+
 
 /// <summary>
 /// 枪械配件视觉合成器（方案 A 的无抖动终极实现）。
@@ -15,6 +16,8 @@ namespace CUTarkovWeaponMod.Framework;
 ///
 /// 合成时机（一次性，非每帧）：安装/卸下配件、装/卸弹鼓、存档恢复。
 /// </summary>
+namespace CUTarkovWeaponMod.Framework;
+
 public static class GunVisualComposer
 {
     public const string SuppressorLayerName = "hexagonakm";
@@ -96,7 +99,7 @@ public static class GunVisualComposer
                 => holder != null && holder.attachmentIds != null && holder.attachmentIds.Contains(id);
 
             bool isDrum = holder != null
-                && holder.currentMagId.Equals(X47MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+                && holder.currentMagId.Equals("x47mag", StringComparison.OrdinalIgnoreCase);
             bool hasSuppressor = HasAttachment(HexagonAKMSuppressorItemSystem.ItemKey)
                 || HasAttachment(Rotor43762ItemSystem.ItemKey)
                 || HasAttachment(HexagonSksItemSystem.ItemKey);
@@ -176,13 +179,13 @@ public static class GunVisualComposer
             {
                 // 格洛克：基础贴图按当前弹匣选择（原版 glock.png / Big Stick / G 50发弹鼓）
                 bool isBigStick = holder != null
-                    && holder.currentMagId.Equals(GlockBigStickMagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+                    && holder.currentMagId.Equals("bigstick_mag", StringComparison.OrdinalIgnoreCase);
                 bool isG50 = holder != null
-                    && holder.currentMagId.Equals(GlockG50MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+                    && holder.currentMagId.Equals("g50_mag", StringComparison.OrdinalIgnoreCase);
                 if (isBigStick)
-                    baseWithMag = GlockBigStickMagItemSystem.TryLoadGunIconPublic() ?? Glock17ItemSystem.TryLoadIconPublic();
+                    baseWithMag = WeaponAssets.GetIconAtPpuAndPivot("guns/glock/glock_bigstick.png", "gun", 27f, new Vector2(0.75f, 0.75f)) ?? Glock17ItemSystem.TryLoadIconPublic();
                 else if (isG50)
-                    baseWithMag = GlockG50MagItemSystem.TryLoadGunIconPublic() ?? Glock17ItemSystem.TryLoadIconPublic();
+                    baseWithMag = WeaponAssets.GetIconAtPpuAndPivot("guns/glock/glock_g50.png", "gun", 27f, new Vector2(0.75f, 0.75f)) ?? Glock17ItemSystem.TryLoadIconPublic();
                 else
                     baseWithMag = Glock17ItemSystem.TryLoadIconPublic();
                 baseNoMag = Glock17ItemSystem.TryLoadNoMagIconPublic() ?? baseWithMag;

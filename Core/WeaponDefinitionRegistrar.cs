@@ -172,6 +172,18 @@ public static class WeaponDefinitionRegistrar
         {
             ApplyArmorPlate(plate, info);
         }
+        else if (entry.Magazine is { } mag)
+        {
+            ApplyMagazine(mag, info);
+        }
+        else if (entry.AmmoRound is { } round)
+        {
+            ApplyAmmoRound(round, info);
+        }
+        else if (entry.AmmoBox is { } box)
+        {
+            ApplyAmmoBox(box, info);
+        }
         else if (entry.Keycard is { } card)
         {
             info.fullName = Framework.WModLoc.Tr(card.Id + ".name", card.FallbackName);
@@ -269,6 +281,70 @@ public static class WeaponDefinitionRegistrar
         info.rec = new Recognition(ArmorPlateDef.Recognition);
         info.tags = "";
         info.destroyAtZeroCondition = false;
+    }
+
+    /// <summary>
+    /// 弹匣：数值与 useAction 在 Awake 就完整；category/slotRotation 由
+    /// Runtime/Simulation/AmmoTemplateFields 在 SetupItems 时从 riflemagazine 模板补齐。
+    /// 这里先给旧 fallback 值，保证 Awake 到 SetupItems 之间也有合法 category。
+    /// </summary>
+    private static void ApplyMagazine(MagazineDef def, CustomItemInfo info)
+    {
+        info.fullName = WeaponLocalization.Tr(def.Id + ".name");
+        info.description = WeaponLocalization.Tr(def.Id + ".desc");
+        info.category = "custom";
+        info.slotRotation = -90f;
+        info.weight = def.Weight;
+        info.value = def.Value;
+        info.rec = new Recognition(def.Recognition);
+        info.tags = "belttool";
+        info.usable = true;
+        info.combineable = true;
+        info.scaleWeightWithCondition = false;
+        info.destroyAtZeroCondition = true;
+        info.useAction = UnloadRoundUse;
+    }
+
+    private static void ApplyAmmoRound(AmmoRoundDef def, CustomItemInfo info)
+    {
+        info.fullName = WeaponLocalization.Tr(def.Id + ".name");
+        info.description = WeaponLocalization.Tr(def.Id + ".desc");
+        info.category = "custom";
+        info.slotRotation = -90f;
+        info.weight = def.Weight;
+        info.value = def.Value;
+        info.rec = new Recognition(AmmoRoundDef.Recognition);
+        info.tags = "bullet";
+        info.usable = true;
+        info.combineable = true;
+        info.scaleWeightWithCondition = false;
+        info.destroyAtZeroCondition = true;
+    }
+
+    /// <summary>弹盒：usableWithLMB=true（旧代码独有），useAction 卸一发；重量/价值由容量推算。</summary>
+    private static void ApplyAmmoBox(AmmoBoxDef def, CustomItemInfo info)
+    {
+        info.fullName = Framework.WModLoc.Tr(def.Id + ".name", def.Id);
+        info.description = Framework.WModLoc.Tr(def.Id + ".desc", def.Id);
+        info.category = "ammo";
+        info.slotRotation = 0f;
+        info.weight = def.Weight;
+        info.value = def.Value;
+        info.rec = new Recognition(AmmoBoxDef.Recognition);
+        info.usable = true;
+        info.usableWithLMB = true;
+        info.autoAttack = false;
+        info.combineable = true;
+        info.scaleWeightWithCondition = false;
+        info.destroyAtZeroCondition = true;
+        info.useAction = UnloadRoundUse;
+    }
+
+    /// <summary>弹匣与弹盒共用的「卸一发」回调（旧 MagUseAction / 弹盒 lambda 内容相同）。</summary>
+    private static void UnloadRoundUse(Body body, Item item)
+    {
+        var ammo = item.GetComponent<AmmoScript>();
+        if (ammo != null) ammo.UnloadRound();
     }
 
     private static string LootTuningCategory(string id, string registeredCategory) =>

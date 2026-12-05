@@ -382,10 +382,10 @@ public static class GunsmithPanel
                 if (gun.id == SKSItemSystem.ItemKey)
                 {
                     var gs = gun.GetComponent<GunScript>();
-                    if (attCopy.id == SksIntegralMagItemSystem.ItemKey && gs != null && gs.hasMag)
+                    if (attCopy.id == "sks_integral_mag" && gs != null && gs.hasMag)
                         sksFeedConflict = true; // 已装弹匣，禁止装弹仓
-                    else if (attCopy.id == SksA5MagItemSystem.ItemKey
-                        && SuppressorSystem.IsAttachmentInstalled(gun, SksIntegralMagItemSystem.ItemKey))
+                    else if (attCopy.id == "sks_a5_mag"
+                        && SuppressorSystem.IsAttachmentInstalled(gun, "sks_integral_mag"))
                         sksFeedConflict = true; // 已装弹仓改件，禁止装 SKS-A5 弹匣
                 }
 
@@ -463,7 +463,7 @@ public static class GunsmithPanel
                 else if (sksFeedConflict)
                 {
                     // SKS 供弹方式冲突：按钮禁用 + 黄色提示
-                    string reason = (attCopy.id == SksIntegralMagItemSystem.ItemKey)
+                    string reason = (attCopy.id == "sks_integral_mag")
                         ? WModLoc.Tr("wm.gunsmith.reason.sks_mag_block", "已装弹匣，需先卸下弹匣") : WModLoc.Tr("wm.gunsmith.reason.sks_integral_block", "已装弹仓，需先卸下弹仓");
                     label = WModLoc.Tr("wm.gunsmith.install", "安装 ") + GetSlotLabel(attCopy.id) + GetAttachmentShortName(attCopy.id) + $"  <color=#ffcc4d>({reason})</color>";
                     interactable = false;

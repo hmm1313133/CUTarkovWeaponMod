@@ -22,29 +22,29 @@ public static class LocalePatch
     // 自定义弹药 ID → I18n name key 的映射
     private static readonly Dictionary<string, string> AmmoNameKeys = new()
     {
-        { Ammo338UCWItemSystem.ItemKey, $"{Ammo338UCWItemSystem.ItemKey}.name" },
-        { Ammo76251BPZItemSystem.ItemKey, $"{Ammo76251BPZItemSystem.ItemKey}.name" },
-        { Ammo76239SPItemSystem.ItemKey, $"{Ammo76239SPItemSystem.ItemKey}.name" },
-        { Ammo12g85ItemSystem.ItemKey, $"{Ammo12g85ItemSystem.ItemKey}.name" },
-        { Ammo50CopperItemSystem.ItemKey, $"{Ammo50CopperItemSystem.ItemKey}.name" },
-        { Ammo45FMJItemSystem.ItemKey, $"{Ammo45FMJItemSystem.ItemKey}.name" },
-        { Ammo919PSOItemSystem.ItemKey, $"{Ammo919PSOItemSystem.ItemKey}.name" },
-        { Ammo55645FMJItemSystem.ItemKey, $"{Ammo55645FMJItemSystem.ItemKey}.name" },
-        { Ammo5728SB193ItemSystem.ItemKey, $"{Ammo5728SB193ItemSystem.ItemKey}.name" },
+        { "338ucw", $"{"338ucw"}.name" },
+        { "76251bpz", $"{"76251bpz"}.name" },
+        { "76239sp", $"{"76239sp"}.name" },
+        { "12g85", $"{"12g85"}.name" },
+        { "50copper", $"{"50copper"}.name" },
+        { "45fmj", $"{"45fmj"}.name" },
+        { "919pso", $"{"919pso"}.name" },
+        { "55645fmj", $"{"55645fmj"}.name" },
+        { "5728sb193", $"{"5728sb193"}.name" },
     };
 
     // 自定义弹药 ID → I18n desc key 的映射（游戏用 "iddsc" 格式）
     private static readonly Dictionary<string, string> AmmoDescKeys = new()
     {
-        { $"{Ammo338UCWItemSystem.ItemKey}dsc", $"{Ammo338UCWItemSystem.ItemKey}.desc" },
-        { $"{Ammo76251BPZItemSystem.ItemKey}dsc", $"{Ammo76251BPZItemSystem.ItemKey}.desc" },
-        { $"{Ammo76239SPItemSystem.ItemKey}dsc", $"{Ammo76239SPItemSystem.ItemKey}.desc" },
-        { $"{Ammo12g85ItemSystem.ItemKey}dsc", $"{Ammo12g85ItemSystem.ItemKey}.desc" },
-        { $"{Ammo50CopperItemSystem.ItemKey}dsc", $"{Ammo50CopperItemSystem.ItemKey}.desc" },
-        { $"{Ammo45FMJItemSystem.ItemKey}dsc", $"{Ammo45FMJItemSystem.ItemKey}.desc" },
-        { $"{Ammo919PSOItemSystem.ItemKey}dsc", $"{Ammo919PSOItemSystem.ItemKey}.desc" },
-        { $"{Ammo55645FMJItemSystem.ItemKey}dsc", $"{Ammo55645FMJItemSystem.ItemKey}.desc" },
-        { $"{Ammo5728SB193ItemSystem.ItemKey}dsc", $"{Ammo5728SB193ItemSystem.ItemKey}.desc" },
+        { $"{"338ucw"}dsc", $"{"338ucw"}.desc" },
+        { $"{"76251bpz"}dsc", $"{"76251bpz"}.desc" },
+        { $"{"76239sp"}dsc", $"{"76239sp"}.desc" },
+        { $"{"12g85"}dsc", $"{"12g85"}.desc" },
+        { $"{"50copper"}dsc", $"{"50copper"}.desc" },
+        { $"{"45fmj"}dsc", $"{"45fmj"}.desc" },
+        { $"{"919pso"}dsc", $"{"919pso"}.desc" },
+        { $"{"55645fmj"}dsc", $"{"55645fmj"}.desc" },
+        { $"{"5728sb193"}dsc", $"{"5728sb193"}.desc" },
     };
 
     // 是否已注入到游戏 Language 字典

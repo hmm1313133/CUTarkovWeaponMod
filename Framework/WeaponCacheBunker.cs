@@ -152,16 +152,16 @@ public static class WeaponCacheBunker
         GlockOsprey9ItemSystem.ItemKey,
         GlockSrd9ItemSystem.ItemKey,
         // === 加长弹匣 ===
-        X47MagItemSystem.ItemKey,
-        M4A1Mag560ItemSystem.ItemKey,
-        GlockBigStickMagItemSystem.ItemKey,
-        GlockG50MagItemSystem.ItemKey,
+        "x47mag",
+        "mag560",
+        "bigstick_mag",
+        "g50_mag",
         // === 补齐：已注册但此前无任何掉落池/配方来源的配件 ===
         // 来源：Core/WeaponItemSpec.cs 的 WeaponItems.Attachment（89 条）中有、本掉落池曾漏掉的 3 个 id。
         // 其中 pdc 是 WeaponItemRegistration.cs:127-139 里 8 个光学瞄具的前提，缺它玩家永远装不上这 8 个瞄具。
         M4LongBarrelItemSystem.ItemKey,   // m4longbarrel：M4 长枪管
         PdcItemSystem.ItemKey,            // pdc：AKM 导轨防尘盖（8 个光学瞄具前置）
-        SksIntegralMagItemSystem.ItemKey, // sks_integral_mag：SKS 10 发弹仓改件
+        "sks_integral_mag", // sks_integral_mag：SKS 10 发弹仓改件
         // === 工具/维修 ===
         LeathermanItemSystem.ItemKey,
         WeaponRepairKitItemSystem.ItemKey,

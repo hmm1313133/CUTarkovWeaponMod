@@ -38,52 +38,52 @@ public static class CaliberRegistry
     // === 弹药 (Round) ItemKey -> 口径 ===
     public static readonly Dictionary<string, string> AmmoCalibers = new(StringComparer.OrdinalIgnoreCase)
     {
-        { Ammo338UCWItemSystem.ItemKey,    "338lm"   },
-        { Ammo76251BPZItemSystem.ItemKey,  "762x51"  },
-        { Ammo76239SPItemSystem.ItemKey,   "762x39"  },
-        { Ammo12g85ItemSystem.ItemKey,     "12g"     },
-        { Ammo50CopperItemSystem.ItemKey,  "50ae"    },
-        { Ammo45FMJItemSystem.ItemKey,     "45acp"   },
-        { Ammo919PSOItemSystem.ItemKey,    "9x19"    },
-        { Ammo55645FMJItemSystem.ItemKey,  "556x45"  },
-        { Ammo5728SB193ItemSystem.ItemKey, "5728"    },
-        { Ammo939SP5ItemSystem.ItemKey,    "9x39"    },
+        { "338ucw",    "338lm"   },
+        { "76251bpz",  "762x51"  },
+        { "76239sp",   "762x39"  },
+        { "12g85",     "12g"     },
+        { "50copper",  "50ae"    },
+        { "45fmj",     "45acp"   },
+        { "919pso",    "9x19"    },
+        { "55645fmj",  "556x45"  },
+        { "5728sb193", "5728"    },
+        { "939sp5",    "9x39"    },
     };
 
     // === 自定义弹匣 ItemKey -> 对应弹药 (Round) ItemKey ===
     public static readonly Dictionary<string, string> MagToAmmoMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        { AXMCMagItemSystem.ItemKey,  Ammo338UCWItemSystem.ItemKey   },
-        { DVL10MagItemSystem.ItemKey, Ammo76251BPZItemSystem.ItemKey },
-        { AKMMagItemSystem.ItemKey,   Ammo76239SPItemSystem.ItemKey  },
-        { X47MagItemSystem.ItemKey,   Ammo76239SPItemSystem.ItemKey  },
-        { DeagleMagItemSystem.ItemKey, Ammo50CopperItemSystem.ItemKey },
-        { Glock17MagItemSystem.ItemKey, Ammo919PSOItemSystem.ItemKey },
+        { "axmc_mag",  "338ucw"   },
+        { "dvl10_mag", "76251bpz" },
+        { "akm_mag",   "76239sp"  },
+        { "x47mag",   "76239sp"  },
+        { "deagle_mag", "50copper" },
+        { "glock17_mag", "919pso" },
     // 格洛克加长弹匣（33 发 / 50 发弹鼓）：同为 9x19，必须登记，
     // 否则 AmmoLoadRoundPatch 会放行 vanilla 的"仅查 ammoType=Pistol"逻辑 →
     // 可以把 .45 ACP / .50 AE 压进 9x19 弹匣；退弹时也会走原版硬编码 9mmround（被封禁）而拿不到子弹。
-    { GlockBigStickMagItemSystem.ItemKey, Ammo919PSOItemSystem.ItemKey },
-    { GlockG50MagItemSystem.ItemKey, Ammo919PSOItemSystem.ItemKey },
-        { M4A1MagItemSystem.ItemKey,   Ammo55645FMJItemSystem.ItemKey },
-        { M4A1Mag560ItemSystem.ItemKey, Ammo55645FMJItemSystem.ItemKey },
-        { P90MagItemSystem.ItemKey,     Ammo5728SB193ItemSystem.ItemKey },
-        { UMP45MagItemSystem.ItemKey,   Ammo45FMJItemSystem.ItemKey },
-        { RPDMagItemSystem.ItemKey,     Ammo76239SPItemSystem.ItemKey },
-        { USPMagItemSystem.ItemKey,      Ammo45FMJItemSystem.ItemKey },
-        { VSSMagItemSystem.ItemKey,      Ammo939SP5ItemSystem.ItemKey },
-        { AA12MagItemSystem.ItemKey,     Ammo12g85ItemSystem.ItemKey },
-        { SksA5MagItemSystem.ItemKey,    Ammo76239SPItemSystem.ItemKey },
+    { "bigstick_mag", "919pso" },
+    { "g50_mag", "919pso" },
+        { "m4a1_mag",   "55645fmj" },
+        { "mag560", "55645fmj" },
+        { "p90_mag",     "5728sb193" },
+        { "ump45_mag",   "45fmj" },
+        { "rpd_mag",     "76239sp" },
+        { "usp_mag",      "45fmj" },
+        { "vss_mag",      "939sp5" },
+        { "aa12_mag",     "12g85" },
+        { "sks_a5_mag",    "76239sp" },
         // 弹药盒：退弹/装弹时使用正确的自定义弹药
-        { "box_338ucw",     Ammo338UCWItemSystem.ItemKey },
-        { "box_76251bpz",   Ammo76251BPZItemSystem.ItemKey },
-        { "box_50copper",   Ammo50CopperItemSystem.ItemKey },
-        { "box_12g85",      Ammo12g85ItemSystem.ItemKey },
-        { "box_76239sp",    Ammo76239SPItemSystem.ItemKey },
-        { "box_55645fmj",   Ammo55645FMJItemSystem.ItemKey },
-        { "box_939sp5",     Ammo939SP5ItemSystem.ItemKey },
-        { "box_45fmj",      Ammo45FMJItemSystem.ItemKey },
-        { "box_919pso",     Ammo919PSOItemSystem.ItemKey },
-        { "box_5728sb193",  Ammo5728SB193ItemSystem.ItemKey },
+        { "box_338ucw",     "338ucw" },
+        { "box_76251bpz",   "76251bpz" },
+        { "box_50copper",   "50copper" },
+        { "box_12g85",      "12g85" },
+        { "box_76239sp",    "76239sp" },
+        { "box_55645fmj",   "55645fmj" },
+        { "box_939sp5",     "939sp5" },
+        { "box_45fmj",      "45fmj" },
+        { "box_919pso",     "919pso" },
+        { "box_5728sb193",  "5728sb193" },
     };
 
     /// <summary>
@@ -161,7 +161,7 @@ public static class AmmoLoadRoundPatch
         // 弹药盒兼容：旧存档里的弹药盒 itemType 仍为 Round，
         // 原版 LoadRound 只接受 target=Magazine，会直接跳过。
         // 这里手动完成装弹，让旧弹药盒也能把子弹装回去。
-        if (AmmoBoxItemSystem.IsAmmoBoxId(magItem.id) && __instance.itemType != AmmoScript.AmmoItemType.Magazine)
+        if (Core.Defs.AmmoBoxLookup.IsAmmoBox(magItem.id) && __instance.itemType != AmmoScript.AmmoItemType.Magazine)
         {
             if (ammo.itemType != AmmoScript.AmmoItemType.Round) return false;
             if (ammo.ammoType != __instance.ammoType) return false;
@@ -265,21 +265,8 @@ public static class AmmoUnloadRoundPatch
     {
         try
         {
-            // 确定基础预制体
-            var basePrefabId = ammoId switch
-            {
-                _ when ammoId == Ammo338UCWItemSystem.ItemKey    => Ammo338UCWItemSystem.BaseGameItemId,
-                _ when ammoId == Ammo76251BPZItemSystem.ItemKey  => Ammo76251BPZItemSystem.BaseGameItemId,
-                _ when ammoId == Ammo76239SPItemSystem.ItemKey   => Ammo76239SPItemSystem.BaseGameItemId,
-                _ when ammoId == Ammo12g85ItemSystem.ItemKey     => Ammo12g85ItemSystem.BaseGameItemId,
-                _ when ammoId == Ammo50CopperItemSystem.ItemKey  => Ammo50CopperItemSystem.BaseGameItemId,
-                _ when ammoId == Ammo45FMJItemSystem.ItemKey     => Ammo45FMJItemSystem.BaseGameItemId,
-                _ when ammoId == Ammo919PSOItemSystem.ItemKey    => Ammo919PSOItemSystem.BaseGameItemId,
-                _ when ammoId == Ammo55645FMJItemSystem.ItemKey  => Ammo55645FMJItemSystem.BaseGameItemId,
-                _ when ammoId == Ammo5728SB193ItemSystem.ItemKey => Ammo5728SB193ItemSystem.BaseGameItemId,
-                _ when ammoId == Ammo939SP5ItemSystem.ItemKey    => Ammo939SP5ItemSystem.BaseGameItemId,
-                _ => "556round",
-            };
+            // v3 W2：子弹 prefab 与配置都走数据定义，不再逐个调用 Ammo*ItemSystem。
+            var basePrefabId = Core.Defs.AmmoBoxLookup.RoundTemplateId(ammoId);
 
             var prefab = Resources.Load<GameObject>(basePrefabId);
             if (prefab == null)
@@ -299,26 +286,7 @@ public static class AmmoUnloadRoundPatch
             // 配置为自定义子弹
             var request = new WeaponGrantRequest(ammoId, ammoId, 1, "RoundUnload", basePrefabId);
 
-            if (ammoId == Ammo338UCWItemSystem.ItemKey)
-                Ammo338UCWItemSystem.ConfigureSpawnedItem(newItem, request);
-            else if (ammoId == Ammo76251BPZItemSystem.ItemKey)
-                Ammo76251BPZItemSystem.ConfigureSpawnedItem(newItem, request);
-            else if (ammoId == Ammo76239SPItemSystem.ItemKey)
-                Ammo76239SPItemSystem.ConfigureSpawnedItem(newItem, request);
-            else if (ammoId == Ammo12g85ItemSystem.ItemKey)
-                Ammo12g85ItemSystem.ConfigureSpawnedItem(newItem, request);
-            else if (ammoId == Ammo50CopperItemSystem.ItemKey)
-                Ammo50CopperItemSystem.ConfigureSpawnedItem(newItem, request);
-            else if (ammoId == Ammo45FMJItemSystem.ItemKey)
-                Ammo45FMJItemSystem.ConfigureSpawnedItem(newItem, request);
-            else if (ammoId == Ammo919PSOItemSystem.ItemKey)
-                Ammo919PSOItemSystem.ConfigureSpawnedItem(newItem, request);
-            else if (ammoId == Ammo55645FMJItemSystem.ItemKey)
-                Ammo55645FMJItemSystem.ConfigureSpawnedItem(newItem, request);
-            else if (ammoId == Ammo5728SB193ItemSystem.ItemKey)
-                Ammo5728SB193ItemSystem.ConfigureSpawnedItem(newItem, request);
-            else if (ammoId == Ammo939SP5ItemSystem.ItemKey)
-                Ammo939SP5ItemSystem.ConfigureSpawnedItem(newItem, request);
+            Runtime.Simulation.ItemDefinitionConfiguration.TryConfigure(newItem, ammoId);
 
             // KrokMP 主机权威架构下，卸弹动作在主机执行，
             // AutoPickUpItem 会将子弹送入主机背包。
@@ -358,7 +326,7 @@ public static class GunLoadMagAmmoBoxBlockPatch
         var magItem = ammo.GetComponent<Item>();
         if (magItem == null) return true;
 
-        if (AmmoBoxItemSystem.IsAmmoBoxId(magItem.id))
+        if (Core.Defs.AmmoBoxLookup.IsAmmoBox(magItem.id))
         {
             Plugin.Log.LogInfo($"[CaliberPatch] Blocked ammo box '{magItem.id}' from being inserted into a gun.");
             return false;
@@ -383,8 +351,8 @@ public static class CanCombineAmmoBoxPatch
         if (!__result) return;
 
         bool gunAndBox =
-            (it1 != null && it1.GetComponent<GunScript>() != null && it2 != null && AmmoBoxItemSystem.IsAmmoBoxId(it2.id)) ||
-            (it2 != null && it2.GetComponent<GunScript>() != null && it1 != null && AmmoBoxItemSystem.IsAmmoBoxId(it1.id));
+            (it1 != null && it1.GetComponent<GunScript>() != null && it2 != null && Core.Defs.AmmoBoxLookup.IsAmmoBox(it2.id)) ||
+            (it2 != null && it2.GetComponent<GunScript>() != null && it1 != null && Core.Defs.AmmoBoxLookup.IsAmmoBox(it1.id));
 
         if (gunAndBox)
             __result = false;
@@ -435,21 +403,8 @@ public static class GunRackEjectPatch
         }
         if (customAmmoId == null) return;
 
-        // 确定基础预制体
-        var basePrefabId = customAmmoId switch
-        {
-            _ when customAmmoId == Ammo338UCWItemSystem.ItemKey   => Ammo338UCWItemSystem.BaseGameItemId,
-            _ when customAmmoId == Ammo76251BPZItemSystem.ItemKey => Ammo76251BPZItemSystem.BaseGameItemId,
-            _ when customAmmoId == Ammo76239SPItemSystem.ItemKey  => Ammo76239SPItemSystem.BaseGameItemId,
-            _ when customAmmoId == Ammo12g85ItemSystem.ItemKey    => Ammo12g85ItemSystem.BaseGameItemId,
-            _ when customAmmoId == Ammo50CopperItemSystem.ItemKey => Ammo50CopperItemSystem.BaseGameItemId,
-            _ when customAmmoId == Ammo45FMJItemSystem.ItemKey    => Ammo45FMJItemSystem.BaseGameItemId,
-            _ when customAmmoId == Ammo919PSOItemSystem.ItemKey   => Ammo919PSOItemSystem.BaseGameItemId,
-            _ when customAmmoId == Ammo55645FMJItemSystem.ItemKey => Ammo55645FMJItemSystem.BaseGameItemId,
-            _ when customAmmoId == Ammo5728SB193ItemSystem.ItemKey => Ammo5728SB193ItemSystem.BaseGameItemId,
-            _ when customAmmoId == Ammo939SP5ItemSystem.ItemKey    => Ammo939SP5ItemSystem.BaseGameItemId,
-            _ => "556round",
-        };
+        // v3 W2：prefab 由弹药定义表决定。
+        var basePrefabId = Core.Defs.AmmoBoxLookup.RoundTemplateId(customAmmoId);
 
         try
         {
@@ -470,26 +425,7 @@ public static class GunRackEjectPatch
             {
                 var request = new WeaponGrantRequest(customAmmoId, customAmmoId, 1, "RackEject", basePrefabId);
 
-                if (customAmmoId == Ammo338UCWItemSystem.ItemKey)
-                    Ammo338UCWItemSystem.ConfigureSpawnedItem(newItem, request);
-                else if (customAmmoId == Ammo76251BPZItemSystem.ItemKey)
-                    Ammo76251BPZItemSystem.ConfigureSpawnedItem(newItem, request);
-                else if (customAmmoId == Ammo76239SPItemSystem.ItemKey)
-                    Ammo76239SPItemSystem.ConfigureSpawnedItem(newItem, request);
-                else if (customAmmoId == Ammo12g85ItemSystem.ItemKey)
-                    Ammo12g85ItemSystem.ConfigureSpawnedItem(newItem, request);
-                else if (customAmmoId == Ammo50CopperItemSystem.ItemKey)
-                    Ammo50CopperItemSystem.ConfigureSpawnedItem(newItem, request);
-                else if (customAmmoId == Ammo45FMJItemSystem.ItemKey)
-                    Ammo45FMJItemSystem.ConfigureSpawnedItem(newItem, request);
-                else if (customAmmoId == Ammo919PSOItemSystem.ItemKey)
-                    Ammo919PSOItemSystem.ConfigureSpawnedItem(newItem, request);
-                else if (customAmmoId == Ammo55645FMJItemSystem.ItemKey)
-                    Ammo55645FMJItemSystem.ConfigureSpawnedItem(newItem, request);
-                else if (customAmmoId == Ammo5728SB193ItemSystem.ItemKey)
-                    Ammo5728SB193ItemSystem.ConfigureSpawnedItem(newItem, request);
-                else if (customAmmoId == Ammo939SP5ItemSystem.ItemKey)
-                    Ammo939SP5ItemSystem.ConfigureSpawnedItem(newItem, request);
+                Runtime.Simulation.ItemDefinitionConfiguration.TryConfigure(newItem, customAmmoId);
             }
 
             // 向上弹出（与原版一致：transform.up * 12）

@@ -224,7 +224,9 @@ public sealed class WeaponCUCoreLibMode
                 // 本链只处理未迁移批次（枪械 / 弹药 / 配件 / 夜视等）。
                 if (itemId.StartsWith("box_", StringComparison.OrdinalIgnoreCase))
                 {
-                    registerIcon = AmmoBoxItemSystem.TryLoadIconPublic(itemId);
+                    registerIcon = WeaponItems.TryGet(itemId, out var boxSpec)
+                        ? WeaponAssets.GetIcon(boxSpec.IconFile)
+                        : null;
                 }
                 // cheapplate/advancedplate 已随插板迁到 WeaponDefinitionRegistrar，分支已删除。
                 else if (itemId == Pvs14ItemSystem.ItemKey)

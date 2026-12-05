@@ -71,7 +71,7 @@ public static class M4VisualComposer
             var holder = gunItem.GetComponent<GunAttachmentHolder>();
 
             bool isDrum = holder != null
-                && holder.currentMagId.Equals(M4A1Mag560ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+                && holder.currentMagId.Equals("mag560", StringComparison.OrdinalIgnoreCase);
             bool hasMoeSl = SuppressorSystem.IsAttachmentInstalled(gunItem, MoeSlItemSystem.ItemKey);
             bool hasViper = SuppressorSystem.IsAttachmentInstalled(gunItem, ViperItemSystem.ItemKey);
             bool hasKacRis = SuppressorSystem.IsAttachmentInstalled(gunItem, KacRisItemSystem.ItemKey);

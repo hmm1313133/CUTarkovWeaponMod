@@ -80,8 +80,8 @@ public static class VanillaBlockPatch
         "box_76239sp", "box_55645fmj", "box_939sp5", "box_45fmj",
         "box_919pso", "box_5728sb193",
         // 加长弹匣：仅制作/配件刷新池，不进入常规弹匣刷新池
-        X47MagItemSystem.ItemKey, M4A1Mag560ItemSystem.ItemKey,
-        GlockBigStickMagItemSystem.ItemKey, GlockG50MagItemSystem.ItemKey,
+        "x47mag", "mag560",
+        "bigstick_mag", "g50_mag",
         "duffelbag",
         "smallpack",
         "bigpack",

@@ -85,7 +85,7 @@ public static class RecipePatch
             // category = Materials(0), INT = 9
 
             // 338ucw: 2废料管+2钛棒+3易燃粉末+30ml生化流体+4弹壳+1热源+锤打工具 → 4发
-            AddRecipe(recipes, Ammo338UCWItemSystem.ItemKey, 4,
+            AddRecipe(recipes, "338ucw", 4,
                 Recipes.RecipeCategory.Materials,
                 Specific("scraptube", 2),
                 Specific("titaniumrod", 2),
@@ -96,7 +96,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // 76239sp: 2废料管+2易燃粉末+10ml生化流体+4弹壳+锤打工具 → 4发
-            AddRecipe(recipes, Ammo76239SPItemSystem.ItemKey, 4,
+            AddRecipe(recipes, "76239sp", 4,
                 Recipes.RecipeCategory.Materials,
                 Specific("scraptube", 2),
                 Specific("flammablepowder", 2),
@@ -105,7 +105,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // 76251bpz: 3废料管+3废料板+3易燃粉末+10ml生化流体+4弹壳+锤打工具 → 4发
-            AddRecipe(recipes, Ammo76251BPZItemSystem.ItemKey, 4,
+            AddRecipe(recipes, "76251bpz", 4,
                 Recipes.RecipeCategory.Materials,
                 Specific("scraptube", 3),
                 Specific("scrappanel", 3),
@@ -115,7 +115,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // 12g85 鹿弹: 1废料管+2废料板+1塑料块+2易燃粉末+5ml生化流体+4弹壳+锤打工具 → 4发
-            AddRecipe(recipes, Ammo12g85ItemSystem.ItemKey, 4,
+            AddRecipe(recipes, "12g85", 4,
                 Recipes.RecipeCategory.Materials,
                 Specific("scraptube", 1),
                 Specific("scrappanel", 2),
@@ -126,7 +126,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // 5728sb193: 1加工铜+4废料管+2易燃粉末+5ml生化流体+5弹壳+锤打工具 → 5发
-            AddRecipe(recipes, Ammo5728SB193ItemSystem.ItemKey, 5,
+            AddRecipe(recipes, "5728sb193", 5,
                 Recipes.RecipeCategory.Materials,
                 Specific("processedcopper", 1),
                 Specific("scraptube", 4),
@@ -136,7 +136,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // 50copper: 1加工铜+1废料管+1废料板+2易燃粉末+5ml生化流体+5弹壳+锤打工具 → 5发
-            AddRecipe(recipes, Ammo50CopperItemSystem.ItemKey, 5,
+            AddRecipe(recipes, "50copper", 5,
                 Recipes.RecipeCategory.Materials,
                 Specific("processedcopper", 1),
                 Specific("scraptube", 1),
@@ -147,7 +147,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // 919pso: 1废料管+1废料板+2易燃粉末+15ml生化流体+7弹壳+锤打工具 → 7发
-            AddRecipe(recipes, Ammo919PSOItemSystem.ItemKey, 7,
+            AddRecipe(recipes, "919pso", 7,
                 Recipes.RecipeCategory.Materials,
                 Specific("scraptube", 1),
                 Specific("scrappanel", 1),
@@ -157,7 +157,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // 45fmj: 与919pso相同配方 → 7发
-            AddRecipe(recipes, Ammo45FMJItemSystem.ItemKey, 7,
+            AddRecipe(recipes, "45fmj", 7,
                 Recipes.RecipeCategory.Materials,
                 Specific("scraptube", 1),
                 Specific("scrappanel", 1),
@@ -167,7 +167,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // 55645fmj: 2废料管+1废料板+1塑料块+2易燃粉末+20ml生化流体+5弹壳+锤打工具 → 5发
-            AddRecipe(recipes, Ammo55645FMJItemSystem.ItemKey, 5,
+            AddRecipe(recipes, "55645fmj", 5,
                 Recipes.RecipeCategory.Materials,
                 Specific("scraptube", 2),
                 Specific("scrappanel", 1),
@@ -178,7 +178,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // 939sp5: 4废料管+3废料板+2钉子+3易燃粉末+20ml生化流体+2锤打+1切割 -> 6发
-            AddRecipe(recipes, Ammo939SP5ItemSystem.ItemKey, 6,
+            AddRecipe(recipes, "939sp5", 6,
                 Recipes.RecipeCategory.Materials,
                 Specific("scraptube", 4),
                 Specific("scrappanel", 3),
@@ -192,7 +192,7 @@ public static class RecipePatch
             // === 自定义弹匣合成配方 ===
             // 所有弹匣统一配方：3废料板+1弹匣基座+10ml生化流体+切割工具+锤打工具 → 1个
 
-            AddRecipe(recipes, AXMCMagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "axmc_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 4),
                 Specific("magazinebase", 2),
@@ -200,7 +200,7 @@ public static class RecipePatch
                 ByQuality("cutting"),
                 ByQuality("hammering"));
 
-            AddRecipe(recipes, DVL10MagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "dvl10_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 3),
                 Specific("magazinebase", 1),
@@ -208,7 +208,7 @@ public static class RecipePatch
                 ByQuality("cutting"),
                 ByQuality("hammering"));
 
-            AddRecipe(recipes, AKMMagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "akm_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 4),
                 Specific("magazinebase", 1),
@@ -216,7 +216,7 @@ public static class RecipePatch
                 ByQuality("cutting"),
                 ByQuality("hammering"));
 
-            AddRecipe(recipes, SksA5MagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "sks_a5_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 4),
                 Specific("magazinebase", 1),
@@ -224,15 +224,7 @@ public static class RecipePatch
                 ByQuality("cutting"),
                 ByQuality("hammering"));
 
-            AddRecipe(recipes, DeagleMagItemSystem.ItemKey, 1,
-                Recipes.RecipeCategory.Utilities,
-                Specific("scrappanel", 3),
-                Specific("magazinebase", 1),
-                Liquid("biochem", 10f),
-                ByQuality("cutting"),
-                ByQuality("hammering"));
-
-            AddRecipe(recipes, Glock17MagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "deagle_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 3),
                 Specific("magazinebase", 1),
@@ -240,7 +232,15 @@ public static class RecipePatch
                 ByQuality("cutting"),
                 ByQuality("hammering"));
 
-            AddRecipe(recipes, M4A1MagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "glock17_mag", 1,
+                Recipes.RecipeCategory.Utilities,
+                Specific("scrappanel", 3),
+                Specific("magazinebase", 1),
+                Liquid("biochem", 10f),
+                ByQuality("cutting"),
+                ByQuality("hammering"));
+
+            AddRecipe(recipes, "m4a1_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 4),
                 Specific("magazinebase", 1),
@@ -248,7 +248,7 @@ public static class RecipePatch
                 ByQuality("cutting"),
                 ByQuality("hammering"));
 
-            AddRecipe(recipes, P90MagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "p90_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 5),
                 Specific("magazinebase", 3),
@@ -257,7 +257,7 @@ public static class RecipePatch
                 ByQuality("cutting"),
                 ByQuality("hammering"));
 
-            AddRecipe(recipes, UMP45MagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "ump45_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 3),
                 Specific("magazinebase", 1),
@@ -266,7 +266,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // rpd_mag: 5废料板+1废料管+3弹匣基座+20ml生化流体+切割+锤打 → 1个RPD弹链盒
-            AddRecipe(recipes, RPDMagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "rpd_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 5),
                 Specific("scraptube", 1),
@@ -276,7 +276,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // usp_mag: 3废料板+1弹匣基座+10ml生化流体+切割+锤打 → 1个USP弹匣
-            AddRecipe(recipes, USPMagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "usp_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 3),
                 Specific("magazinebase", 1),
@@ -285,7 +285,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // vss_mag: 4废料板+1弹匣基座+15ml生化流体+切割+锤打 -> 1个VSS弹匣（同AKM弹匣配方）
-            AddRecipe(recipes, VSSMagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "vss_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 4),
                 Specific("magazinebase", 1),
@@ -294,7 +294,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // aa12_mag: 5废料板+1废料管+3弹匣基座+20ml生化流体+切割+锤打 → 1个AA-12弹鼓
-            AddRecipe(recipes, AA12MagItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "aa12_mag", 1,
                 Recipes.RecipeCategory.Utilities,
                 Specific("scrappanel", 5),
                 Specific("scraptube", 1),

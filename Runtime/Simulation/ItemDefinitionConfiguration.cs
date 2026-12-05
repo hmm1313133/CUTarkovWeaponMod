@@ -25,6 +25,10 @@ public static class ItemDefinitionConfiguration
         {
             WearableConfiguration.Apply(wearable, item);
         }
+        else if (entry.Magazine != null || entry.AmmoRound != null || entry.AmmoBox != null)
+        {
+            AmmoConfiguration.Apply(entry, item);
+        }
         else
         {
             item.id = entry.Id;

@@ -102,7 +102,7 @@ public static class WeaponItemRegistration
         // PDC 导轨防尘盖需要 Leatherman 工具钳才能安装
         ToolSystem.RegisterAttachmentRequiringLeatherman(PdcItemSystem.ItemKey);
         // SKS 10发弹仓改件需要 Leatherman 工具钳才能安装/卸下
-        ToolSystem.RegisterAttachmentRequiringLeatherman(SksIntegralMagItemSystem.ItemKey);
+        ToolSystem.RegisterAttachmentRequiringLeatherman("sks_integral_mag");
         // UAS SKS 套件需要 Leatherman 工具钳才能安装/卸下
         ToolSystem.RegisterAttachmentRequiringLeatherman(UasSksItemSystem.ItemKey);
         // Tapco INTRAFUSE 套件需要 Leatherman 工具钳才能安装/卸下
@@ -219,10 +219,6 @@ public static class WeaponItemRegistration
             MP153ItemSystem.ConfigureSpawnedItem(item, request);
         else if (SKSItemSystem.IsSKSRequest(request))
             SKSItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SksA5MagItemSystem.IsSksA5MagRequest(request))
-            SksA5MagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SksIntegralMagItemSystem.IsSksIntegralMagRequest(request))
-            SksIntegralMagItemSystem.ConfigureSpawnedItem(item, request);
         else if (UasSksItemSystem.IsUasSksRequest(request))
             UasSksItemSystem.ConfigureSpawnedItem(item, request);
         else if (TapcoIntrafuseItemSystem.IsTapcoIntrafuseRequest(request))
@@ -291,57 +287,7 @@ public static class WeaponItemRegistration
         else if (T7ThermalItemSystem.IsT7Request(request))
             T7ThermalItemSystem.ConfigureSpawnedItem(item, request);
         // 弹匣
-        else if (AXMCMagItemSystem.IsAXMCMagRequest(request))
-            AXMCMagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (DVL10MagItemSystem.IsDVL10MagRequest(request))
-            DVL10MagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (AKMMagItemSystem.IsAKMMagRequest(request))
-            AKMMagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (X47MagItemSystem.IsX47MagRequest(request))
-            X47MagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (DeagleMagItemSystem.IsDeagleMagRequest(request))
-            DeagleMagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Glock17MagItemSystem.IsGlock17MagRequest(request))
-            Glock17MagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (M4A1MagItemSystem.IsM4A1MagRequest(request))
-            M4A1MagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (M4A1Mag560ItemSystem.IsMag560Request(request))
-            M4A1Mag560ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (P90MagItemSystem.IsP90MagRequest(request))
-            P90MagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (UMP45MagItemSystem.IsUMP45MagRequest(request))
-            UMP45MagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (RPDMagItemSystem.IsRPDMagRequest(request))
-            RPDMagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (USPMagItemSystem.IsUSPMagRequest(request))
-            USPMagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (VSSMagItemSystem.IsVSSMagRequest(request))
-            VSSMagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (AA12MagItemSystem.IsAA12MagRequest(request))
-            AA12MagItemSystem.ConfigureSpawnedItem(item, request);
         // 弹药
-        else if (Ammo76251BPZItemSystem.Is76251BPZRequest(request))
-            Ammo76251BPZItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Ammo76239SPItemSystem.Is76239SPRequest(request))
-            Ammo76239SPItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Ammo12g85ItemSystem.Is12g85Request(request))
-            Ammo12g85ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Ammo338UCWItemSystem.Is338UCWRequest(request))
-            Ammo338UCWItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Ammo50CopperItemSystem.Is50CopperRequest(request))
-            Ammo50CopperItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Ammo45FMJItemSystem.Is45FMJRequest(request))
-            Ammo45FMJItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Ammo919PSOItemSystem.Is919PSORequest(request))
-            Ammo919PSOItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Ammo55645FMJItemSystem.Is55645FMJRequest(request))
-            Ammo55645FMJItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Ammo5728SB193ItemSystem.Is5728SB193Request(request))
-            Ammo5728SB193ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Ammo939SP5ItemSystem.Is939SP5Request(request))
-            Ammo939SP5ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (AmmoBoxItemSystem.IsAmmoBoxRequest(request))
-            AmmoBoxItemSystem.ConfigureSpawnedItem(item, request);
         else if (WeaponRepairKitItemSystem.IsRepairKitRequest(request))
             WeaponRepairKitItemSystem.ConfigureSpawnedItem(item, request);
         else if (Tep300ItemSystem.IsTep300Request(request))
@@ -494,10 +440,6 @@ public static class WeaponItemRegistration
             P90AttenuatorItemSystem.ConfigureSpawnedItem(item, request);
         else if (UmpOemItemSystem.IsUmpOemRequest(request))
             UmpOemItemSystem.ConfigureSpawnedItem(item, request);
-        else if (GlockBigStickMagItemSystem.IsBigStickMagRequest(request))
-            GlockBigStickMagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (GlockG50MagItemSystem.IsG50MagRequest(request))
-            GlockG50MagItemSystem.ConfigureSpawnedItem(item, request);
         else if (LeathermanItemSystem.IsLeathermanRequest(request))
             LeathermanItemSystem.ConfigureSpawnedItem(item, request);
         else
@@ -542,8 +484,6 @@ public static class WeaponItemRegistryPatch
         MP133ItemSystem.EnsureRegisteredInItemTable();
         MP153ItemSystem.EnsureRegisteredInItemTable();
         SKSItemSystem.EnsureRegisteredInItemTable();
-        SksA5MagItemSystem.EnsureRegisteredInItemTable();
-        SksIntegralMagItemSystem.EnsureRegisteredInItemTable();
         UasSksItemSystem.EnsureRegisteredInItemTable();
         TapcoIntrafuseItemSystem.EnsureRegisteredInItemTable();
         HexagonSksItemSystem.EnsureRegisteredInItemTable();
@@ -562,32 +502,12 @@ public static class WeaponItemRegistryPatch
         AXMCItemSystem.EnsureRegisteredInItemTable();
         DVL10ItemSystem.EnsureRegisteredInItemTable();
         AKMItemSystem.EnsureRegisteredInItemTable();
-        AXMCMagItemSystem.EnsureRegisteredInItemTable();
-        DVL10MagItemSystem.EnsureRegisteredInItemTable();
-        AKMMagItemSystem.EnsureRegisteredInItemTable();
-        X47MagItemSystem.EnsureRegisteredInItemTable();
-        Ammo76251BPZItemSystem.EnsureRegisteredInItemTable();
-        Ammo76239SPItemSystem.EnsureRegisteredInItemTable();
-        Ammo12g85ItemSystem.EnsureRegisteredInItemTable();
-        Ammo338UCWItemSystem.EnsureRegisteredInItemTable();
-        Ammo50CopperItemSystem.EnsureRegisteredInItemTable();
-        Ammo45FMJItemSystem.EnsureRegisteredInItemTable();
         DeagleItemSystem.EnsureRegisteredInItemTable();
-        DeagleMagItemSystem.EnsureRegisteredInItemTable();
         Glock17ItemSystem.EnsureRegisteredInItemTable();
-        Glock17MagItemSystem.EnsureRegisteredInItemTable();
-        Ammo919PSOItemSystem.EnsureRegisteredInItemTable();
         M4A1ItemSystem.EnsureRegisteredInItemTable();
-        M4A1MagItemSystem.EnsureRegisteredInItemTable();
-        M4A1Mag560ItemSystem.EnsureRegisteredInItemTable();
-        Ammo55645FMJItemSystem.EnsureRegisteredInItemTable();
         P90ItemSystem.EnsureRegisteredInItemTable();
-        P90MagItemSystem.EnsureRegisteredInItemTable();
-        Ammo5728SB193ItemSystem.EnsureRegisteredInItemTable();
         UMP45ItemSystem.EnsureRegisteredInItemTable();
-        UMP45MagItemSystem.EnsureRegisteredInItemTable();
         RPDItemSystem.EnsureRegisteredInItemTable();
-        RPDMagItemSystem.EnsureRegisteredInItemTable();
         RedRebelItemSystem.EnsureRegisteredInItemTable();
         M2SwordItemSystem.EnsureRegisteredInItemTable();
         USPItemSystem.EnsureRegisteredInItemTable();
@@ -597,11 +517,6 @@ public static class WeaponItemRegistryPatch
         Gpnvg18ItemSystem.EnsureRegisteredInItemTable();
         Pvs31aItemSystem.EnsureRegisteredInItemTable();
         T7ThermalItemSystem.EnsureRegisteredInItemTable();
-        USPMagItemSystem.EnsureRegisteredInItemTable();
-        VSSMagItemSystem.EnsureRegisteredInItemTable();
-        AA12MagItemSystem.EnsureRegisteredInItemTable();
-        Ammo939SP5ItemSystem.EnsureRegisteredInItemTable();
-        AmmoBoxItemSystem.EnsureRegisteredInItemTable();
         WeaponRepairKitItemSystem.EnsureRegisteredInItemTable();
         Tep300ItemSystem.EnsureRegisteredInItemTable();
         ProFlexItemSystem.EnsureRegisteredInItemTable();
@@ -679,8 +594,18 @@ public static class WeaponItemRegistryPatch
         AcroP1ItemSystem.EnsureRegisteredInItemTable();
         P90AttenuatorItemSystem.EnsureRegisteredInItemTable();
         UmpOemItemSystem.EnsureRegisteredInItemTable();
-        GlockBigStickMagItemSystem.EnsureRegisteredInItemTable();
-        GlockG50MagItemSystem.EnsureRegisteredInItemTable();
+
+        // v3 W2 第三批：弹药类在 Awake 已注册完整数值，这里补齐旧 CloneItemInfo 从原版模板
+        // 继承的 category / slotRotation / rotSpeed / tags（原版表此刻才建好）。
+        // 必须在 OnItemsSetup 之前，让旧链路对未迁移物品的复制不受影响。
+        try
+        {
+            Runtime.Simulation.AmmoTemplateFields.Apply();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogError($"[WeaponRegistration] AmmoTemplateFields failed: {ex}");
+        }
 
         // 通知集成模式武器物品已注册到 GlobalItems（CUCoreLib ItemRegistry 注册 + 模板注入 + 地堡注册）。
         // CUCoreLib 1.0.4+ 的部分注册 API 在严格热重载期间会抛异常，这里单独隔离，

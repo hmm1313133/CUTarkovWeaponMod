@@ -115,8 +115,8 @@ public static class SKSItemSystem
         var holder = item.GetComponent<GunAttachmentHolder>();
         if (holder == null)
             holder = item.gameObject.AddComponent<GunAttachmentHolder>();
-        if (!holder.attachmentIds.Contains(SksIntegralMagItemSystem.ItemKey))
-            holder.attachmentIds.Add(SksIntegralMagItemSystem.ItemKey);
+        if (!holder.attachmentIds.Contains("sks_integral_mag"))
+            holder.attachmentIds.Add("sks_integral_mag");
 
         // 调整碰撞箱
         ResizeColliderToSprite(item);
@@ -302,17 +302,17 @@ public static class SKSItemSystem
         if (gun == null) return TryLoadIcon();
 
         // 判断是否装 SKS-A5 弹匣：改枪面板安装（attachmentIds）或原版装弹匣（currentMagId）
-        bool hasSksA5 = SuppressorSystem.IsAttachmentInstalled(gunItem, SksA5MagItemSystem.ItemKey);
+        bool hasSksA5 = SuppressorSystem.IsAttachmentInstalled(gunItem, "sks_a5_mag");
         if (!hasSksA5)
         {
             var holder = gunItem.GetComponent<GunAttachmentHolder>();
             hasSksA5 = holder != null
-                && string.Equals(holder.currentMagId, SksA5MagItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+                && string.Equals(holder.currentMagId, "sks_a5_mag", StringComparison.OrdinalIgnoreCase);
         }
 
         if (hasSksA5)
             return TryLoadSksA5Icon();          // 装 SKS-A5 弹匣
-        if (SuppressorSystem.IsAttachmentInstalled(gunItem, SksIntegralMagItemSystem.ItemKey))
+        if (SuppressorSystem.IsAttachmentInstalled(gunItem, "sks_integral_mag"))
             return TryLoadIcon();               // 默认弹仓改件（带弹仓）
         return TryLoadMagOutIcon();             // 无弹匣（卸下弹仓）
     }

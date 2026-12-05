@@ -27,6 +27,9 @@ public static class WeaponItemDefs
         public KeycardDef? Keycard { get; init; }
         public WearableDef? WearableDef { get; init; }
         public ArmorPlateDef? ArmorPlate { get; init; }
+        public MagazineDef? Magazine { get; init; }
+        public AmmoRoundDef? AmmoRound { get; init; }
+        public AmmoBoxDef? AmmoBox { get; init; }
     }
 
     private static readonly List<Entry> _all = new();
@@ -83,6 +86,33 @@ public static class WeaponItemDefs
                 Prefab = ResolvePrefab(plate.Id),
                 Tags = Array.Empty<string>(),
                 ArmorPlate = plate,
+            });
+        }
+
+        foreach (var mag in MagazineDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = mag.Id, IconFile = mag.IconFile, Prefab = ResolvePrefab(mag.Id),
+                Tags = new[] { "belttool" }, Magazine = mag,
+            });
+        }
+
+        foreach (var round in AmmoRoundDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = round.Id, IconFile = round.IconFile, Prefab = ResolvePrefab(round.Id),
+                Tags = new[] { "bullet" }, AmmoRound = round,
+            });
+        }
+
+        foreach (var box in AmmoBoxDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = box.Id, IconFile = box.IconFile, Prefab = ResolvePrefab(box.Id),
+                Tags = Array.Empty<string>(), AmmoBox = box,
             });
         }
 
