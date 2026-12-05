@@ -18,7 +18,7 @@ public static class FastVisor2HeadProtectionPatch
     {
         try
         {
-            if (!__instance.HasWearable(FastVisor2ItemSystem.ItemKey)) return true;
+            if (!__instance.HasWearable("fastvisor2")) return true;
 
             if (HeadInjuryProtectionHelper.TryBlockEyeRemoval(__instance, 0.4f))
             {
@@ -42,7 +42,7 @@ public static class FastVisor2HeadProtectionPatch
     {
         try
         {
-            if (!__instance.HasWearable(FastVisor2ItemSystem.ItemKey)) return true;
+            if (!__instance.HasWearable("fastvisor2")) return true;
 
             if (Random.value < 0.25f)
             {

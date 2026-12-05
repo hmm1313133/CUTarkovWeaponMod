@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CUTarkovWeaponMod.Core.Defs;
 
 namespace CUTarkovWeaponMod.Core;
@@ -24,6 +25,8 @@ public static class WeaponItemDefs
         public FoodDef? Food { get; init; }
         public BackpackDef? Backpack { get; init; }
         public KeycardDef? Keycard { get; init; }
+        public WearableDef? WearableDef { get; init; }
+        public ArmorPlateDef? ArmorPlate { get; init; }
     }
 
     private static readonly List<Entry> _all = new();
@@ -55,6 +58,31 @@ public static class WeaponItemDefs
                 Tags = new[] { "rippable" },
                 Wearable = true,
                 Backpack = pack,
+            });
+        }
+
+        foreach (var wearable in ArmoredRigDefs.All.Concat(WearableDefs.All).Concat(ChestRigDefs.All))
+        {
+            Add(new Entry
+            {
+                Id = wearable.Id,
+                IconFile = wearable.IconFile,
+                Prefab = ResolvePrefab(wearable.Id),
+                Tags = Array.Empty<string>(),
+                Wearable = true,
+                WearableDef = wearable,
+            });
+        }
+
+        foreach (var plate in ArmorPlateDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = plate.Id,
+                IconFile = plate.IconFile,
+                Prefab = ResolvePrefab(plate.Id),
+                Tags = Array.Empty<string>(),
+                ArmorPlate = plate,
             });
         }
 

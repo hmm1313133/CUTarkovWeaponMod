@@ -261,11 +261,43 @@ W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是
 - 集成测试读 `CU_GAME_DIR` 环境变量，缺省回退 E 盘；本机游戏在 M 盘，运行时需
   `CU_GAME_DIR="M:/SteamLibrary/steamapps/common/Casualties Unknown"`。
 
+### W2 第二批（护甲 31 + 插板 2 + 头盔 9 + 面罩 2 = 42 物品）：完成（2026-12-06）
+
+- 41 个旧文件删除（ArmorPlateItemSystem 一个文件对应 cheapplate / advancedplate 两条定义），
+  定义写进 `Core/Defs/WearableDefs.cs`：弹挂甲 11（`ArmoredRigDefs`）、纯护甲 12 + 头盔 8 + 面罩 2
+  （`WearableDefs`）、胸挂 8（`ChestRigDefs`）、插板 2（`ArmorPlateDefs`）。
+- `WearableDef` 用标记位记录旧代码里**不一致的写入**（`SpawnWritesHitMultiplier` /
+  `SpawnWritesDecay` / `SpawnSyncsWearableStats` / `SkipSetTags` / `StripPrefabLights`），
+  收敛时不把差异抹平；每项都有核对测试（`tests/.../WearableValueTests.cs`，42 条数值 + 4 条结构）。
+- `Runtime/Simulation/WearableConfiguration`：统一的生成配置；`ArmoredRigDualSlot`：
+  10 份逐字相同的 DualSlotPatch 收敛为一个通用 Postfix，目标集合由定义表派生，
+  `Plugin.InstallDualSlotPatches` 只装一次。MBSS 的 Prefix + 真实弹挂优先 + 双重载版本
+  语义不同，单独保留为 `Runtime/Simulation/MbssDualSlotPatch`（特性挂载）。
+- 图标（本批最容易出外观回归的地方）：
+  - 护甲 / 胸挂 / 弹挂甲：普通图沿用归一化 PPU（旧 ResolveIcon 生效值），穿戴图 7 PPU；
+  - **头盔与面罩保留旧 8.5 PPU**：旧链路里归一化结果被各自 `RegisterWithCUCoreLib`
+    的 8.5 图标覆盖，必须以 8.5 为准（26x12 面罩若改用归一化 13 PPU，世界尺寸 3.06 → 2.0）。
+    用 `WearableDef.IconPpu` 显式记录并有回归锁；
+  - 插板保留旧 32 PPU（64x64 PNG，归一化同为 32）；
+  - 7 份 1x1 透明占位图合并为 `WeaponAssets.TransparentLimbPlaceholder`（CUCoreLib
+    `CustomWearablePatches` 用 MultiWornSprites 的键生成 `secondaryLimbs`，减伤语义不变）。
+- 测试：静态 117 条全绿、集成 16 条全绿（1 条按约定跳过）；Release 构建 0 错误 0 警告。
+
 ### 下一步
 
-W2 第二批（护甲 / 插板 / 头盔 / 面罩，42 个）：同样先提取真实数值，再迁到 `Core/Defs` 与一次性注册。
-注意这批有大量 `*DualSlotPatch` 与 `RegisterWithCUCoreLib` 专属分支，迁移时按
-「一个通用的同时占用胸挂槽补丁」收敛，先保留行为再合并。
+W2 第三批（弹药 / 弹盒 / 弹匣，40 个，含 `GunMagPatch.cs` 里 14 个枪匣与
+`AmmoItemSystem.cs` 里 10 种子弹）：这两个大文件还承担装匣逻辑，迁移时只抽数值，
+装匣白名单 / 口径检查留给 W4（Together 5.5.6 仍绕过 `GunScript.LoadMag`）。
+
+**实机验证清单（W2 第二批，需双端日志）**：
+1. 单机：42 个物品全部能生成、能穿戴；图标与身上贴图尺寸与 v2.1.0 一致
+   （重点：fastvisor/fastvisor2 的面罩、6b47 等头盔、redut_t5 的大腿贴图、mk4a 的大臂贴图）。
+2. 弹挂甲互斥：穿弹挂甲后不能再穿胸挂，反之亦然；MBSS 与其余 10 件行为一致。
+3. 减伤与耐久：各护甲减伤比例不变；耐久归零的护甲（destroyAtZeroCondition=false）不再提供减伤；
+   胸挂与背包衰减、rippable 不变。
+4. Rys-T / 面罩的头部免疫（下颚脱位 45%、毁容 50%、失明 75% / 30%）不变；
+   TK Fast MT 穿戴后库存拖拽不冻结（灯光组件已移除）。
+5. 联机：客机穿戴/脱下护具，两端外观与减伤一致，主机屏幕不出现客机操作的表现。
 
 **实机验证清单（W2 第一批，需双端日志）**：
 1. 单机：`weapontest spawn` 生成全部 25 个迁移物品，图标尺寸与 v2.1.0 一致；食物食用次数、
@@ -306,5 +338,10 @@ W2 第一批提取时确认的注释 / 文案与代码不一致（**未修正行
 | 6lbt2670 | 注册成功日志「decays over time」 | `EnsureRegisteredInItemTable` 不写衰减；衰减只在 `ConfigureSpawnedItem` 写（迁移后用 `RegisterDecay=false` 保留该差异） |
 | bluearea_keycard | Lang 文案「可使用 20 次」 | 读卡器每次扣 `0.02f`，满耐久 50 次 |
 | 糖水配方 | `RecipePatch.cs:372` 注释「Postfix 手动减 10%」 | 没有对应扣减代码，只有 `destroyItem = false` |
+| 弹挂甲减伤注释 | 多处注释写「减伤 50% / 68% / 80%」「胸部 57% / 腹部 45%」 | 以 `WearableArmor` 代码值为准：mbss 1.0、6b45 1.2371、ttsk/avste/lv119 1.8653 等；MK4A 注释提到的 `Mk4aArmorPatch` 在仓库里不存在 |
+| ttsk / avste / lv119 重量注释 | 行内注释写 4.2u / 5.2u / 5.4u | 代码值 3.5f / 4.8f / 4.8f |
+| PACA 衰减 | 有 `DecayRatePerSecond = 1/18000` 字段 | 注册与生成都不写衰减，迁移后保持不衰减 |
+| 6b516 下腹贴图 | 存在 `TryLoadDownIcon()` 与 6b516_down.png | 没有任何调用点；实际生效的是 1x1 透明占位图，迁移后沿用占位图 |
+| 头盔 / 面罩图标 PPU | 手写 8.5 | 旧链路里归一化结果被 8.5 覆盖，故以 8.5 为准（`WearableDef.IconPpu`） |
 | 图标 PPU | 各 ItemSystem 手写 `Sprite.Create(..., 6f/7f/14f/16f/18f)` | 实际生效的是 `WeaponAssets.GetIcon` 的归一化 PPU（`WeaponCUCoreLibMode.ResolveIcon` 优先），只有背包穿戴图用 7 PPU |
 

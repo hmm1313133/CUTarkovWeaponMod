@@ -182,62 +182,62 @@ public static class CustomSpawnPatch
     // 权重 = sqrt(max+1-value) 取整，低价值略多但不极端
     private static readonly (string id, int weight)[] RigIds =
     {
-        (IDEAItemSystem.ItemKey,       5), // val=16
-        (BankRobberItemSystem.ItemKey, 4), // val=24
-        (Type56ItemSystem.ItemKey,     4), // val=27
-        (WTChestRigItemSystem.ItemKey, 4), // val=27
-        (UmkaItemSystem.ItemKey,       3), // val=31
-        (CommandoItemSystem.ItemKey,   3), // val=34
-        (LBCRItemSystem.ItemKey,       2), // val=36
-        (BlackRockItemSystem.ItemKey,  1), // val=41
+        ("idea",       5), // val=16
+        ("bankrobber", 4), // val=24
+        ("type56",     4), // val=27
+        ("wtchestrig", 4), // val=27
+        ("umka",       3), // val=31
+        ("commando",   3), // val=34
+        ("lbcr",       2), // val=36
+        ("blackrock",  1), // val=41
     };
 
     // 防弹衣类（outertorso 槽位，有防护无容器）: 35%
     // 权重 = sqrt(max+1-value) 取整，低价值略多但不极端
     private static readonly (string id, int weight)[] ArmorIds =
     {
-        (PACAItemSystem.ItemKey,       8), // val=17
-        (MFUNItemSystem.ItemKey,       7), // val=24
-        (DRDItemSystem.ItemKey,        7), // val=24
-        (ThorItemSystem.ItemKey,       6), // val=36
-        (TrooperItemSystem.ItemKey,    6), // val=37
-        (SixB13ItemSystem.ItemKey,     6), // val=44
-        (HPCItemSystem.ItemKey,        5), // val=50
-        (GzhelKItemSystem.ItemKey,     5), // val=53
-        (HGridItemSystem.ItemKey,      4), // val=64
-        (SlickItemSystem.ItemKey,      3), // val=66
-        (RedutT5ItemSystem.ItemKey,    3), // val=67
-        (SixB43ItemSystem.ItemKey,     2), // val=75
+        ("paca",       8), // val=17
+        ("mfun",       7), // val=24
+        ("drd",        7), // val=24
+        ("thor",       6), // val=36
+        ("trooper",    6), // val=37
+        ("6b13",     6), // val=44
+        ("hpc",        5), // val=50
+        ("gzhel_k",     5), // val=53
+        ("hgrid",      4), // val=64
+        ("slick",      3), // val=66
+        ("redut_t5",    3), // val=67
+        ("6b43",     2), // val=75
     };
 
     // 弹挂甲类（outertorso+bandolier 双槽位，有防护有容器）: 25%
     // 权重 = sqrt(max+1-value) 取整，低价值略多但不极端
     private static readonly (string id, int weight)[] ArmoredRigIds =
     {
-        (SixB516ItemSystem.ItemKey,    7), // val=26
-        (MBSSItemSystem.ItemKey,       6), // val=35
-        (TV115ItemSystem.ItemKey,      6), // val=37
-        (SPPCV2ItemSystem.ItemKey,     6), // val=44
-        (TV110ItemSystem.ItemKey,      5), // val=45
-        (MK4AItemSystem.ItemKey,       5), // val=55
-        (SixB45ItemSystem.ItemKey,     3), // val=64
-        (SiegeRItemSystem.ItemKey,     3), // val=66
-        (AVSTEItemSystem.ItemKey,      2), // val=69
-        (TTSKItemSystem.ItemKey,       2), // val=70
-        (LV119ItemSystem.ItemKey,      2), // val=74
+        ("6b516",    7), // val=26
+        ("mbss",       6), // val=35
+        ("tv115",      6), // val=37
+        ("sppcv2",     6), // val=44
+        ("tv110",      5), // val=45
+        ("mk4a",       5), // val=55
+        ("6b45",     3), // val=64
+        ("sieger",     3), // val=66
+        ("avste",      2), // val=69
+        ("ttsk",       2), // val=70
+        ("lv119",      2), // val=74
     };
 
     // === 头盔分类列表（价值加权随机） ===
     // 权重 = sqrt(max+1-value) 取整，max=55(Rys-T)，低价值略多但不极端
     private static readonly (string id, int weight)[] HelmetIds =
     {
-        (Ssh68ItemSystem.ItemKey,    8), // val=36 sqrt(20)≈4.47→4
-        (B47ItemSystem.ItemKey,      6), // val=38 sqrt(18)≈4.24→4
-        (CalmanItemSystem.ItemKey,   5), // val=40 sqrt(16)=4→4
-        (ExfilItemSystem.ItemKey,    3), // val=46 sqrt(10)≈3.16→3
-        (UlachItemSystem.ItemKey,    3), // val=48 sqrt(8)≈2.83→3
-        (RysTItemSystem.ItemKey,     2), // val=55
-        (FastMtItemSystem.ItemKey,   3), // val=44 sqrt(12)≈3.46->3
+        ("ssh68",    8), // val=36 sqrt(20)≈4.47→4
+        ("6b47",      6), // val=38 sqrt(18)≈4.24→4
+        ("calman",   5), // val=40 sqrt(16)=4→4
+        ("exfil",    3), // val=46 sqrt(10)≈3.16→3
+        ("ulach",    3), // val=48 sqrt(8)≈2.83→3
+        ("ryst",     2), // val=55
+        ("fastmt",   3), // val=44 sqrt(12)≈3.46->3
     };
 
     private static readonly int RigTotalWeight = SumWeights(RigIds);
@@ -363,9 +363,9 @@ public static class CustomSpawnPatch
     private static readonly (string id, int weight)[] NvgIds =
     {
         (Pvs14ItemSystem.ItemKey,     70),
-        (FastVisorItemSystem.ItemKey,  40),
+        ("fastvisor",  40),
         (Gpnvg18ItemSystem.ItemKey,   30),
-        (FastVisor2ItemSystem.ItemKey, 30),
+        ("fastvisor2", 30),
         (T7ThermalItemSystem.ItemKey, 20),
     };
     private static readonly int NvgTotalWeight = SumWeights(NvgIds);
@@ -612,8 +612,8 @@ public static class CustomSpawnPatch
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
         string key = UnityEngine.Random.Range(0f, 1f) < 0.7f
-            ? ArmorPlateItemSystem.CheapPlateKey
-            : ArmorPlateItemSystem.AdvancedPlateKey;
+            ? "cheapplate"
+            : "advancedplate";
         SpawnCustomItemAt(key, pos);
     }
 

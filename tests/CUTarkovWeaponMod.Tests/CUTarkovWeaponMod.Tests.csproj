@@ -30,6 +30,7 @@
     <Compile Include="../../Core/WeaponLootMath.cs" Link="Shared/WeaponLootMath.cs" />
     <!-- v3 W2：数据定义层只 using System，直接 Link 编译真实定义做数值核对。 -->
     <Compile Include="../../Core/Defs/ItemDefs.cs" Link="Shared/ItemDefs.cs" />
+    <Compile Include="../../Core/Defs/WearableDefs.cs" Link="Shared/WearableDefs.cs" />
   </ItemGroup>
 
 </Project>

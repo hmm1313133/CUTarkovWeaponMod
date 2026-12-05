@@ -307,7 +307,7 @@ public static class RecipePatch
             // category = Utilities(3)
 
             // 普通插板: 3废料板+1塑料+20ml生化流体+热源+锤打 -> 1个 (INT=8)
-            AddArmorRecipe(recipes, ArmorPlateItemSystem.CheapPlateKey, 8,
+            AddArmorRecipe(recipes, "cheapplate", 8,
                 Specific("scrappanel", 3),
                 Specific("plasticchunk", 1),
                 Liquid("biochem", 20f),
@@ -315,7 +315,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // 高级插板: 2钛板+2塑料+1废料板+20ml生化流体+热源+锤打 -> 1个 (INT=10)
-            AddArmorRecipe(recipes, ArmorPlateItemSystem.AdvancedPlateKey, 10,
+            AddArmorRecipe(recipes, "advancedplate", 10,
                 Specific("titaniumsheet", 2),
                 Specific("plasticchunk", 2),
                 Specific("scrappanel", 1),
@@ -393,7 +393,7 @@ public static class RecipePatch
                 ByQuality("cutting"));
 
             // TK Fast MT 头盔仿制品：2废料板 + 1废料管 + 3细绳 + 15ml生化流体 + 3捶打属性
-            AddRecipe(recipes, TkFastMtItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "tkfastmt", 1,
                 Recipes.RecipeCategory.Utilities, 11,
                 Specific("scrappanel", 2),
                 Specific("scraptube", 1),
@@ -426,67 +426,67 @@ public static class RecipePatch
             // 所有修理配方统一 INT=7
 
             // TV115、MBSS: 2普通插板
-            AddRepairRecipe(recipes, TV115ItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 2));
-            AddRepairRecipe(recipes, MBSSItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 2));
+            AddRepairRecipe(recipes, "tv115", 7,
+                Specific("cheapplate", 2));
+            AddRepairRecipe(recipes, "mbss", 7,
+                Specific("cheapplate", 2));
 
             // MK4A、Thor、6B13: 1普通+1高级
-            AddRepairRecipe(recipes, MK4AItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 1),
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 1));
-            AddRepairRecipe(recipes, ThorItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 1),
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 1));
-            AddRepairRecipe(recipes, SixB13ItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 1),
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 1));
+            AddRepairRecipe(recipes, "mk4a", 7,
+                Specific("cheapplate", 1),
+                Specific("advancedplate", 1));
+            AddRepairRecipe(recipes, "thor", 7,
+                Specific("cheapplate", 1),
+                Specific("advancedplate", 1));
+            AddRepairRecipe(recipes, "6b13", 7,
+                Specific("cheapplate", 1),
+                Specific("advancedplate", 1));
 
             // SPPCV2、6B45、TV110、Trooper、SiegeR: 2高级
-            AddRepairRecipe(recipes, SPPCV2ItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 2));
-            AddRepairRecipe(recipes, SixB45ItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 2));
-            AddRepairRecipe(recipes, TV110ItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 2));
-            AddRepairRecipe(recipes, TrooperItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 2));
-            AddRepairRecipe(recipes, SiegeRItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 2));
+            AddRepairRecipe(recipes, "sppcv2", 7,
+                Specific("advancedplate", 2));
+            AddRepairRecipe(recipes, "6b45", 7,
+                Specific("advancedplate", 2));
+            AddRepairRecipe(recipes, "tv110", 7,
+                Specific("advancedplate", 2));
+            AddRepairRecipe(recipes, "trooper", 7,
+                Specific("advancedplate", 2));
+            AddRepairRecipe(recipes, "sieger", 7,
+                Specific("advancedplate", 2));
 
             // RedutT5: 4普通+2高级
-            AddRepairRecipe(recipes, RedutT5ItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 4),
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 2));
+            AddRepairRecipe(recipes, "redut_t5", 7,
+                Specific("cheapplate", 4),
+                Specific("advancedplate", 2));
 
             // GzhelK、HPC: 2高级+1普通
-            AddRepairRecipe(recipes, GzhelKItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 2),
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 1));
-            AddRepairRecipe(recipes, HPCItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 2),
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 1));
+            AddRepairRecipe(recipes, "gzhel_k", 7,
+                Specific("advancedplate", 2),
+                Specific("cheapplate", 1));
+            AddRepairRecipe(recipes, "hpc", 7,
+                Specific("advancedplate", 2),
+                Specific("cheapplate", 1));
 
             // AVSTE、TTSK、LV119、Slick、HGrid: 3高级+2普通
-            AddRepairRecipe(recipes, AVSTEItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 3),
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 2));
-            AddRepairRecipe(recipes, TTSKItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 3),
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 2));
-            AddRepairRecipe(recipes, LV119ItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 3),
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 2));
-            AddRepairRecipe(recipes, SlickItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 3),
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 2));
-            AddRepairRecipe(recipes, HGridItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 3),
-                Specific(ArmorPlateItemSystem.CheapPlateKey, 2));
+            AddRepairRecipe(recipes, "avste", 7,
+                Specific("advancedplate", 3),
+                Specific("cheapplate", 2));
+            AddRepairRecipe(recipes, "ttsk", 7,
+                Specific("advancedplate", 3),
+                Specific("cheapplate", 2));
+            AddRepairRecipe(recipes, "lv119", 7,
+                Specific("advancedplate", 3),
+                Specific("cheapplate", 2));
+            AddRepairRecipe(recipes, "slick", 7,
+                Specific("advancedplate", 3),
+                Specific("cheapplate", 2));
+            AddRepairRecipe(recipes, "hgrid", 7,
+                Specific("advancedplate", 3),
+                Specific("cheapplate", 2));
 
             // 6B43: 5高级
-            AddRepairRecipe(recipes, SixB43ItemSystem.ItemKey, 7,
-                Specific(ArmorPlateItemSystem.AdvancedPlateKey, 5));
+            AddRepairRecipe(recipes, "6b43", 7,
+                Specific("advancedplate", 5));
 
             Plugin.Log.LogInfo("[RecipePatch] Added 19 armor repair recipes.");
 

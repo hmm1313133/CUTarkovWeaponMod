@@ -69,6 +69,27 @@ public static class WeaponAssets
         }
     }
 
+    /// <summary>
+    /// 多部位防护的 1x1 全透明占位图：让 CUCoreLib 的 MultiWornSprites 覆盖到该肢体
+    /// （减伤生效）但不显示贴图。旧实现里 7 个护甲各自 new 一张，内容完全相同，合并为一个。
+    /// </summary>
+    public static Sprite TransparentLimbPlaceholder
+    {
+        get
+        {
+            if (_transparentLimb != null) return _transparentLimb;
+            var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            tex.SetPixel(0, 0, new Color(0, 0, 0, 0));
+            tex.Apply();
+            tex.filterMode = FilterMode.Point;
+            _transparentLimb = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
+            _transparentLimb.name = "wearable-limb-empty";
+            return _transparentLimb;
+        }
+    }
+
+    private static Sprite? _transparentLimb;
+
     /// <summary>按 PNG 宽高反算 PPU，使不同像素尺寸的图标在世界里大小一致。</summary>
     private static float ResolveIconPpu(string fileName)
     {

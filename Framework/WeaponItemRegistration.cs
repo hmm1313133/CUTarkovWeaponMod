@@ -282,86 +282,6 @@ public static class WeaponItemRegistration
         else if (AA12ItemSystem.IsAA12Request(request))
             AA12ItemSystem.ConfigureSpawnedItem(item, request);
         // 护甲/胸挂
-        else if (MBSSItemSystem.IsMBSSRequest(request))
-            MBSSItemSystem.ConfigureSpawnedItem(item, request);
-        else if (TV115ItemSystem.IsTV115Request(request))
-            TV115ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (TV110ItemSystem.IsTV110Request(request))
-            TV110ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SPPCV2ItemSystem.IsSPPCV2Request(request))
-            SPPCV2ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (MK4AItemSystem.IsMK4ARequest(request))
-            MK4AItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SiegeRItemSystem.IsSiegeRRequest(request))
-            SiegeRItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SixB516ItemSystem.Is6B516Request(request))
-            SixB516ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (TTSKItemSystem.IsTTSKRequest(request))
-            TTSKItemSystem.ConfigureSpawnedItem(item, request);
-        else if (AVSTEItemSystem.IsAVSTERequest(request))
-            AVSTEItemSystem.ConfigureSpawnedItem(item, request);
-        else if (LV119ItemSystem.IsLV119Request(request))
-            LV119ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SixB45ItemSystem.Is6B45Request(request))
-            SixB45ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (IDEAItemSystem.IsIDEARequest(request))
-            IDEAItemSystem.ConfigureSpawnedItem(item, request);
-        else if (BankRobberItemSystem.IsBankRobberRequest(request))
-            BankRobberItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Type56ItemSystem.IsType56Request(request))
-            Type56ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (WTChestRigItemSystem.IsWTChestRigRequest(request))
-            WTChestRigItemSystem.ConfigureSpawnedItem(item, request);
-        else if (LBCRItemSystem.IsLBCRRequest(request))
-            LBCRItemSystem.ConfigureSpawnedItem(item, request);
-        else if (CommandoItemSystem.IsCommandoRequest(request))
-            CommandoItemSystem.ConfigureSpawnedItem(item, request);
-        else if (UmkaItemSystem.IsUmkaRequest(request))
-            UmkaItemSystem.ConfigureSpawnedItem(item, request);
-        else if (BlackRockItemSystem.IsBlackRockRequest(request))
-            BlackRockItemSystem.ConfigureSpawnedItem(item, request);
-        else if (PACAItemSystem.IsPACARequest(request))
-            PACAItemSystem.ConfigureSpawnedItem(item, request);
-        else if (MFUNItemSystem.IsMFUNRequest(request))
-            MFUNItemSystem.ConfigureSpawnedItem(item, request);
-        else if (DRDItemSystem.IsDRDRequest(request))
-            DRDItemSystem.ConfigureSpawnedItem(item, request);
-        else if (ThorItemSystem.IsThorRequest(request))
-            ThorItemSystem.ConfigureSpawnedItem(item, request);
-        else if (TrooperItemSystem.IsTrooperRequest(request))
-            TrooperItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SixB13ItemSystem.Is6B13Request(request))
-            SixB13ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (HPCItemSystem.IsHPCRequest(request))
-            HPCItemSystem.ConfigureSpawnedItem(item, request);
-        else if (GzhelKItemSystem.IsGzhelKRequest(request))
-            GzhelKItemSystem.ConfigureSpawnedItem(item, request);
-        else if (RedutT5ItemSystem.IsRedutT5Request(request))
-            RedutT5ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SlickItemSystem.IsSlickRequest(request))
-            SlickItemSystem.ConfigureSpawnedItem(item, request);
-        else if (HGridItemSystem.IsHGridRequest(request))
-            HGridItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SixB43ItemSystem.Is6B43Request(request))
-            SixB43ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (ArmorPlateItemSystem.IsCheapPlateRequest(request))
-            ArmorPlateItemSystem.ConfigureSpawnedItem(item, request);
-        else if (ArmorPlateItemSystem.IsAdvancedPlateRequest(request))
-            ArmorPlateItemSystem.ConfigureSpawnedItem(item, request);
-        else if (RysTItemSystem.IsRysTRequest(request))
-            RysTItemSystem.ConfigureSpawnedItem(item, request);
-        else if (ExfilItemSystem.IsExfilRequest(request))
-            ExfilItemSystem.ConfigureSpawnedItem(item, request);
-        else if (UlachItemSystem.IsUlachRequest(request))
-            UlachItemSystem.ConfigureSpawnedItem(item, request);
-        else if (B47ItemSystem.IsB47Request(request))
-            B47ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Ssh68ItemSystem.IsSsh68Request(request))
-            Ssh68ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (CalmanItemSystem.IsCalmanRequest(request))
-            CalmanItemSystem.ConfigureSpawnedItem(item, request);
-        else if (FastMtItemSystem.IsFastMtRequest(request))
-            FastMtItemSystem.ConfigureSpawnedItem(item, request);
         else if (Pvs14ItemSystem.IsPvs14Request(request))
             Pvs14ItemSystem.ConfigureSpawnedItem(item, request);
         else if (Gpnvg18ItemSystem.IsGpnvg18Request(request))
@@ -428,12 +348,6 @@ public static class WeaponItemRegistration
             Tep300ItemSystem.ConfigureSpawnedItem(item, request);
         else if (ProFlexItemSystem.IsProFlexRequest(request))
             ProFlexItemSystem.ConfigureSpawnedItem(item, request);
-        else if (TkFastMtItemSystem.IsTkFastMtRequest(request))
-            TkFastMtItemSystem.ConfigureSpawnedItem(item, request);
-        else if (FastVisorItemSystem.IsFastVisorRequest(request))
-            FastVisorItemSystem.ConfigureSpawnedItem(item, request);
-        else if (FastVisor2ItemSystem.IsFastVisor2Request(request))
-            FastVisor2ItemSystem.ConfigureSpawnedItem(item, request);
         else if (HexagonAKMSuppressorItemSystem.IsHexagonAKMRequest(request))
             HexagonAKMSuppressorItemSystem.ConfigureSpawnedItem(item, request);
         else if (DynacompItemSystem.IsRequest(request))
@@ -679,50 +593,10 @@ public static class WeaponItemRegistryPatch
         USPItemSystem.EnsureRegisteredInItemTable();
         VSSItemSystem.EnsureRegisteredInItemTable();
         AA12ItemSystem.EnsureRegisteredInItemTable();
-        MBSSItemSystem.EnsureRegisteredInItemTable();
-        TV115ItemSystem.EnsureRegisteredInItemTable();
-        TV110ItemSystem.EnsureRegisteredInItemTable();
-        SPPCV2ItemSystem.EnsureRegisteredInItemTable();
-        MK4AItemSystem.EnsureRegisteredInItemTable();
-        SiegeRItemSystem.EnsureRegisteredInItemTable();
-        SixB516ItemSystem.EnsureRegisteredInItemTable();
-        TTSKItemSystem.EnsureRegisteredInItemTable();
-        AVSTEItemSystem.EnsureRegisteredInItemTable();
-        LV119ItemSystem.EnsureRegisteredInItemTable();
-        IDEAItemSystem.EnsureRegisteredInItemTable();
-        BankRobberItemSystem.EnsureRegisteredInItemTable();
-        Type56ItemSystem.EnsureRegisteredInItemTable();
-        WTChestRigItemSystem.EnsureRegisteredInItemTable();
-        LBCRItemSystem.EnsureRegisteredInItemTable();
-        CommandoItemSystem.EnsureRegisteredInItemTable();
-        UmkaItemSystem.EnsureRegisteredInItemTable();
-        BlackRockItemSystem.EnsureRegisteredInItemTable();
-        PACAItemSystem.EnsureRegisteredInItemTable();
-        MFUNItemSystem.EnsureRegisteredInItemTable();
-        DRDItemSystem.EnsureRegisteredInItemTable();
-        ThorItemSystem.EnsureRegisteredInItemTable();
-        TrooperItemSystem.EnsureRegisteredInItemTable();
-        SixB13ItemSystem.EnsureRegisteredInItemTable();
-        HPCItemSystem.EnsureRegisteredInItemTable();
-        GzhelKItemSystem.EnsureRegisteredInItemTable();
-        RedutT5ItemSystem.EnsureRegisteredInItemTable();
-        SlickItemSystem.EnsureRegisteredInItemTable();
-        HGridItemSystem.EnsureRegisteredInItemTable();
-        SixB43ItemSystem.EnsureRegisteredInItemTable();
-        ArmorPlateItemSystem.EnsureCheapPlateRegistered();
-        ArmorPlateItemSystem.EnsureAdvancedPlateRegistered();
-        RysTItemSystem.EnsureRegisteredInItemTable();
-        ExfilItemSystem.EnsureRegisteredInItemTable();
-        UlachItemSystem.EnsureRegisteredInItemTable();
-        B47ItemSystem.EnsureRegisteredInItemTable();
-        Ssh68ItemSystem.EnsureRegisteredInItemTable();
-        CalmanItemSystem.EnsureRegisteredInItemTable();
-        FastMtItemSystem.EnsureRegisteredInItemTable();
         Pvs14ItemSystem.EnsureRegisteredInItemTable();
         Gpnvg18ItemSystem.EnsureRegisteredInItemTable();
         Pvs31aItemSystem.EnsureRegisteredInItemTable();
         T7ThermalItemSystem.EnsureRegisteredInItemTable();
-        SixB45ItemSystem.EnsureRegisteredInItemTable();
         USPMagItemSystem.EnsureRegisteredInItemTable();
         VSSMagItemSystem.EnsureRegisteredInItemTable();
         AA12MagItemSystem.EnsureRegisteredInItemTable();
@@ -731,9 +605,6 @@ public static class WeaponItemRegistryPatch
         WeaponRepairKitItemSystem.EnsureRegisteredInItemTable();
         Tep300ItemSystem.EnsureRegisteredInItemTable();
         ProFlexItemSystem.EnsureRegisteredInItemTable();
-        TkFastMtItemSystem.EnsureRegisteredInItemTable();
-        FastVisorItemSystem.EnsureRegisteredInItemTable();
-        FastVisor2ItemSystem.EnsureRegisteredInItemTable();
         HexagonAKMSuppressorItemSystem.EnsureRegisteredInItemTable();
         DynacompItemSystem.EnsureRegisteredInItemTable();
         Dtk1ItemSystem.EnsureRegisteredInItemTable();

@@ -21,6 +21,10 @@ public static class ItemDefinitionConfiguration
         {
             BackpackConfiguration.Apply(pack, item);
         }
+        else if (entry.WearableDef is { } wearable)
+        {
+            WearableConfiguration.Apply(wearable, item);
+        }
         else
         {
             item.id = entry.Id;

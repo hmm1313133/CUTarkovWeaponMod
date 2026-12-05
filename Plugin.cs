@@ -207,23 +207,13 @@ public sealed class Plugin : BaseUnityPlugin
             return;
         }
 
-        var postfixes = new (Type Type, string Name)[]
-        {
-            (typeof(TV115ItemSystem.TV115DualSlotPatch), "Postfix"),
-            (typeof(TV110ItemSystem.TV110DualSlotPatch), "Postfix"),
-            (typeof(SPPCV2ItemSystem.SPPCV2DualSlotPatch), "Postfix"),
-            (typeof(MK4AItemSystem.MK4ADualSlotPatch), "Postfix"),
-            (typeof(SiegeRItemSystem.SiegeRDualSlotPatch), "Postfix"),
-            (typeof(SixB516ItemSystem.SixB516DualSlotPatch), "Postfix"),
-            (typeof(TTSKItemSystem.TTSKDualSlotPatch), "Postfix"),
-            (typeof(AVSTEItemSystem.AVSTEDualSlotPatch), "Postfix"),
-            (typeof(LV119ItemSystem.LV119DualSlotPatch), "Postfix"),
-            (typeof(SixB45ItemSystem.SixB45DualSlotPatch), "Postfix"),
-        };
-        foreach (var (type, name) in postfixes)
-            harmony.Patch(gwsMethod, postfix: new HarmonyMethod(type, name));
+        // v3 W2 第二批：10 份逐字相同的 *DualSlotPatch 收敛为一个通用 Postfix，
+        // 目标物品集合由 Core/Defs/ArmoredRigDefs 派生，不再逐类安装。
+        // MBSS 的 Prefix + 双重载版本由 PatchAllIsolated 经特性自动挂载（Runtime/Simulation/MbssDualSlotPatch）。
+        harmony.Patch(gwsMethod, postfix: new HarmonyMethod(
+            typeof(Runtime.Simulation.ArmoredRigDualSlot), nameof(Runtime.Simulation.ArmoredRigDualSlot.Postfix)));
 
-        Log.LogInfo($"[Armor] Patched Body.GetWearableBySlotID for {postfixes.Length} dual-slot locks.");
+        Log.LogInfo($"[Armor] Patched Body.GetWearableBySlotID for {Runtime.Simulation.ArmoredRigDualSlot.RigIds.Count} dual-slot locks.");
     }
 
     private static void InstallWearWearablePatches(Harmony harmony)

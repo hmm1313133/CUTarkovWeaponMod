@@ -48,7 +48,9 @@ public static class WeaponDefinitionRegistrar
                 try
                 {
                     var info = BuildInfo(entry);
-                    var icon = WeaponAssets.GetIcon(entry.IconFile);
+                    var icon = entry.WearableDef?.IconPpu is { } iconPpu
+                        ? WeaponAssets.GetIconAtPpu(entry.IconFile, "icon", iconPpu)
+                        : WeaponAssets.GetIcon(entry.IconFile);
                     info.Icon = icon;
 
                     // 背包沿用旧 RegisterWithCUCoreLib：同一张 PNG，普通 6 PPU、穿戴 7 PPU。
@@ -61,6 +63,10 @@ public static class WeaponDefinitionRegistrar
                             info.WornSprite = worn;
                             info.WornSpriteOffset = Vector2.zero;
                         }
+                    }
+                    else if (entry.WearableDef != null)
+                    {
+                        ApplyWearableVisuals(entry.WearableDef, info);
                     }
 
                     info.category = LootTuningCategory(entry.Id, info.category);
@@ -91,7 +97,7 @@ public static class WeaponDefinitionRegistrar
         }
 
         WeaponLog.Info($"[WeaponDefinitionRegistrar] registered {result.Items}/{WeaponItemDefs.All.Count} migrated items " +
-                       $"(food={FoodDefs.All.Length}, backpack={BackpackDefs.All.Length}, keycard={KeycardDefs.All.Length}), " +
+                       $"(food={FoodDefs.All.Length}, backpack={BackpackDefs.All.Length}, wearable={ArmoredRigDefs.All.Length + WearableDefs.All.Length + ChestRigDefs.All.Length}, plate={ArmorPlateDefs.All.Length}, keycard={KeycardDefs.All.Length}), " +
                        $"warnings={result.Warnings.Count}");
         return result;
     }
@@ -158,6 +164,14 @@ public static class WeaponDefinitionRegistrar
                 };
             }
         }
+        else if (entry.WearableDef is { } wearable)
+        {
+            ApplyWearable(wearable, info);
+        }
+        else if (entry.ArmorPlate is { } plate)
+        {
+            ApplyArmorPlate(plate, info);
+        }
         else if (entry.Keycard is { } card)
         {
             info.fullName = Framework.WModLoc.Tr(card.Id + ".name", card.FallbackName);
@@ -172,8 +186,89 @@ public static class WeaponDefinitionRegistrar
 
         // 所有批次都必须调 SetTags()：v1.0.2 的 HasTag 依赖 actualTags，
         // 漏调会造成 [HasTag] actualTags is null 刷屏（医疗双端日志 ×646）。
-        info.SetTags();
+        // TK Fast MT 仿原版 bikehelmet，旧实现刻意不调。
+        if (entry.WearableDef is not { SkipSetTags: true }) info.SetTags();
         return info;
+    }
+
+    /// <summary>
+    /// 护具注册字段：category / 槽位 / 减伤 / 保温 / 受击倍率 / 衰减 / 容器。
+    /// 与旧 EnsureRegisteredInItemTable 逐条对应；tags 一律为空字符串（旧值）。
+    /// </summary>
+    private static void ApplyWearable(WearableDef def, CustomItemInfo info)
+    {
+        info.category = def.Category;
+        info.fullName = WeaponLocalization.Tr(def.Id + ".name");
+        info.description = WeaponLocalization.Tr(def.Id + ".desc");
+        info.weight = def.Weight;
+        info.value = def.Value;
+        info.rec = new Recognition(def.Recognition);
+        info.tags = "";
+        info.wearable = true;
+        info.wearSlotId = def.WearSlotId;
+        info.desiredWearLimb = def.DesiredWearLimb;
+        info.wearableVisualOffset = def.VisualOffset;
+        info.wearableArmor = def.Armor;
+        info.wearableIsolation = def.Isolation;
+        info.destroyAtZeroCondition = def.DestroyAtZeroCondition;
+        if (def.HitDurabilityLossMultiplier is { } hit)
+            info.wearableHitDurabilityLossMultiplier = hit;
+        if (def.DecayRatePerSecond.HasValue)
+        {
+            info.rotSpeed = def.RotSpeed;
+            info.decayMinutes = def.DecayMinutes;
+            info.decayInfo = WearableDef.DecayFlags;
+        }
+
+        if (def.ContainerCapacity > 0f)
+        {
+            info.Container = new ContainerProperties
+            {
+                Capacity = def.ContainerCapacity,
+                MaxWeightPerItem = def.ContainerMaxWeightPerItem > 0f ? def.ContainerMaxWeightPerItem : 3f,
+                EncumbranceReduction = def.ContainerEncumbrance,
+            };
+        }
+    }
+
+    /// <summary>
+    /// 护具图标：穿戴图沿用旧 7 PPU；头盔与面罩旧代码普通/穿戴同为 8.5 PPU，
+    /// 但普通图实际生效的是 WeaponAssets 的归一化 PPU（ResolveIcon 优先），故只穿戴图写 8.5。
+    /// 多部位贴图与 1x1 透明占位沿用旧语义。
+    /// </summary>
+    private static void ApplyWearableVisuals(WearableDef def, CustomItemInfo info)
+    {
+        var worn = WeaponAssets.GetIconAtPpu(def.WornFile, "worn", 7f);
+        if (worn != null)
+        {
+            info.WornSprite = worn;
+            info.WornSpriteOffset = new Vector2(def.WornOffsetX, def.WornOffsetY);
+        }
+
+        foreach (var kv in def.ExtraWornFiles)
+        {
+            var sprite = WeaponAssets.GetIconAtPpu(kv.Value, "worn", 7f);
+            if (sprite != null) info.MultiWornSprites[kv.Key] = sprite;
+        }
+
+        foreach (var kv in def.ExtraWornOffsets)
+            info.MultiWornSpriteOffsets[kv.Key] = new Vector2(kv.Value.X, kv.Value.Y);
+
+        foreach (var limb in def.TransparentLimbs)
+            info.MultiWornSprites[limb] = WeaponAssets.TransparentLimbPlaceholder;
+    }
+
+    /// <summary>插板：配方材料，utility 分类、不衰减、不销毁、无穿戴。</summary>
+    private static void ApplyArmorPlate(ArmorPlateDef def, CustomItemInfo info)
+    {
+        info.category = "utility";
+        info.fullName = WeaponLocalization.Tr(def.Id + ".name");
+        info.description = WeaponLocalization.Tr(def.Id + ".desc");
+        info.weight = def.Weight;
+        info.value = def.Value;
+        info.rec = new Recognition(ArmorPlateDef.Recognition);
+        info.tags = "";
+        info.destroyAtZeroCondition = false;
     }
 
     private static string LootTuningCategory(string id, string registeredCategory) =>
@@ -205,7 +300,7 @@ public static class WeaponDefinitionRegistrar
     private static string RegisteredCategoryOf(string id)
     {
         if (WeaponItemDefs.TryGet(id, out var entry))
-            return entry.Food != null ? "food" : "custom";
+            return entry.Food != null ? "food" : entry.WearableDef?.Category ?? (entry.ArmorPlate != null ? "utility" : "custom");
         return Item.GlobalItems != null && Item.GlobalItems.TryGetValue(id, out var plain) && plain != null
             ? plain.category
             : "custom";

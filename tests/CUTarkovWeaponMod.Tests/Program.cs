@@ -11,6 +11,7 @@ var runner = new TestRunner();
 
 PureLogicTests.Register(runner);
 DefinitionValueTests.Register(runner);
+WearableValueTests.Register(runner);
 SourceRules.Register(runner, index);
 
 return runner.RunAll();

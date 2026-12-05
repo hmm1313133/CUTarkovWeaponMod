@@ -22,7 +22,7 @@ public static class RysTHeadProtectionPatch
         try
         {
             if (!__instance.isHead) return true;
-            if (!__instance.body.HasWearable(RysTItemSystem.ItemKey)) return true;
+            if (!__instance.body.HasWearable("ryst")) return true;
 
             if (Random.value < 0.45f)
             {
@@ -46,7 +46,7 @@ public static class RysTHeadProtectionPatch
     {
         try
         {
-            if (!__instance.HasWearable(RysTItemSystem.ItemKey)) return true;
+            if (!__instance.HasWearable("ryst")) return true;
 
             if (Random.value < 0.5f)
             {
@@ -70,7 +70,7 @@ public static class RysTHeadProtectionPatch
     {
         try
         {
-            if (!__instance.HasWearable(RysTItemSystem.ItemKey)) return true;
+            if (!__instance.HasWearable("ryst")) return true;
 
             if (HeadInjuryProtectionHelper.TryBlockEyeRemoval(__instance, 0.75f))
             {

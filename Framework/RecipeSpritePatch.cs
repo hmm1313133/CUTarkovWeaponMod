@@ -59,39 +59,39 @@ public static class RecipeSpritePatch
     // 所有自定义护甲 ItemKey 列表
     private static readonly HashSet<string> CustomArmorIds = new()
     {
-        MBSSItemSystem.ItemKey,
-        TV115ItemSystem.ItemKey,
-        TV110ItemSystem.ItemKey,
-        SPPCV2ItemSystem.ItemKey,
-        MK4AItemSystem.ItemKey,
-        SiegeRItemSystem.ItemKey,
-        SixB516ItemSystem.ItemKey,
+        "mbss",
+        "tv115",
+        "tv110",
+        "sppcv2",
+        "mk4a",
+        "sieger",
+        "6b516",
         // 新增护甲和插板
-        SixB45ItemSystem.ItemKey,
-        LV119ItemSystem.ItemKey,
-        IDEAItemSystem.ItemKey,
-        BankRobberItemSystem.ItemKey,
-        Type56ItemSystem.ItemKey,
-        WTChestRigItemSystem.ItemKey,
-        LBCRItemSystem.ItemKey,
-        CommandoItemSystem.ItemKey,
-        UmkaItemSystem.ItemKey,
-        BlackRockItemSystem.ItemKey,
-        PACAItemSystem.ItemKey,
-        MFUNItemSystem.ItemKey,
-        DRDItemSystem.ItemKey,
-        ThorItemSystem.ItemKey,
-        TrooperItemSystem.ItemKey,
-        SixB13ItemSystem.ItemKey,
-        HPCItemSystem.ItemKey,
-        GzhelKItemSystem.ItemKey,
-        RedutT5ItemSystem.ItemKey,
-        SlickItemSystem.ItemKey,
-        HGridItemSystem.ItemKey,
-        SixB43ItemSystem.ItemKey,
-        ArmorPlateItemSystem.CheapPlateKey,
-        ArmorPlateItemSystem.AdvancedPlateKey,
-        RysTItemSystem.ItemKey,
+        "6b45",
+        "lv119",
+        "idea",
+        "bankrobber",
+        "type56",
+        "wtchestrig",
+        "lbcr",
+        "commando",
+        "umka",
+        "blackrock",
+        "paca",
+        "mfun",
+        "drd",
+        "thor",
+        "trooper",
+        "6b13",
+        "hpc",
+        "gzhel_k",
+        "redut_t5",
+        "slick",
+        "hgrid",
+        "6b43",
+        "cheapplate",
+        "advancedplate",
+        "ryst",
         // 背包
         "lk3f",
         "readypack",
@@ -107,10 +107,10 @@ public static class RecipeSpritePatch
         // 配方产物集合必须与 RecipePatch 的 AddRecipe/AddRepairRecipe 对齐：
         // 以下 5 个 id 有产出配方却漏登记，Prefix 会放行原版 → Resources.Load 返回 null → 合成 UI 空引用/错误图标。
         "cookednoodles", // 食物配方（:320）
-        TkFastMtItemSystem.ItemKey,      // 头盔配方（:387）
+        "tkfastmt",      // 头盔配方（:387）
         LeathermanItemSystem.ItemKey,    // 工具配方（:398）
-        AVSTEItemSystem.ItemKey,         // 护甲修复配方（:462）
-        TTSKItemSystem.ItemKey,          // 护甲修复配方（:466）
+        "avste",         // 护甲修复配方（:462）
+        "ttsk",          // 护甲修复配方（:466）
     };
 
     // 弹匣 ItemKey → 图标文件名的映射（文件名不含扩展名）
@@ -134,8 +134,8 @@ public static class RecipeSpritePatch
     // 护甲 ItemKey -> 图标文件名的映射（仅 ItemKey 与文件名不一致的条目）
     private static readonly Dictionary<string, string> ArmorIconFileMap = new()
     {
-        { RedutT5ItemSystem.ItemKey, "RedutT5" },
-        { GzhelKItemSystem.ItemKey, "GZHEL_K" },
+        { "redut_t5", "RedutT5" },
+        { "gzhel_k", "GZHEL_K" },
     };
 
     // 弹匣图标文件名 -> 所在枪械文件夹名的映射

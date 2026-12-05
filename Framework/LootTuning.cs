@@ -116,37 +116,37 @@ public static class LootTuning
         // 护甲（原容器 5%：弹挂 40% / 防弹衣 35% / 弹挂甲 25%，组内沿用原权重）
         AddGroup(0.05f * 0.40f, new[]
         {
-            (IDEAItemSystem.ItemKey, 5f), (BankRobberItemSystem.ItemKey, 4f),
-            (Type56ItemSystem.ItemKey, 4f), (WTChestRigItemSystem.ItemKey, 4f),
-            (UmkaItemSystem.ItemKey, 3f), (CommandoItemSystem.ItemKey, 3f),
-            (LBCRItemSystem.ItemKey, 2f), (BlackRockItemSystem.ItemKey, 1f),
+            ("idea", 5f), ("bankrobber", 4f),
+            ("type56", 4f), ("wtchestrig", 4f),
+            ("umka", 3f), ("commando", 3f),
+            ("lbcr", 2f), ("blackrock", 1f),
         });
         AddGroup(0.05f * 0.35f, new[]
         {
-            (PACAItemSystem.ItemKey, 8f), (MFUNItemSystem.ItemKey, 7f),
-            (DRDItemSystem.ItemKey, 7f), (ThorItemSystem.ItemKey, 6f),
-            (TrooperItemSystem.ItemKey, 6f), (SixB13ItemSystem.ItemKey, 6f),
-            (HPCItemSystem.ItemKey, 5f), (GzhelKItemSystem.ItemKey, 5f),
-            (HGridItemSystem.ItemKey, 4f), (SlickItemSystem.ItemKey, 3f),
-            (RedutT5ItemSystem.ItemKey, 3f), (SixB43ItemSystem.ItemKey, 2f),
+            ("paca", 8f), ("mfun", 7f),
+            ("drd", 7f), ("thor", 6f),
+            ("trooper", 6f), ("6b13", 6f),
+            ("hpc", 5f), ("gzhel_k", 5f),
+            ("hgrid", 4f), ("slick", 3f),
+            ("redut_t5", 3f), ("6b43", 2f),
         });
         AddGroup(0.05f * 0.25f, new[]
         {
-            (SixB516ItemSystem.ItemKey, 7f), (MBSSItemSystem.ItemKey, 6f),
-            (TV115ItemSystem.ItemKey, 6f), (SPPCV2ItemSystem.ItemKey, 6f),
-            (TV110ItemSystem.ItemKey, 5f), (MK4AItemSystem.ItemKey, 5f),
-            (SixB45ItemSystem.ItemKey, 3f), (SiegeRItemSystem.ItemKey, 3f),
-            (AVSTEItemSystem.ItemKey, 2f), (TTSKItemSystem.ItemKey, 2f),
-            (LV119ItemSystem.ItemKey, 2f),
+            ("6b516", 7f), ("mbss", 6f),
+            ("tv115", 6f), ("sppcv2", 6f),
+            ("tv110", 5f), ("mk4a", 5f),
+            ("6b45", 3f), ("sieger", 3f),
+            ("avste", 2f), ("ttsk", 2f),
+            ("lv119", 2f),
         });
 
         // 头盔（原容器 5%）
         AddGroup(0.05f, new[]
         {
-            (Ssh68ItemSystem.ItemKey, 8f), (B47ItemSystem.ItemKey, 6f),
-            (CalmanItemSystem.ItemKey, 5f), (ExfilItemSystem.ItemKey, 3f),
-            (UlachItemSystem.ItemKey, 3f), (RysTItemSystem.ItemKey, 2f),
-            (FastMtItemSystem.ItemKey, 3f),
+            ("ssh68", 8f), ("6b47", 6f),
+            ("calman", 5f), ("exfil", 3f),
+            ("ulach", 3f), ("ryst", 2f),
+            ("fastmt", 3f),
         });
 
         // 背包（原容器 3%）
@@ -163,8 +163,8 @@ public static class LootTuning
         // 夜视 / 面罩（原容器 2%，权重表 190）
         AddGroup(0.02f, new[]
         {
-            (Pvs14ItemSystem.ItemKey, 70f), (FastVisorItemSystem.ItemKey, 40f),
-            (Gpnvg18ItemSystem.ItemKey, 30f), (FastVisor2ItemSystem.ItemKey, 30f),
+            (Pvs14ItemSystem.ItemKey, 70f), ("fastvisor", 40f),
+            (Gpnvg18ItemSystem.ItemKey, 30f), ("fastvisor2", 30f),
             (T7ThermalItemSystem.ItemKey, 20f),
         });
 

@@ -468,8 +468,8 @@ public static class NightVisionController
         if (body == null) return null;
         var item = body.GetWearableBySlotID("eyes");
         if (item == null) return null;
-        if (!item.id.Equals(FastVisorItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !item.id.Equals(FastVisor2ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+        if (!item.id.Equals("fastvisor", StringComparison.OrdinalIgnoreCase) &&
+            !item.id.Equals("fastvisor2", StringComparison.OrdinalIgnoreCase))
             return null;
         return item;
     }
@@ -599,8 +599,8 @@ public static class NightVisionController
     private static bool IsCompatibleHelmetId(string helmetId, string nvgId)
     {
         // FAST Visors only compatible with FAST MT / TK Fast MT
-        if (nvgId.Equals(FastVisorItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) ||
-            nvgId.Equals(FastVisor2ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+        if (nvgId.Equals("fastvisor", StringComparison.OrdinalIgnoreCase) ||
+            nvgId.Equals("fastvisor2", StringComparison.OrdinalIgnoreCase))
         {
             return MatchesAnyHelmetId(FastHelmetIds, helmetId);
         }
@@ -630,8 +630,8 @@ public static class NightVisionController
             !id.Equals(Gpnvg18ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
             !id.Equals(Pvs31aItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
             !id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !id.Equals(FastVisorItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !id.Equals(FastVisor2ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            !id.Equals("fastvisor", StringComparison.OrdinalIgnoreCase) &&
+            !id.Equals("fastvisor2", StringComparison.OrdinalIgnoreCase))
             return true;
 
         var helmet = __instance.GetWearableBySlotID("hat");
