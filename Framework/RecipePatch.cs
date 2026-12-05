@@ -325,11 +325,11 @@ public static class RecipePatch
 
             // === 食物配方 ===
             // 煮熟的方便面：90%+耐久方便面 + 2热源 + 100ml水 -> 1个，INT=5
-            AddRecipe(recipes, CookedNoodlesItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "cookednoodles", 1,
                 Recipes.RecipeCategory.Food,
                 5, // INT = 5
                 // 方便面（90%+耐久，消耗）
-                new[] { new RecipeItem(0f) { specific = true, specificId = NoodlesItemSystem.ItemKey, minimumCondition = 0.9f, destroyItem = true } },
+                new[] { new RecipeItem(0f) { specific = true, specificId = "noodles", minimumCondition = 0.9f, destroyItem = true } },
                 // 2× 热源（不消耗）
                 ByQuality("heatsource"),
                 ByQuality("heatsource"),
@@ -370,7 +370,7 @@ public static class RecipePatch
                 items = new List<RecipeItem>
                 {
                     // 一包糖（10%+耐久，不消耗由配方系统处理，Postfix 手动减 10%）
-                    new RecipeItem(0f) { specific = true, specificId = SugarItemSystem.ItemKey, minimumCondition = 0.1f, destroyItem = false },
+                    new RecipeItem(0f) { specific = true, specificId = "sugar", minimumCondition = 0.1f, destroyItem = false },
                     new RecipeItem(0f) { specific = true, specificId = "water", isLiquid = true, minimumCondition = 100f, destroyItem = true },
                 },
                 category = Recipes.RecipeCategory.Food,
@@ -384,7 +384,7 @@ public static class RecipePatch
 
             // === Scav背包合成配方（与原版 bigpack 相同配方）===
             // 2绳+1木板+5帆布+3线+切割工具 → 1个，INT=13，Utilities
-            AddRecipe(recipes, ScavPackItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "scavpack", 1,
                 Recipes.RecipeCategory.Utilities, 13,
                 Specific("rope", 2),
                 Specific("woodpanel", 1),

@@ -71,6 +71,9 @@ public static class WeaponRegistrar
             {
                 foreach (var spec in WeaponItems.All)
                 {
+                    // v3 W2：已迁移批次由 WeaponDefinitionRegistrar 在 Awake 一次注册完整
+                    // CustomItemInfo（真实数值 + 图标 + 频率），这里不能再注册空壳覆盖它。
+                    if (WeaponItemDefs.IsMigrated(spec.Id)) continue;
                     result.Attempted++;
                     try
                     {

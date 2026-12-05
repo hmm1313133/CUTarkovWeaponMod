@@ -208,6 +208,10 @@ public static class WeaponItemRegistration
     /// </summary>
     internal static bool ConfigureWeaponItem(Item item, WeaponGrantRequest request)
     {
+        // v3 W2：已迁移物品（食物 / 背包 / 钥匙卡）由数据定义配置，不再走 174 份 ItemSystem。
+        if (Runtime.Simulation.ItemDefinitionConfiguration.TryConfigure(item, request.ItemKey))
+            return true;
+
         // 枪械
         if (MP133ItemSystem.IsMP133Request(request))
             MP133ItemSystem.ConfigureSpawnedItem(item, request);
@@ -356,8 +360,6 @@ public static class WeaponItemRegistration
             Ssh68ItemSystem.ConfigureSpawnedItem(item, request);
         else if (CalmanItemSystem.IsCalmanRequest(request))
             CalmanItemSystem.ConfigureSpawnedItem(item, request);
-        else if (LK3FItemSystem.IsLK3FRequest(request))
-            LK3FItemSystem.ConfigureSpawnedItem(item, request);
         else if (FastMtItemSystem.IsFastMtRequest(request))
             FastMtItemSystem.ConfigureSpawnedItem(item, request);
         else if (Pvs14ItemSystem.IsPvs14Request(request))
@@ -368,26 +370,6 @@ public static class WeaponItemRegistration
             Pvs31aItemSystem.ConfigureSpawnedItem(item, request);
         else if (T7ThermalItemSystem.IsT7Request(request))
             T7ThermalItemSystem.ConfigureSpawnedItem(item, request);
-        else if (ReadyPackItemSystem.IsReadyPackRequest(request))
-            ReadyPackItemSystem.ConfigureSpawnedItem(item, request);
-        else if (PartizanItemSystem.IsPartizanRequest(request))
-            PartizanItemSystem.ConfigureSpawnedItem(item, request);
-        else if (DayPackItemSystem.IsDayPackRequest(request))
-            DayPackItemSystem.ConfigureSpawnedItem(item, request);
-        else if (BerkutItemSystem.IsBerkutRequest(request))
-            BerkutItemSystem.ConfigureSpawnedItem(item, request);
-        else if (ScavPackItemSystem.IsScavPackRequest(request))
-            ScavPackItemSystem.ConfigureSpawnedItem(item, request);
-        else if (MysteryRanch2DayItemSystem.IsMysteryRanch2DayRequest(request))
-            MysteryRanch2DayItemSystem.ConfigureSpawnedItem(item, request);
-        else if (PilgrimItemSystem.IsPilgrimRequest(request))
-            PilgrimItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SsoAttack2ItemSystem.IsSsoAttack2Request(request))
-            SsoAttack2ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SH118ItemSystem.IsSH118Request(request))
-            SH118ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (LBT2670ItemSystem.IsLBT2670Request(request))
-            LBT2670ItemSystem.ConfigureSpawnedItem(item, request);
         // 弹匣
         else if (AXMCMagItemSystem.IsAXMCMagRequest(request))
             AXMCMagItemSystem.ConfigureSpawnedItem(item, request);
@@ -446,28 +428,6 @@ public static class WeaponItemRegistration
             Tep300ItemSystem.ConfigureSpawnedItem(item, request);
         else if (ProFlexItemSystem.IsProFlexRequest(request))
             ProFlexItemSystem.ConfigureSpawnedItem(item, request);
-        else if (CrackersItemSystem.IsCrackersRequest(request))
-            CrackersItemSystem.ConfigureSpawnedItem(item, request);
-        else if (CroutonsItemSystem.IsCroutonsRequest(request))
-            CroutonsItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SlickersItemSystem.IsSlickersRequest(request))
-            SlickersItemSystem.ConfigureSpawnedItem(item, request);
-        else if (TarkerItemSystem.IsTarkerRequest(request))
-            TarkerItemSystem.ConfigureSpawnedItem(item, request);
-        else if (AlyonkaItemSystem.IsAlyonkaRequest(request))
-            AlyonkaItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SugarItemSystem.IsSugarRequest(request))
-            SugarItemSystem.ConfigureSpawnedItem(item, request);
-        else if (IskraItemSystem.IsIskraRequest(request))
-            IskraItemSystem.ConfigureSpawnedItem(item, request);
-        else if (MreItemSystem.IsMreRequest(request))
-            MreItemSystem.ConfigureSpawnedItem(item, request);
-        else if (PeasItemSystem.IsPeasRequest(request))
-            PeasItemSystem.ConfigureSpawnedItem(item, request);
-        else if (NoodlesItemSystem.IsNoodlesRequest(request))
-            NoodlesItemSystem.ConfigureSpawnedItem(item, request);
-        else if (CookedNoodlesItemSystem.IsCookedNoodlesRequest(request))
-            CookedNoodlesItemSystem.ConfigureSpawnedItem(item, request);
         else if (TkFastMtItemSystem.IsTkFastMtRequest(request))
             TkFastMtItemSystem.ConfigureSpawnedItem(item, request);
         else if (FastVisorItemSystem.IsFastVisorRequest(request))
@@ -624,12 +584,6 @@ public static class WeaponItemRegistration
             GlockBigStickMagItemSystem.ConfigureSpawnedItem(item, request);
         else if (GlockG50MagItemSystem.IsG50MagRequest(request))
             GlockG50MagItemSystem.ConfigureSpawnedItem(item, request);
-        else if (BlueAreaKeycardItemSystem.IsKeycardRequest(request))
-            BlueAreaKeycardItemSystem.ConfigureSpawnedItem(item, request);
-        else if (RedAreaKeycardItemSystem.IsKeycardRequest(request))
-            RedAreaKeycardItemSystem.ConfigureSpawnedItem(item, request);
-        else if (WeaponRoomKeycardItemSystem.IsKeycardRequest(request))
-            WeaponRoomKeycardItemSystem.ConfigureSpawnedItem(item, request);
         else if (LeathermanItemSystem.IsLeathermanRequest(request))
             LeathermanItemSystem.ConfigureSpawnedItem(item, request);
         else
@@ -664,7 +618,11 @@ public static class WeaponItemRegistryPatch
         if (Item.GlobalItems != null)
         {
             foreach (var weaponId in WeaponItems.Ids)
+            {
+                // 已迁移批次在 Awake 一次注册，GlobalItems 由 CUCoreLib 注入，不能删。
+                if (WeaponItemDefs.IsMigrated(weaponId)) continue;
                 Item.GlobalItems.Remove(weaponId);
+            }
         }
 
         MP133ItemSystem.EnsureRegisteredInItemTable();
@@ -759,22 +717,11 @@ public static class WeaponItemRegistryPatch
         B47ItemSystem.EnsureRegisteredInItemTable();
         Ssh68ItemSystem.EnsureRegisteredInItemTable();
         CalmanItemSystem.EnsureRegisteredInItemTable();
-        LK3FItemSystem.EnsureRegisteredInItemTable();
         FastMtItemSystem.EnsureRegisteredInItemTable();
         Pvs14ItemSystem.EnsureRegisteredInItemTable();
         Gpnvg18ItemSystem.EnsureRegisteredInItemTable();
         Pvs31aItemSystem.EnsureRegisteredInItemTable();
         T7ThermalItemSystem.EnsureRegisteredInItemTable();
-        ReadyPackItemSystem.EnsureRegisteredInItemTable();
-        PartizanItemSystem.EnsureRegisteredInItemTable();
-        DayPackItemSystem.EnsureRegisteredInItemTable();
-        BerkutItemSystem.EnsureRegisteredInItemTable();
-        ScavPackItemSystem.EnsureRegisteredInItemTable();
-        MysteryRanch2DayItemSystem.EnsureRegisteredInItemTable();
-        PilgrimItemSystem.EnsureRegisteredInItemTable();
-        SsoAttack2ItemSystem.EnsureRegisteredInItemTable();
-        SH118ItemSystem.EnsureRegisteredInItemTable();
-        LBT2670ItemSystem.EnsureRegisteredInItemTable();
         SixB45ItemSystem.EnsureRegisteredInItemTable();
         USPMagItemSystem.EnsureRegisteredInItemTable();
         VSSMagItemSystem.EnsureRegisteredInItemTable();
@@ -784,17 +731,6 @@ public static class WeaponItemRegistryPatch
         WeaponRepairKitItemSystem.EnsureRegisteredInItemTable();
         Tep300ItemSystem.EnsureRegisteredInItemTable();
         ProFlexItemSystem.EnsureRegisteredInItemTable();
-        CrackersItemSystem.EnsureRegisteredInItemTable();
-        CroutonsItemSystem.EnsureRegisteredInItemTable();
-        SlickersItemSystem.EnsureRegisteredInItemTable();
-        TarkerItemSystem.EnsureRegisteredInItemTable();
-        AlyonkaItemSystem.EnsureRegisteredInItemTable();
-        SugarItemSystem.EnsureRegisteredInItemTable();
-        IskraItemSystem.EnsureRegisteredInItemTable();
-        MreItemSystem.EnsureRegisteredInItemTable();
-        PeasItemSystem.EnsureRegisteredInItemTable();
-        NoodlesItemSystem.EnsureRegisteredInItemTable();
-        CookedNoodlesItemSystem.EnsureRegisteredInItemTable();
         TkFastMtItemSystem.EnsureRegisteredInItemTable();
         FastVisorItemSystem.EnsureRegisteredInItemTable();
         FastVisor2ItemSystem.EnsureRegisteredInItemTable();
@@ -860,9 +796,6 @@ public static class WeaponItemRegistryPatch
         P2ForegripItemSystem.EnsureRegisteredInItemTable();
         AfgForegripItemSystem.EnsureRegisteredInItemTable();
         LeathermanItemSystem.EnsureRegisteredInItemTable();
-        WeaponRoomKeycardItemSystem.EnsureRegisteredInItemTable();
-        BlueAreaKeycardItemSystem.EnsureRegisteredInItemTable();
-        RedAreaKeycardItemSystem.EnsureRegisteredInItemTable();
         GlockViperCutItemSystem.EnsureRegisteredInItemTable();
         GlockPs9ItemSystem.EnsureRegisteredInItemTable();
         GlockUm3ItemSystem.EnsureRegisteredInItemTable();

@@ -106,17 +106,17 @@ public static class CustomSpawnPatch
     // === 背包分类列表（价值反比加权，低价值=高权重） ===
     private static readonly (string id, int weight)[] BackpackIds =
     {
-        (LK3FItemSystem.ItemKey,                5), // val=15, cap=4.4
-        (ReadyPackItemSystem.ItemKey,           4), // val=20, cap=4.8
-        (ScavPackItemSystem.ItemKey,            4), // val=25, cap=4.8
-        (DayPackItemSystem.ItemKey,             3), // val=30, cap=5.5
-        (BerkutItemSystem.ItemKey,              3), // val=30, cap=5.0
-        (MysteryRanch2DayItemSystem.ItemKey,    3), // val=35, cap=5.0
-        (PartizanItemSystem.ItemKey,            2), // val=35, cap=5.5
-        (PilgrimItemSystem.ItemKey,             2), // val=40, cap=7.0
-        (SsoAttack2ItemSystem.ItemKey,          2), // val=42, cap=7.2
-        (LBT2670ItemSystem.ItemKey,             1), // val=45, cap=14.0 (医疗专用)
-        (SH118ItemSystem.ItemKey,               1), // val=50, cap=14.2
+        ("lk3f",                5), // val=15, cap=4.4
+        ("readypack",           4), // val=20, cap=4.8
+        ("scavpack",            4), // val=25, cap=4.8
+        ("daypack",             3), // val=30, cap=5.5
+        ("berkut",              3), // val=30, cap=5.0
+        ("mysteryranch2day",    3), // val=35, cap=5.0
+        ("partizan",            2), // val=35, cap=5.5
+        ("pilgrim",             2), // val=40, cap=7.0
+        ("ssoattack2",          2), // val=42, cap=7.2
+        ("6lbt2670",             1), // val=45, cap=14.0 (医疗专用)
+        ("6sh118",               1), // val=50, cap=14.2
     };
     private static readonly int BackpackTotalWeight = SumWeights(BackpackIds);
 
@@ -576,21 +576,21 @@ public static class CustomSpawnPatch
     internal static void TrySpawnBlueAreaKeycard(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(BlueAreaKeycardItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("bluearea_keycard", pos);
     }
 
     /// <summary>以指定概率在指定位置生成武器室钥匙卡</summary>
     internal static void TrySpawnWeaponRoomKeycard(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(WeaponRoomKeycardItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("weaponroom_keycard", pos);
     }
 
     /// <summary>以指定概率在指定位置生成 Red Area 钥匙卡</summary>
     internal static void TrySpawnRedAreaKeycard(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(RedAreaKeycardItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("redarea_keycard", pos);
     }
 
     /// <summary>以指定概率在指定位置生成一个 TEP-300 战术耳塞</summary>
@@ -621,70 +621,70 @@ public static class CustomSpawnPatch
     internal static void TrySpawnCrackers(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(CrackersItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("crackers", pos);
     }
 
     /// <summary>以指定概率在指定位置生成黑麦面包块</summary>
     internal static void TrySpawnCroutons(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(CroutonsItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("croutons", pos);
     }
 
     /// <summary>以指定概率在指定位置生成士力架能量棒</summary>
     internal static void TrySpawnSlickers(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(SlickersItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("slickers", pos);
     }
 
     /// <summary>以指定概率在指定位置生成塔克肉干</summary>
     internal static void TrySpawnTarker(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(TarkerItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("tarker", pos);
     }
 
     /// <summary>以指定概率在指定位置生成Alyonka巧克力棒</summary>
     internal static void TrySpawnAlyonka(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(AlyonkaItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("alyonka", pos);
     }
 
     /// <summary>以指定概率在指定位置生成一包糖</summary>
     internal static void TrySpawnSugar(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(SugarItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("sugar", pos);
     }
 
     /// <summary>以指定概率在指定位置生成Iskra单兵口粮</summary>
     internal static void TrySpawnIskra(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(IskraItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("iskra", pos);
     }
 
     /// <summary>以指定概率在指定位置生成MRE个人即食口粮</summary>
     internal static void TrySpawnMre(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(MreItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("mre", pos);
     }
 
     /// <summary>以指定概率在指定位置生成豌豆罐头</summary>
     internal static void TrySpawnPeas(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(PeasItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("peas", pos);
     }
 
     /// <summary>以指定概率在指定位置生成方便面</summary>
     internal static void TrySpawnNoodles(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(NoodlesItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("noodles", pos);
     }
 
     // === 补丁 ===

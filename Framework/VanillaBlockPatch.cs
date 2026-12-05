@@ -74,7 +74,7 @@ public static class VanillaBlockPatch
     {
         Pvs31aItemSystem.ItemKey,
         VSSItemSystem.ItemKey,
-        CookedNoodlesItemSystem.ItemKey, // 仅合成获取
+        "cookednoodles", // 仅合成获取
         // 弹药盒：仅合成/控制台获取，不在世界刷新
         "box_338ucw", "box_76251bpz", "box_50copper", "box_12g85",
         "box_76239sp", "box_55645fmj", "box_939sp5", "box_45fmj",
@@ -90,16 +90,16 @@ public static class VanillaBlockPatch
     /// <summary>食物物品ID集合：使用原版战利池生成，不隐藏</summary>
     internal static readonly HashSet<string> FoodItemIds = new(StringComparer.OrdinalIgnoreCase)
     {
-        CrackersItemSystem.ItemKey,
-        CroutonsItemSystem.ItemKey,
-        SlickersItemSystem.ItemKey,
-        TarkerItemSystem.ItemKey,
-        AlyonkaItemSystem.ItemKey,
-        SugarItemSystem.ItemKey,
-        IskraItemSystem.ItemKey,
-        MreItemSystem.ItemKey,
-        PeasItemSystem.ItemKey,
-        NoodlesItemSystem.ItemKey,
+        "crackers",
+        "croutons",
+        "slickers",
+        "tarker",
+        "alyonka",
+        "sugar",
+        "iskra",
+        "mre",
+        "peas",
+        "noodles",
     };
 
     /// <summary>

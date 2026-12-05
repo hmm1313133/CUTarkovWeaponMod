@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using CUTarkovWeaponMod.Core.Defs;
+
+namespace CUTarkovWeaponMod.Core;
+
+/// <summary>
+/// v3 W2 已迁移物品的**已确认**定义视图。
+///
+/// 与 <see cref="WeaponItems"/>（脚本扫描出的 219 条 id/prefab/图标清单，含大量推断值）不同，
+/// 这里只收纳「已经从 *ItemSystem.cs 方法体里逐字提取并配有核对测试」的物品：
+/// W2 第一批 = 食物 11 + 背包 11 + 钥匙卡 3。注册器、生成配置、prefab 映射、图标
+/// 都优先读这里；未迁移的物品继续走旧表，保证逐批迁移期间两条链路并存。
+/// </summary>
+public static class WeaponItemDefs
+{
+    public sealed class Entry
+    {
+        public string Id { get; init; } = "";
+        public string Prefab { get; init; } = "";
+        public string IconFile { get; init; } = "";
+        public string[] Tags { get; init; } = Array.Empty<string>();
+        public bool Wearable { get; init; }
+        public FoodDef? Food { get; init; }
+        public BackpackDef? Backpack { get; init; }
+        public KeycardDef? Keycard { get; init; }
+    }
+
+    private static readonly List<Entry> _all = new();
+    private static readonly Dictionary<string, Entry> _byId = new(StringComparer.OrdinalIgnoreCase);
+
+    public static IReadOnlyList<Entry> All => _all;
+
+    static WeaponItemDefs()
+    {
+        foreach (var food in FoodDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = food.Id,
+                IconFile = food.IconFile,
+                Prefab = ResolvePrefab(food.Id),
+                Tags = Array.Empty<string>(),
+                Food = food,
+            });
+        }
+
+        foreach (var pack in BackpackDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = pack.Id,
+                IconFile = pack.IconFile,
+                Prefab = ResolvePrefab(pack.Id),
+                Tags = new[] { "rippable" },
+                Wearable = true,
+                Backpack = pack,
+            });
+        }
+
+        foreach (var card in KeycardDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = card.Id,
+                IconFile = card.IconFile,
+                Prefab = ResolvePrefab(card.Id),
+                Tags = new[] { "keycard" },
+                Keycard = card,
+            });
+        }
+    }
+
+    private static void Add(Entry entry)
+    {
+        if (_byId.ContainsKey(entry.Id))
+            throw new InvalidOperationException($"[WeaponItemDefs] duplicate migrated id '{entry.Id}'.");
+        _all.Add(entry);
+        _byId[entry.Id] = entry;
+    }
+
+    /// <summary>prefab id 仍来自 219 条清单（Id/Prefab 是代码确证字段，非推断玩法数值）。</summary>
+    private static string ResolvePrefab(string id) =>
+        WeaponItems.TryGet(id, out var spec) ? spec.Prefab : "";
+
+    public static bool TryGet(string id, out Entry entry) => _byId.TryGetValue(id ?? "", out entry!);
+
+    public static bool IsMigrated(string id) => _byId.ContainsKey(id ?? "");
+}

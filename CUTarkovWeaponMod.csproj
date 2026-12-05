@@ -52,6 +52,8 @@
     <Compile Remove="_build_staging/**/*.cs" />
     <Compile Remove="_compat_build/**/*.cs" />
     <Compile Remove="_decomp*/**/*.cs" />
+    <Compile Remove="_together*/**/*.cs" />
+    <Compile Remove="_cucl*/**/*.cs" />
     <Compile Remove="_review_decomp_cucl/**/*.cs" />
     <Compile Remove="_review_decomp_harmony/**/*.cs" />
     <Compile Remove="_review_decomp_medical/**/*.cs" />

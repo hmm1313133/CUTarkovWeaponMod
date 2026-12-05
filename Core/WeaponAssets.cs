@@ -44,6 +44,31 @@ public static class WeaponAssets
         }
     }
 
+    /// <summary>
+    /// 按显式 PPU 加载图标（背包穿戴图沿用旧 RegisterWithCUCoreLib 的 7 PPU，
+    /// 与归一化的背包/世界图标分开缓存，避免身上背包被放大近 2 倍）。
+    /// </summary>
+    public static Sprite? GetIconAtPpu(string fileName, string variant, float ppu)
+    {
+        if (string.IsNullOrWhiteSpace(fileName)) return null;
+        var id = WeaponIds.AssetCacheKeyPrefix + "icon." + variant + "." + fileName;
+        var cached = AssetLoader.GetCachedSprite(id);
+        if (cached != null) return cached;
+        try
+        {
+            var sprite = AssetLoader.LoadSpriteFromPluginFolder(
+                _plugin, "Framework/Assets/" + fileName, ppu);
+            if (sprite != null) AssetLoader.CacheSprite(id, sprite);
+            else WeaponLog.Warn($"[WeaponAssets] failed to load icon '{fileName}' ({variant}).");
+            return sprite;
+        }
+        catch (System.Exception ex)
+        {
+            WeaponLog.Warn($"[WeaponAssets] icon '{fileName}' ({variant}) threw: {ex.Message}");
+            return null;
+        }
+    }
+
     /// <summary>按 PNG 宽高反算 PPU，使不同像素尺寸的图标在世界里大小一致。</summary>
     private static float ResolveIconPpu(string fileName)
     {

@@ -99,6 +99,14 @@ public sealed class Plugin : BaseUnityPlugin
             WeaponLog.Info($"[WeaponRegistrar] attempted={result.Attempted}, ok={result.Succeeded}, failed={result.Failed}");
         });
 
+        // v3 W2 第一批（食物 11 / 背包 11 / 钥匙卡 3）：Awake 一次性官方注册完整 CustomItemInfo，
+        // 不再依赖 SetupItems Postfix 的删除重建与 OnItemsSetup 的反射拷贝。
+        Run("definition registration", () =>
+        {
+            var defs = WeaponDefinitionRegistrar.RegisterAll();
+            WeaponLog.Info($"[WeaponDefinitionRegistrar] items={defs.Items}, warnings={defs.Warnings.Count}");
+        });
+
         var harmony = new Harmony(ModGuid);
 
         // 逐类隔离安装：HarmonyX 2.9 的 PatchAll() 无 try/catch，

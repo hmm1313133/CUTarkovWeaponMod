@@ -49,7 +49,7 @@ internal sealed class SourceIndex
     // 通配前缀：_decomp* / _review_* / _tmp_*（含 _review_decomp_* / _tmp_qol_decomp 等）。
     private static readonly string[] ExcludedDirPrefixes =
     {
-        "_decomp", "_review_", "_tmp_",
+        "_decomp", "_review_", "_tmp_", "_together", "_cucl",
     };
 
     private readonly string _projectDir;

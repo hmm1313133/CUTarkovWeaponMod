@@ -84,15 +84,18 @@ internal static class SourceRules
         // ============================================================ Keycard SetTags
         // 医疗双端日志：[HasTag] actualTags is null 刷屏 ×646，根因是 WeaponMod 的 keycard
         // 注册 ItemInfo 时漏调 SetTags()（v1.0.2 的 SetTags 才是 tags.Split(',')）。
-        runner.Add("keycard: 三个 KeycardItemSystem 注册 ItemInfo 必须调 SetTags()", () =>
+        runner.Add("keycard: 三张钥匙卡已迁移到 Core/Defs，注册器必须调 SetTags()", () =>
         {
             foreach (var f in new[]
                      {
                          "Framework/BlueAreaKeycardItemSystem.cs",
                          "Framework/WeaponRoomKeycardItemSystem.cs",
-                         "Framework/LeathermanItemSystem.cs",
+                         "Framework/RedAreaKeycardItemSystem.cs",
                      })
-                Check.Contains(src.Read(f), "SetTags()", f);
+                Check.False(src.HasProjectFile(f), f + " migrated to Core/Defs and must be deleted");
+            Check.Contains(src.ReadProjectFile("Core/WeaponDefinitionRegistrar.cs"), "info.SetTags()",
+                "SetTags() is mandatory: v1.0.2 HasTag reads actualTags (medical log x646)");
+            Check.Contains(src.Read("Framework/LeathermanItemSystem.cs"), "SetTags()", "Leatherman still uses the legacy path");
         });
 
         // ============================================================ Core 自包含
@@ -245,17 +248,23 @@ internal static class SourceRules
         // 之前，使其 ContainsKey 守卫全部空转 —— 枪械变普通物品、不能装弹匣、按钮消失。
         // Awake 注册仍保留（图标查询 + CustomItemInfo 语义），但 SetupItems Postfix 必须
         // 先清掉这些空壳条目、重建完整 ItemInfo，再由 OnItemsSetup 用真实数值重新注册。
-        runner.Add("registrar: SetupItems Postfix 必须强制刷新 GlobalItems 并用真实数值重新 Register", () =>
+        runner.Add("registrar: 已迁移批次 Awake 一次注册；未迁移批次保留 GlobalItems 刷新", () =>
         {
             var plugin = SourceIndex.CodeOnly(src.Read("Plugin.cs"));
             Check.Contains(plugin, "WeaponRegistrar.RegisterAll()",
-                "Awake pre-registration is required for icon lookups during Item.SetupItems");
+                "legacy batches still need Awake pre-registration for icon lookups");
+            Check.Contains(plugin, "WeaponDefinitionRegistrar.RegisterAll()",
+                "migrated batches register full CustomItemInfo in Awake");
             var postfix = SourceIndex.CodeOnly(src.Read("Framework/WeaponItemRegistration.cs"));
             Check.Contains(postfix, "Item.GlobalItems.Remove(",
-                "SetupItems Postfix must purge CUCoreLib-injected minimal CustomItemInfo before EnsureRegistered* rebuilds full ItemInfo");
+                "legacy batches must still purge CUCoreLib-injected minimal CustomItemInfo");
+            Check.Contains(postfix, "WeaponItemDefs.IsMigrated(weaponId)",
+                "migrated ids must not be purged: their GlobalItems entry comes from the full Awake registration");
             var s = SourceIndex.CodeOnly(src.Read("Integration/WeaponCUCoreLibMode.cs"));
             Check.Contains(s, "LootTuning.TryRegisterWithFrequency",
-                "Postfix must re-register with real gameplay values from Item.GlobalItems");
+                "legacy batches still re-register with real gameplay values");
+            Check.Contains(s, "if (WeaponItemDefs.IsMigrated(itemId)) continue;",
+                "OnItemsSetup must not re-register migrated items through reflection copy");
             Check.DoesNotContain(s, "alreadyRegistered.Contains",
                 "differential-skip guard would lose real gameplay values");
             Check.DoesNotContain(s, "GetRegisteredItemIds",
@@ -483,6 +492,80 @@ internal static class SourceRules
                 Check.DoesNotContain(all, sym, "dead symbol " + sym);
             foreach (var kv in src.All)
                 Check.DoesNotMatch(SourceIndex.CodeOnly(kv.Value), @"#pragma warning disable CS86\d\d", kv.Key + ": no nullable suppressions");
+        });
+
+        // ============================================================ v3 分层结构性断言
+        // docs/REWRITE_PLAN_V3.md 第三节 / W0 完成标准。随 W2 第一批落地：
+        // Core/Defs 与 Core/Rules 是纯数据/纯逻辑，测试工程直接 Link 编译；
+        // 模拟层不得直接做表现；Together 内部只允许出现在 Runtime/Compat。
+        runner.Add("arch: Core/Defs、Core/Rules 不引用引擎 / 游戏 / CUCoreLib / BepInEx", () =>
+        {
+            var files = src.All.Where(k => k.Key.StartsWith("Core/Defs/", StringComparison.OrdinalIgnoreCase) ||
+                                           k.Key.StartsWith("Core/Rules/", StringComparison.OrdinalIgnoreCase)).ToList();
+            Check.True(files.Count > 0, "Core/Defs must exist from W2 batch 1 on");
+            foreach (var kv in files)
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                foreach (var banned in new[] { "using UnityEngine", "using BepInEx", "using CUCoreLib", "using HarmonyLib" })
+                    Check.DoesNotContain(code, banned, kv.Key);
+                // 原版类型（Item/Body/GunScript 等）不得以字段/参数形式进入纯数据层。
+                Check.DoesNotMatch(code, @"\b(Item|Body|GunScript|Sprite|GameObject)\s+\w+", kv.Key);
+            }
+        });
+
+        runner.Add("arch: Runtime/Simulation 不做表现（音效 / 贴图 / UI 只允许本机表现层）", () =>
+        {
+            // 食物音效是 v2.1.0 既有行为（主机权威回调内播放），W4 才统一搬到表现层；
+            // 本批只允许 FoodUse 这一处既有 Sound.Play，其余模拟文件不得新增。
+            var allowedSound = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Runtime/Simulation/FoodUse.cs",
+            };
+            foreach (var kv in src.All.Where(k => k.Key.StartsWith("Runtime/Simulation/", StringComparison.OrdinalIgnoreCase)))
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                if (!allowedSound.Contains(kv.Key))
+                    Check.DoesNotContain(code, "Sound.Play(", kv.Key + " must not play sounds in the simulation layer");
+                Check.DoesNotContain(code, "Sprite.Create(", kv.Key + " must not build sprites in the simulation layer");
+                Check.DoesNotContain(code, "PlayerCamera.main", kv.Key + " must not touch the local camera in the simulation layer");
+            }
+        });
+
+        runner.Add("arch: Together 内部只允许出现在 Runtime/Compat（W4 前记录现状）", () =>
+        {
+            // W4 才收拢两处反射；此处先锁定「不得再新增 Together 反射文件」。
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Plugin.cs",
+                "Framework/TogetherMpTransport.cs",
+                "Framework/WeaponMpSync.cs",
+                "Runtime/Compat/TogetherCompat.cs",
+            };
+            var offenders = new List<string>();
+            foreach (var kv in src.All)
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                if (code.Contains("CasualtiesMP") && !allowed.Contains(kv.Key)) offenders.Add(kv.Key);
+            }
+            Check.True(offenders.Count == 0,
+                "new Together internals outside Compat: " + string.Join(", ", offenders));
+        });
+
+        runner.Add("arch: 已迁移物品的旧 ItemSystem 文件必须删除，注册只发生一次", () =>
+        {
+            foreach (var kv in src.All)
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                if (kv.Key.StartsWith("Runtime/", StringComparison.OrdinalIgnoreCase) ||
+                    kv.Key.StartsWith("Core/Defs/", StringComparison.OrdinalIgnoreCase)) continue;
+                // 旧的三段式注册不得作用于已迁移 id。
+                Check.DoesNotMatch(code, @"Item\.GlobalItems\[\s*""(alyonka|tarker|slickers|sugar|peas|mre|iskra|noodles|cookednoodles|crackers|croutons|daypack|berkut|scavpack|mysteryranch2day|pilgrim|ssoattack2|6sh118|6lbt2670|lk3f|partizan|readypack|bluearea_keycard|redarea_keycard|weaponroom_keycard)""\s*\]\s*=",
+                    kv.Key + ": migrated ids must not be written into GlobalItems by hand");
+            }
+            var defs = src.ReadProjectFile("Core/Defs/ItemDefs.cs");
+            Check.Contains(defs, "public static class FoodDefs");
+            Check.Contains(defs, "public static class BackpackDefs");
+            Check.Contains(defs, "public static class KeycardDefs");
         });
 
         // ============================================================ 多人客机 worldgen 权威守卫

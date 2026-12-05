@@ -216,10 +216,64 @@ W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是
 2. 同时装两个 mod：行为与 v2.1 相同（日志里医疗先于武器加载）；蓝区 SMU06 包照常掉落医疗物品。
 3. 只装武器 mod 时打开蓝区 SMU06 包：日志 `medical mod not installed, no drops`，没有报错。
 
+### 分层骨架与结构性断言：随 W2 第一批落地（2026-12-05）
+
+- `Core/Defs/ItemDefs.cs`：纯数据（只 using System），测试工程 `<Compile Link>` 直接编译；
+  `Core/WeaponItemDefs.cs`：已迁移物品的确认视图（id / prefab / 图标 / tags / 定义），与
+  `Core/WeaponItemSpec.cs`（219 条脚本扫描清单，含推断值）分开。
+- `Runtime/Simulation/`：`FoodUse`（食物回调）、`BackpackConfiguration`（背包生成配置）、
+  `ItemDefinitionConfiguration`（生成配置入口）。`Runtime/{Compat,Invocation,Replication,Presentation,Interaction}`
+  留到 W3/W4 与对应实现一起建，不先建空目录。
+- 结构性断言（`tests/.../SourceRules.cs`，`arch:` 前缀 4 条）：
+  `Core/Defs`、`Core/Rules` 不引用引擎/游戏/CUCoreLib/BepInEx；模拟层不做表现
+  （`FoodUse` 里 v2.1.0 既有的 `Sound.Play` 是已登记例外，W4 才统一搬到表现层）；
+  Together 内部只允许出现在 `Runtime/Compat`（W4 前的现状白名单，禁止新增）；
+  已迁移 id 不得再被手写进 `Item.GlobalItems`。
+
+### W2 第一批（食物 11 + 背包 11 + 钥匙卡 3）：完成（2026-12-05）
+
+- 25 个 `*ItemSystem.cs` 删除；数值全部由只读子代理逐字提取，写进 `Core/Defs/ItemDefs.cs`，
+  每个物品一条核对测试（`tests/.../DefinitionValueTests.cs`，期望值写死旧代码值）。
+- `Core/WeaponDefinitionRegistrar`：在 `Plugin.Awake` 用 `ItemRegistry.BeginOwnerRegistration`
+  一次注册完整 `CustomItemInfo`（真实数值 + tags + 可穿戴槽位 + Container + WornSprite + useAction），
+  不再经过「Awake 空壳 → SetupItems 删除重建 → OnItemsSetup 反射拷贝」。
+- 保留旧路径给未迁移批次：`WeaponRegistrar` 与 `WeaponItemRegistryPatch.Postfix` 跳过已迁移 id，
+  `WeaponCUCoreLibMode.OnItemsSetup` 对已迁移 id `continue`；25 个物品的 ~22 个图标 if 分支删除。
+- 掉落频率不变：仍由 `LootTuning.ResolveCategory / ResolveFrequency` 计算，
+  分类权重和的统计口径与旧 `OnItemsSetup` 相同（219 条、排除项、按注册期 category 归组）。
+- `WeaponTemplateFactory` **保留**（风险 3 已确认）：CUCoreLib 1.1 `CustomInstantiate.ChooseTemplateId`
+  只认 Gun/Container/Battery/Liquid，食物与钥匙卡会落到 `bandage` 模板。
+- 图标语义：普通/世界图标沿用 `WeaponAssets.GetIcon` 的归一化 PPU；背包穿戴图沿用旧
+  `RegisterWithCUCoreLib` 的 **7 PPU**（新增 `WeaponAssets.GetIconAtPpu`，与归一化缓存分开），
+  否则身上背包会放大近 2 倍。
+- 6lbt2670 的 `tagRestriction`：CUCoreLib `ApplyContainerProperties` 会写
+  `TagRestriction ?? 空数组`，在 `Item.Start` / `AutoPickUpItem` 清掉生成期复制的医疗过滤；
+  新增 `BackpackTagRestrictionPatch`（`Item.Start` Postfix）在之后补回。
+- 测试：静态 71 条全绿（含 25 条数值核对 + 4 条分层断言）、集成 16 条全绿（1 条按约定跳过）；
+  Release 构建 0 错误 0 警告。
+
+### 环境事实修正（2026-12-05）
+
+- Together 已更新到 **5.5.6**（游戏目录 `BepInEx/LogOutput.log`：`Loading [Together 5.5.6]`）。
+  反编译 `Together.Body_CombineItems_MultiplayerPatch` 确认：仍然自己实现 `LoadMag`、
+  不调用 `GunScript.LoadMag`，本方案第一节第 4 条关于装匣白名单 / 口径检查失效的判断**在 5.5.6 依然成立**，
+  W4 的修复方案不变。反编译产物在本机 `_together_556/`、`_cucl_11/`（已加入 csproj 与测试索引的排除规则）。
+- 集成测试读 `CU_GAME_DIR` 环境变量，缺省回退 E 盘；本机游戏在 M 盘，运行时需
+  `CU_GAME_DIR="M:/SteamLibrary/steamapps/common/Casualties Unknown"`。
+
 ### 下一步
 
-W2（数据定义与一次性注册）是工作量最大的一步：约 200 个物品要先从 `CloneItemInfo` 方法体里提取真实数值。
-按第五节的顺序分批（食物、背包、钥匙卡 → 护甲 → 弹药与弹匣 → 枪），每批一个提交。
+W2 第二批（护甲 / 插板 / 头盔 / 面罩，42 个）：同样先提取真实数值，再迁到 `Core/Defs` 与一次性注册。
+注意这批有大量 `*DualSlotPatch` 与 `RegisterWithCUCoreLib` 专属分支，迁移时按
+「一个通用的同时占用胸挂槽补丁」收敛，先保留行为再合并。
+
+**实机验证清单（W2 第一批，需双端日志）**：
+1. 单机：`weapontest spawn` 生成全部 25 个迁移物品，图标尺寸与 v2.1.0 一致；食物食用次数、
+   饱食/水分/心情/患病数值不变；背包容量、重量减免、rippable 与衰减不变；6lbt2670 只收医疗物品。
+2. 联机：客机吃东西不掉线、不双重扣耐久；主机屏幕不出现客机的进食音效以外的异常表现（W4 前的既有行为）。
+3. 战利池：食物与背包的世界掉落频率与 v2.1.0 一致（对比同种子容器产出）。
+4. 读档：背包内容物与耐久、钥匙卡耐久正确恢复。
+
 
 ## 七、风险
 
@@ -241,3 +295,16 @@ W2（数据定义与一次性注册）是工作量最大的一步：约 200 个�
 | 物品 | 物品表 | 代码（采用） |
 |---|---|---|
 | 6b45 | 重量 0.1、价值 10 | 重量 4.4、价值 64、识别 5（`6B45ItemSystem.cs:37-41`） |
+
+W2 第一批提取时确认的注释 / 文案与代码不一致（**未修正行为，只记录**）：
+
+| 项 | 注释 / 文案 | 代码实际值 |
+|---|---|---|
+| crackers | 文件头注释「+1.2 心情」 | `body.happiness += 0.5f`（Lang 文案也是 +0.5） |
+| 9 个背包（daypack / berkut / scavpack / mysteryranch2day / pilgrim / ssoattack2 / lk3f / partizan / readypack） | 文件头注释「wearableHitDurabilityLossMultiplier = 5~8，受击时快速损耗」 | `wearableHitDurabilityLossMultiplier = 0f`；5~8 是 `RippableAmount` |
+| 6lbt2670 | `CustomSpawnPatch.cs:118` 注释「cap=14.0」 | `ContainerCapacity = 10.0f`（14.2 是 6sh118） |
+| 6lbt2670 | 注册成功日志「decays over time」 | `EnsureRegisteredInItemTable` 不写衰减；衰减只在 `ConfigureSpawnedItem` 写（迁移后用 `RegisterDecay=false` 保留该差异） |
+| bluearea_keycard | Lang 文案「可使用 20 次」 | 读卡器每次扣 `0.02f`，满耐久 50 次 |
+| 糖水配方 | `RecipePatch.cs:372` 注释「Postfix 手动减 10%」 | 没有对应扣减代码，只有 `destroyItem = false` |
+| 图标 PPU | 各 ItemSystem 手写 `Sprite.Create(..., 6f/7f/14f/16f/18f)` | 实际生效的是 `WeaponAssets.GetIcon` 的归一化 PPU（`WeaponCUCoreLibMode.ResolveIcon` 优先），只有背包穿戴图用 7 PPU |
+

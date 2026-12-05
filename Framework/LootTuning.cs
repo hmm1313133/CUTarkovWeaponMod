@@ -152,12 +152,12 @@ public static class LootTuning
         // 背包（原容器 3%）
         AddGroup(0.03f, new[]
         {
-            (LK3FItemSystem.ItemKey, 5f), (ReadyPackItemSystem.ItemKey, 4f),
-            (ScavPackItemSystem.ItemKey, 4f), (DayPackItemSystem.ItemKey, 3f),
-            (BerkutItemSystem.ItemKey, 3f), (MysteryRanch2DayItemSystem.ItemKey, 3f),
-            (PartizanItemSystem.ItemKey, 2f), (PilgrimItemSystem.ItemKey, 2f),
-            (SsoAttack2ItemSystem.ItemKey, 2f), (LBT2670ItemSystem.ItemKey, 1f),
-            (SH118ItemSystem.ItemKey, 1f),
+            ("lk3f", 5f), ("readypack", 4f),
+            ("scavpack", 4f), ("daypack", 3f),
+            ("berkut", 3f), ("mysteryranch2day", 3f),
+            ("partizan", 2f), ("pilgrim", 2f),
+            ("ssoattack2", 2f), ("6lbt2670", 1f),
+            ("6sh118", 1f),
         });
 
         // 夜视 / 面罩（原容器 2%，权重表 190）

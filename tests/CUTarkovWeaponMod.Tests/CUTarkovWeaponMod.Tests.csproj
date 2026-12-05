@@ -28,6 +28,8 @@
     <!-- 直接 Link 生产源码；这两个文件刻意只 using System，net48 与 net8.0 双编译。 -->
     <Compile Include="../../Core/WeaponIconSizing.cs" Link="Shared/WeaponIconSizing.cs" />
     <Compile Include="../../Core/WeaponLootMath.cs" Link="Shared/WeaponLootMath.cs" />
+    <!-- v3 W2：数据定义层只 using System，直接 Link 编译真实定义做数值核对。 -->
+    <Compile Include="../../Core/Defs/ItemDefs.cs" Link="Shared/ItemDefs.cs" />
   </ItemGroup>
 
 </Project>

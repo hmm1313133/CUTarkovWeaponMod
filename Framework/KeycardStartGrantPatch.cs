@@ -28,9 +28,9 @@ public static class KeycardStartGrantPatch
     /// <summary>开局发放的钥匙卡（各一张）。</summary>
     private static readonly string[] StartingKeycards =
     {
-        WeaponRoomKeycardItemSystem.ItemKey,   // 武器室房卡
-        BlueAreaKeycardItemSystem.ItemKey,     // Blue Area 钥匙卡
-        RedAreaKeycardItemSystem.ItemKey,      // Red Area 钥匙卡
+        "weaponroom_keycard",   // 武器室房卡
+        "bluearea_keycard",     // Blue Area 钥匙卡
+        "redarea_keycard",      // Red Area 钥匙卡
     };
 
     /// <summary>本局是否已经发放过（WorldGeneration.Start 时重置）。</summary>

@@ -1,0 +1,221 @@
+// ============================================================================
+// v3 W2：Awake 一次性官方注册（已迁移批次）。
+//
+// 取代旧链路里的三段式注册（Awake 空壳 → SetupItems Postfix 删除重建 →
+// OnItemsSetup 反射拷贝 + 约 100 个 if 分支补图标）。这里直接构造**完整**
+// CustomItemInfo：真实数值、tags、可穿戴槽位、容器、WornSprite、useAction，
+// 再用 ItemRegistry.Register(id, info, icon, frequency) 一次进表。
+//
+// 保留不动的部分及原因：
+//  - WeaponTemplateFactory：CUCoreLib 1.1 的 CustomInstantiate.ChooseTemplateId
+//    只认识 Gun/Container/Battery/Liquid，食物和钥匙卡会落到 bandage 模板，
+//    必须用本 mod 的 prefab 表建模板（docs/REWRITE_PLAN_V3.md 第七节风险 3）。
+//  - 掉落频率：仍由 LootTuning.ResolveCategory/ResolveFrequency 计算，
+//    避免把 WeaponItemSpec 里的推断 SpawnFrequency 当成真实数值。
+//  - WeaponRegistrar：未迁移批次的空壳预注册，逐批迁移结束后删除。
+// ============================================================================
+
+using System;
+using System.Collections.Generic;
+using CUCoreLib.Data;
+using CUCoreLib.Registries;
+using CUTarkovWeaponMod.Core.Defs;
+using CUTarkovWeaponMod.Runtime.Simulation;
+using UnityEngine;
+
+namespace CUTarkovWeaponMod.Core;
+
+/// <summary>已迁移物品的一次性注册器。</summary>
+public static class WeaponDefinitionRegistrar
+{
+    public sealed class Result
+    {
+        public int Items;
+        public readonly List<string> Warnings = new();
+    }
+
+    /// <summary>
+    /// 在 Plugin.Awake 调用（CUCoreLib 由 BepInDependency 保证先加载）。
+    /// 幂等：ContentReload 由 CUCoreLib 的 owner scope 负责重放，这里不重复注册。
+    /// </summary>
+    public static Result RegisterAll()
+    {
+        var result = new Result();
+        using (ItemRegistry.BeginOwnerRegistration(WeaponIds.OwnerGuid))
+        {
+            foreach (var entry in WeaponItemDefs.All)
+            {
+                try
+                {
+                    var info = BuildInfo(entry);
+                    var icon = WeaponAssets.GetIcon(entry.IconFile);
+                    info.Icon = icon;
+
+                    // 背包沿用旧 RegisterWithCUCoreLib：同一张 PNG，普通 6 PPU、穿戴 7 PPU。
+                    // 不能用 WeaponAssets 的归一化 PPU（12~13）当穿戴图，否则身上背包放大近 2 倍。
+                    if (entry.Backpack != null)
+                    {
+                        var worn = WeaponAssets.GetIconAtPpu(entry.IconFile, "worn", 7f);
+                        if (worn != null)
+                        {
+                            info.WornSprite = worn;
+                            info.WornSpriteOffset = Vector2.zero;
+                        }
+                    }
+
+                    info.category = LootTuningCategory(entry.Id, info.category);
+                    var frequency = ResolveFrequency(entry.Id, info.category);
+
+                    if (WeaponExecution.IsClientOnly)
+                    {
+                        // 客机不写掉落频率（主机权威），但仍注册图标与名称供同步物品显示。
+                        ItemRegistry.Register(entry.Id, info, icon);
+                    }
+                    else if (!Framework.LootTuning.TryRegisterWithFrequency(entry.Id, info, icon, frequency))
+                    {
+                        ItemRegistry.Register(entry.Id, info, icon);
+                    }
+
+                    WeaponLocalization.CaptureInfo(entry.Id, info);
+                    ApplyLocalization(entry.Id, info);
+                    WeaponLocalization.RegisterSafe(entry.Id, info);
+                    result.Items++;
+                }
+                catch (Exception ex)
+                {
+                    result.Warnings.Add($"item '{entry.Id}': {ex.Message}");
+                    WeaponLog.Warn($"[WeaponDefinitionRegistrar] item '{entry.Id}' failed: {ex}");
+                    WeaponDiagnostics.AddIssue($"[WeaponDefinitionRegistrar] item '{entry.Id}': {ex.Message}");
+                }
+            }
+        }
+
+        WeaponLog.Info($"[WeaponDefinitionRegistrar] registered {result.Items}/{WeaponItemDefs.All.Count} migrated items " +
+                       $"(food={FoodDefs.All.Length}, backpack={BackpackDefs.All.Length}, keycard={KeycardDefs.All.Length}), " +
+                       $"warnings={result.Warnings.Count}");
+        return result;
+    }
+
+    private static CustomItemInfo BuildInfo(WeaponItemDefs.Entry entry)
+    {
+        var info = new CustomItemInfo
+        {
+            ID = entry.Id,
+            fullName = entry.Id,
+            description = "",
+            category = "custom",
+            slotRotation = 0f,
+            usable = false,
+            usableOnLimb = false,
+            usableWithLMB = false,
+            destroyAtZeroCondition = true,
+            capacity = 0f,
+            autoFill = false,
+            defaultContents = null,
+            rotSpeed = 0f,
+        };
+
+        if (entry.Food is { } food)
+        {
+            info.fullName = food.DisplayName;
+            info.category = "food";
+            info.weight = food.Weight;
+            info.value = food.Value;
+            info.rec = new Recognition(food.Recognition);
+            info.decayMinutes = food.DecayMinutes;
+            info.scaleWeightWithCondition = food.ScaleWeightWithCondition;
+            info.usable = true;
+            info.useAction = (body, item) => FoodUse.Apply(food, body, item);
+        }
+        else if (entry.Backpack is { } pack)
+        {
+            info.fullName = WeaponLocalization.Tr(pack.Id + ".name");
+            info.description = WeaponLocalization.Tr(pack.Id + ".desc");
+            info.weight = pack.Weight;
+            info.value = pack.Value;
+            info.rec = new Recognition(pack.Recognition);
+            info.tags = "rippable";
+            info.wearable = true;
+            info.wearSlotId = BackpackDef.SlotId;
+            info.desiredWearLimb = BackpackDef.WearLimb;
+            info.wearableVisualOffset = BackpackDef.VisualOffset;
+            info.wearableIsolation = BackpackDef.Isolation;
+            info.wearableHitDurabilityLossMultiplier = BackpackDef.HitDurabilityLossMultiplier;
+            if (pack.RegisterDecay)
+            {
+                info.rotSpeed = pack.RotSpeed;
+                info.decayMinutes = pack.DecayMinutes;
+                info.decayInfo = BackpackDef.DecayFlags;
+            }
+
+            if (pack.Capacity > 0f)
+            {
+                info.Container = new ContainerProperties
+                {
+                    Capacity = pack.Capacity,
+                    MaxWeightPerItem = pack.MaxWeightPerItem > 0f ? pack.MaxWeightPerItem : 3f,
+                    EncumbranceReduction = pack.EncumbranceMultiplier,
+                };
+            }
+        }
+        else if (entry.Keycard is { } card)
+        {
+            info.fullName = Framework.WModLoc.Tr(card.Id + ".name", card.FallbackName);
+            info.description = Framework.WModLoc.Tr(card.Id + ".desc", card.FallbackDescription);
+            info.weight = KeycardDef.Weight;
+            info.value = KeycardDef.Value;
+            info.rec = new Recognition(KeycardDef.Recognition);
+            info.tags = "keycard";
+            info.untradeable = true;
+            info.autoAttack = false;
+        }
+
+        // 所有批次都必须调 SetTags()：v1.0.2 的 HasTag 依赖 actualTags，
+        // 漏调会造成 [HasTag] actualTags is null 刷屏（医疗双端日志 ×646）。
+        info.SetTags();
+        return info;
+    }
+
+    private static string LootTuningCategory(string id, string registeredCategory) =>
+        Framework.LootTuning.ResolveCategory(id, registeredCategory);
+
+    private static float ResolveFrequency(string id, string category)
+    {
+        if (Framework.LootTuning.IsExcluded(id)) return 0f;
+        var weight = Framework.LootTuning.GetWeight(id);
+        if (weight <= 0f) return 0f;
+
+        // 与旧 OnItemsSetup 相同：按分类汇总权重，把目标份额摊到每个物品。
+        float sum = 0f;
+        foreach (var spec in WeaponItems.All)
+        {
+            if (Framework.LootTuning.IsExcluded(spec.Id)) continue;
+            if (!string.Equals(Framework.LootTuning.ResolveCategory(spec.Id, RegisteredCategoryOf(spec.Id)),
+                    category, StringComparison.OrdinalIgnoreCase)) continue;
+            sum += Framework.LootTuning.GetWeight(spec.Id);
+        }
+
+        return Framework.LootTuning.ResolveFrequency(id, category, sum);
+    }
+
+    /// <summary>
+    /// 旧实现用 Item.GlobalItems[id].category 做 ResolveCategory 的输入；
+    /// 已迁移物品不再经过 GlobalItems，这里给出等价的注册期 category。
+    /// </summary>
+    private static string RegisteredCategoryOf(string id)
+    {
+        if (WeaponItemDefs.TryGet(id, out var entry))
+            return entry.Food != null ? "food" : "custom";
+        return Item.GlobalItems != null && Item.GlobalItems.TryGetValue(id, out var plain) && plain != null
+            ? plain.category
+            : "custom";
+    }
+
+    private static void ApplyLocalization(string id, CustomItemInfo info)
+    {
+        var name = WeaponLocalization.Tr(id + ".name");
+        var desc = WeaponLocalization.Tr(id + ".desc");
+        if (name != id + ".name") info.fullName = name;
+        if (desc != id + ".desc") info.description = desc;
+    }
+}

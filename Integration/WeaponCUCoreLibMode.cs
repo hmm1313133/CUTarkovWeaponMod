@@ -159,6 +159,9 @@ public sealed class WeaponCUCoreLibMode
 
         foreach (var itemId in WeaponItemRegistration.WeaponItemIds)
         {
+            // v3 W2：食物 / 背包 / 钥匙卡已在 Awake 由 WeaponDefinitionRegistrar 一次注册完整
+            // CustomItemInfo，不再经过 GlobalItems 重建与反射拷贝。
+            if (WeaponItemDefs.IsMigrated(itemId)) continue;
             try
             {
                 if (!Item.GlobalItems.ContainsKey(itemId)) continue;
@@ -417,11 +420,6 @@ public sealed class WeaponCUCoreLibMode
                     registerIcon = CalmanItemSystem.TryLoadIconPublic();
                     CalmanItemSystem.RegisterWithCUCoreLib(customInfo);
                 }
-                else if (itemId == LK3FItemSystem.ItemKey)
-                {
-                    registerIcon = LK3FItemSystem.TryLoadIconPublic();
-                    LK3FItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
                 else if (itemId == FastMtItemSystem.ItemKey)
                 {
                     registerIcon = FastMtItemSystem.TryLoadIconPublic();
@@ -456,61 +454,6 @@ public sealed class WeaponCUCoreLibMode
                 {
                     registerIcon = ProFlexItemSystem.TryLoadIconPublic();
                     ProFlexItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == CrackersItemSystem.ItemKey)
-                {
-                    registerIcon = CrackersItemSystem.TryLoadIconPublic();
-                    CrackersItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == CroutonsItemSystem.ItemKey)
-                {
-                    registerIcon = CroutonsItemSystem.TryLoadIconPublic();
-                    CroutonsItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == SlickersItemSystem.ItemKey)
-                {
-                    registerIcon = SlickersItemSystem.TryLoadIconPublic();
-                    SlickersItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == TarkerItemSystem.ItemKey)
-                {
-                    registerIcon = TarkerItemSystem.TryLoadIconPublic();
-                    TarkerItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == AlyonkaItemSystem.ItemKey)
-                {
-                    registerIcon = AlyonkaItemSystem.TryLoadIconPublic();
-                    AlyonkaItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == SugarItemSystem.ItemKey)
-                {
-                    registerIcon = SugarItemSystem.TryLoadIconPublic();
-                    SugarItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == IskraItemSystem.ItemKey)
-                {
-                    registerIcon = IskraItemSystem.TryLoadIconPublic();
-                    IskraItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == MreItemSystem.ItemKey)
-                {
-                    registerIcon = MreItemSystem.TryLoadIconPublic();
-                    MreItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == PeasItemSystem.ItemKey)
-                {
-                    registerIcon = PeasItemSystem.TryLoadIconPublic();
-                    PeasItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == NoodlesItemSystem.ItemKey)
-                {
-                    registerIcon = NoodlesItemSystem.TryLoadIconPublic();
-                    NoodlesItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == CookedNoodlesItemSystem.ItemKey)
-                {
-                    registerIcon = CookedNoodlesItemSystem.TryLoadIconPublic();
-                    CookedNoodlesItemSystem.RegisterWithCUCoreLib(customInfo);
                 }
                 else if (itemId == TkFastMtItemSystem.ItemKey)
                 {
@@ -741,56 +684,6 @@ public sealed class WeaponCUCoreLibMode
                 {
                     registerIcon = LeathermanItemSystem.TryLoadIconPublic();
                     LeathermanItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == ReadyPackItemSystem.ItemKey)
-                {
-                    registerIcon = ReadyPackItemSystem.TryLoadIconPublic();
-                    ReadyPackItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == PartizanItemSystem.ItemKey)
-                {
-                    registerIcon = PartizanItemSystem.TryLoadIconPublic();
-                    PartizanItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == DayPackItemSystem.ItemKey)
-                {
-                    registerIcon = DayPackItemSystem.TryLoadIconPublic();
-                    DayPackItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == BerkutItemSystem.ItemKey)
-                {
-                    registerIcon = BerkutItemSystem.TryLoadIconPublic();
-                    BerkutItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == ScavPackItemSystem.ItemKey)
-                {
-                    registerIcon = ScavPackItemSystem.TryLoadIconPublic();
-                    ScavPackItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == MysteryRanch2DayItemSystem.ItemKey)
-                {
-                    registerIcon = MysteryRanch2DayItemSystem.TryLoadIconPublic();
-                    MysteryRanch2DayItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == PilgrimItemSystem.ItemKey)
-                {
-                    registerIcon = PilgrimItemSystem.TryLoadIconPublic();
-                    PilgrimItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == SsoAttack2ItemSystem.ItemKey)
-                {
-                    registerIcon = SsoAttack2ItemSystem.TryLoadIconPublic();
-                    SsoAttack2ItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == SH118ItemSystem.ItemKey)
-                {
-                    registerIcon = SH118ItemSystem.TryLoadIconPublic();
-                    SH118ItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
-                else if (itemId == LBT2670ItemSystem.ItemKey)
-                {
-                    registerIcon = LBT2670ItemSystem.TryLoadIconPublic();
-                    LBT2670ItemSystem.RegisterWithCUCoreLib(customInfo);
                 }
                 // 图标统计：用于日志汇总。registerIcon 为 null 时 CUCoreLib 一定会写入 MissingItem 占位图，
                 // 玩家截图里的"图标丢失"就对应这一项 > 0。

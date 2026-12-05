@@ -809,7 +809,7 @@ public class OptionalSmallCrateCuller : MonoBehaviour
 public class CardReaderDevice : MonoBehaviour
 {
     /// <summary>固定门禁卡物品 ID。</summary>
-    public const string AccessCardId = WeaponRoomKeycardItemSystem.ItemKey;
+    public const string AccessCardId = "weaponroom_keycard";
 
     /// <summary>开门搜索半径。</summary>
     public const float OpenRadius = 6f;

@@ -93,20 +93,20 @@ public static class RecipeSpritePatch
         ArmorPlateItemSystem.AdvancedPlateKey,
         RysTItemSystem.ItemKey,
         // 背包
-        LK3FItemSystem.ItemKey,
-        ReadyPackItemSystem.ItemKey,
-        PartizanItemSystem.ItemKey,
-        DayPackItemSystem.ItemKey,
-        BerkutItemSystem.ItemKey,
-        ScavPackItemSystem.ItemKey,
-        MysteryRanch2DayItemSystem.ItemKey,
-        PilgrimItemSystem.ItemKey,
-        SsoAttack2ItemSystem.ItemKey,
-        SH118ItemSystem.ItemKey,
-        LBT2670ItemSystem.ItemKey,
+        "lk3f",
+        "readypack",
+        "partizan",
+        "daypack",
+        "berkut",
+        "scavpack",
+        "mysteryranch2day",
+        "pilgrim",
+        "ssoattack2",
+        "6sh118",
+        "6lbt2670",
         // 配方产物集合必须与 RecipePatch 的 AddRecipe/AddRepairRecipe 对齐：
         // 以下 5 个 id 有产出配方却漏登记，Prefix 会放行原版 → Resources.Load 返回 null → 合成 UI 空引用/错误图标。
-        CookedNoodlesItemSystem.ItemKey, // 食物配方（:320）
+        "cookednoodles", // 食物配方（:320）
         TkFastMtItemSystem.ItemKey,      // 头盔配方（:387）
         LeathermanItemSystem.ItemKey,    // 工具配方（:398）
         AVSTEItemSystem.ItemKey,         // 护甲修复配方（:462）
