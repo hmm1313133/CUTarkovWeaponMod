@@ -30,6 +30,10 @@ public static class WeaponItemDefs
         public MagazineDef? Magazine { get; init; }
         public AmmoRoundDef? AmmoRound { get; init; }
         public AmmoBoxDef? AmmoBox { get; init; }
+        public GunDef? Gun { get; init; }
+        public MeleeDef? Melee { get; init; }
+        public bool IsLeatherman { get; init; }
+        public bool IsRepairKit { get; init; }
     }
 
     private static readonly List<Entry> _all = new();
@@ -115,6 +119,35 @@ public static class WeaponItemDefs
                 Tags = Array.Empty<string>(), AmmoBox = box,
             });
         }
+
+        foreach (var gun in GunDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = gun.Id, IconFile = gun.IconFile, Prefab = gun.TemplateId,
+                Tags = new[] { "cangetwet", "gun" }, Gun = gun,
+            });
+        }
+
+        foreach (var melee in MeleeDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = melee.Id, IconFile = melee.IconFile, Prefab = ResolvePrefab(melee.Id),
+                Tags = new[] { "tool", "cutting", "hammering", "backflip" }, Melee = melee,
+            });
+        }
+
+        Add(new Entry
+        {
+            Id = LeathermanDef.Id, IconFile = LeathermanDef.IconFile, Prefab = ResolvePrefab(LeathermanDef.Id),
+            Tags = new[] { "tool" }, IsLeatherman = true,
+        });
+        Add(new Entry
+        {
+            Id = RepairKitDef.Id, IconFile = RepairKitDef.IconFile, Prefab = ResolvePrefab(RepairKitDef.Id),
+            Tags = new[] { "combine" }, IsRepairKit = true,
+        });
 
         foreach (var card in KeycardDefs.All)
         {

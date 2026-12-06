@@ -29,11 +29,17 @@ public static class ItemDefinitionConfiguration
         {
             AmmoConfiguration.Apply(entry, item);
         }
+        else if (entry.Gun is { } gun)
+        {
+            GunConfiguration.Apply(gun, item);
+        }
         else
         {
             item.id = entry.Id;
             item.SetCondition(1f);
         }
+
+        if (entry.Gun != null) return true; // 枪械贴图已在 GunConfiguration 里按各自 pivot/PPU 设置
 
         var icon = WeaponAssets.GetIcon(entry.IconFile);
         var sr = item.GetComponent<SpriteRenderer>();

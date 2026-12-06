@@ -774,7 +774,7 @@ public static class SuppressorSystem
     /// <summary>判断枪是否为 M4A1。</summary>
     public static bool IsM4Gun(Item? gunItem)
         => gunItem != null
-           && string.Equals(gunItem.id, M4A1ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+           && string.Equals(gunItem.id, "m4a1", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// M4A1 是否处于「已装加长枪管但没有护木」状态 —— 此状态下枪械无法开火。
@@ -790,32 +790,32 @@ public static class SuppressorSystem
     /// <summary>判断枪是否为 SKS。</summary>
     public static bool IsSksGun(Item? gunItem)
         => gunItem != null
-           && string.Equals(gunItem.id, SKSItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+           && string.Equals(gunItem.id, "sks", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>判断枪是否为 AXMC。</summary>
     public static bool IsAxmcGun(Item gunItem)
         => gunItem != null
-           && string.Equals(gunItem.id, AXMCItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+           && string.Equals(gunItem.id, "axmc", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>判断枪是否为沙鹰（Desert Eagle）。</summary>
     public static bool IsDeagleGun(Item? gunItem)
         => gunItem != null
-           && string.Equals(gunItem.id, DeagleItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+           && string.Equals(gunItem.id, "deagle", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>判断枪是否为格洛克（Glock 17）。</summary>
     public static bool IsGlockGun(Item gunItem)
         => gunItem != null
-           && string.Equals(gunItem.id, Glock17ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+           && string.Equals(gunItem.id, "glock17", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>判断枪是否为 P90。</summary>
     public static bool IsP90Gun(Item? gunItem)
         => gunItem != null
-           && string.Equals(gunItem.id, P90ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+           && string.Equals(gunItem.id, "p90", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>判断枪是否为 UMP45。</summary>
     public static bool IsUmpGun(Item? gunItem)
         => gunItem != null
-           && string.Equals(gunItem.id, UMP45ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+           && string.Equals(gunItem.id, "ump45", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>判断是否为 P90 专属配件（Attenuator 消音器）。</summary>
     public static bool IsP90OnlyItem(string attachmentId)
@@ -904,7 +904,7 @@ public static class SuppressorSystem
     /// <summary>判断枪是否为 DVL-10。</summary>
     public static bool IsDvl10Gun(Item gunItem)
         => gunItem != null
-           && string.Equals(gunItem.id, DVL10ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+           && string.Equals(gunItem.id, "dvl10", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>判断是否为 DVL 专属配件（DVL-10 消音枪管枪口组合）。</summary>
     public static bool IsDvl10OnlyItem(string attachmentId)
@@ -1633,7 +1633,7 @@ public static class SuppressorSystem
                     gunScript.roundsInMag = 0;
                     Plugin.Log.LogInfo($"[SKS-A5] Installed: switched to Mag mode, magCapacity={Core.Defs.AmmoBoxLookup.SksA5MagCapacity}.");
                 }
-                SKSItemSystem.UpdateSksVisual(gun); // 刷新为 SKS-A5 弹匣贴图
+                GunVisualComposer.Rebuild(gun); // 刷新为 SKS-A5 弹匣贴图
             }
             // SKS 10 发弹仓改件：安装时切换为弹仓模式（Direct）
             // （守卫已在上方 holder.attachmentIds.Add 之前处理，此处只做模式切换）
@@ -1643,11 +1643,11 @@ public static class SuppressorSystem
                 if (gunScript != null)
                 {
                     gunScript.feedType = GunScript.FeedType.Direct;
-                    gunScript.magCapacity = SKSItemSystem.MagCapacity;
+                    gunScript.magCapacity = Core.Defs.AmmoBoxLookup.SksBaseCapacity;
                     gunScript.roundsInMag = 0;
-                    Plugin.Log.LogInfo($"[SKS Integral] Installed: switched to Direct mode, magCapacity={SKSItemSystem.MagCapacity}.");
+                    Plugin.Log.LogInfo($"[SKS Integral] Installed: switched to Direct mode, magCapacity={Core.Defs.AmmoBoxLookup.SksBaseCapacity}.");
                 }
-                SKSItemSystem.UpdateSksVisual(gun); // 刷新为带弹仓贴图
+                GunVisualComposer.Rebuild(gun); // 刷新为带弹仓贴图
             }
 
             // LAS/TAC 2 战术手电：物品销毁前把电量保存到 holder，附上控制器
@@ -1977,14 +1977,14 @@ public static class SuppressorSystem
                 if (gunScript != null)
                 {
                     gunScript.feedType = GunScript.FeedType.Direct;
-                    gunScript.magCapacity = SKSItemSystem.MagCapacity;
+                    gunScript.magCapacity = Core.Defs.AmmoBoxLookup.SksBaseCapacity;
                     gunScript.roundsInMag = 0;
-                    Plugin.Log.LogInfo($"[SKS-A5] Detached: switched back to Direct mode, magCapacity={SKSItemSystem.MagCapacity}.");
+                    Plugin.Log.LogInfo($"[SKS-A5] Detached: switched back to Direct mode, magCapacity={Core.Defs.AmmoBoxLookup.SksBaseCapacity}.");
                 }
                 // 恢复默认 10 发弹仓改件（重新加入 holder，改枪面板左栏重新显示）
                 if (holder != null && !holder.attachmentIds.Contains("sks_integral_mag"))
                     holder.attachmentIds.Add("sks_integral_mag");
-                SKSItemSystem.UpdateSksVisual(gun); // 刷新为带弹仓贴图
+                GunVisualComposer.Rebuild(gun); // 刷新为带弹仓贴图
             }
             // 卸下 10 发弹仓改件：枪械自动切换为 Mag 模式（此时可直接安装弹匣）
             else if (string.Equals(id, "sks_integral_mag", StringComparison.OrdinalIgnoreCase))
@@ -1997,7 +1997,7 @@ public static class SuppressorSystem
                     gunScript.roundsInMag = 0;
                     Plugin.Log.LogInfo($"[SKS Integral] Detached: switched to Mag mode, magCapacity={Core.Defs.AmmoBoxLookup.SksA5MagCapacity}.");
                 }
-                SKSItemSystem.UpdateSksVisual(gun); // 刷新为无弹匣贴图（sksmagout）
+                GunVisualComposer.Rebuild(gun); // 刷新为无弹匣贴图（sksmagout）
             }
 
             // 战术手电（LAS/TAC 2 / Klesch-2U）：卸下时把 holder 中剩余电量写回生成的物品，
@@ -3492,7 +3492,7 @@ public static class SuppressorSystem
     private static void RebuildVisual(Item gunItem)
     {
         if (gunItem == null) return;
-        if (string.Equals(gunItem.id, M4A1ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(gunItem.id, "m4a1", StringComparison.OrdinalIgnoreCase))
         {
             // 合成器已处理时不再重复设置背包图标（SetItemSprite 会触发 CUCoreLib 的
             // ApplyCustomItemRuntime → 贴图像素扫描重建碰撞体，重复调用代价明显）。

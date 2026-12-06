@@ -39,25 +39,25 @@ namespace CUTarkovWeaponMod.Framework;
 public static class CustomSpawnPatch
 {
     // === 枪械分类列表（用于加权随机） ===
-    private static readonly string[] PistolIds  = { DeagleItemSystem.ItemKey, Glock17ItemSystem.ItemKey, USPItemSystem.ItemKey };
-    private static readonly string[] SksShotgunIds = { SKSItemSystem.ItemKey, MP133ItemSystem.ItemKey, MP153ItemSystem.ItemKey, AA12ItemSystem.ItemKey };
-    private static readonly string[] SmgIds     = { P90ItemSystem.ItemKey, UMP45ItemSystem.ItemKey };
-    private static readonly string[] RifleIds   = { AKMItemSystem.ItemKey, M4A1ItemSystem.ItemKey };
-    private static readonly string[] SniperIds  = { AXMCItemSystem.ItemKey, DVL10ItemSystem.ItemKey };
-    private static readonly string[] LmgIds     = { RPDItemSystem.ItemKey };
+    private static readonly string[] PistolIds  = { "deagle", "glock17", "usp" };
+    private static readonly string[] SksShotgunIds = { "sks", "mp133", "mp153", "aa12" };
+    private static readonly string[] SmgIds     = { "p90", "ump45" };
+    private static readonly string[] RifleIds   = { "akm", "m4a1" };
+    private static readonly string[] SniperIds  = { "axmc", "dvl10" };
+    private static readonly string[] LmgIds     = { "rpd" };
 
     // === 使用可拆卸弹匣的枪械（世界生成时自动插入弹匣） ===
     private static readonly HashSet<string> MagazineFedGuns = new(StringComparer.OrdinalIgnoreCase)
     {
-        AXMCItemSystem.ItemKey, DVL10ItemSystem.ItemKey, AKMItemSystem.ItemKey,
-        DeagleItemSystem.ItemKey, Glock17ItemSystem.ItemKey, M4A1ItemSystem.ItemKey,
-        P90ItemSystem.ItemKey, UMP45ItemSystem.ItemKey, RPDItemSystem.ItemKey,
-        USPItemSystem.ItemKey, VSSItemSystem.ItemKey,
-        AA12ItemSystem.ItemKey,
+        "axmc", "dvl10", "akm",
+        "deagle", "glock17", "m4a1",
+        "p90", "ump45", "rpd",
+        "usp", "vss",
+        "aa12",
     };
 
     // === 近战武器列表（物资箱专属） ===
-    private static readonly string[] MeleeIds = { RedRebelItemSystem.ItemKey, M2SwordItemSystem.ItemKey };
+    private static readonly string[] MeleeIds = { "redrebel", "m2sword" };
 
     /// <summary>
     /// 尸体旁每种钥匙卡的刷新概率（武器室 / Blue Area / Red Area 各自独立判定）。
@@ -68,20 +68,20 @@ public static class CustomSpawnPatch
     /// <summary>加权随机选一把枪械 ID（用户指定权重）</summary>
     private static readonly (string id, int weight)[] GunSpawnTable =
     {
-        (Glock17ItemSystem.ItemKey, 10),
-        (USPItemSystem.ItemKey, 10),
-        (MP133ItemSystem.ItemKey, 8),
-        (SKSItemSystem.ItemKey, 7),
-        (UMP45ItemSystem.ItemKey, 7),
-        (DeagleItemSystem.ItemKey, 7),
-        (MP153ItemSystem.ItemKey, 6),
-        (DVL10ItemSystem.ItemKey, 5),
-        (P90ItemSystem.ItemKey, 4),
-        (AKMItemSystem.ItemKey, 3),
-        (M4A1ItemSystem.ItemKey, 3),
-        (RPDItemSystem.ItemKey, 2),
-        (AXMCItemSystem.ItemKey, 1),
-        (AA12ItemSystem.ItemKey, 1),
+        ("glock17", 10),
+        ("usp", 10),
+        ("mp133", 8),
+        ("sks", 7),
+        ("ump45", 7),
+        ("deagle", 7),
+        ("mp153", 6),
+        ("dvl10", 5),
+        ("p90", 4),
+        ("akm", 3),
+        ("m4a1", 3),
+        ("rpd", 2),
+        ("axmc", 1),
+        ("aa12", 1),
     };
     private static readonly int GunTotalWeight = 74;
 
@@ -569,7 +569,7 @@ public static class CustomSpawnPatch
     internal static void TrySpawnRepairKit(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(WeaponRepairKitItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("weaponrepairkit", pos);
     }
 
     /// <summary>以指定概率在指定位置生成 Blue Area 钥匙卡</summary>

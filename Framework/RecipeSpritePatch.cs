@@ -108,7 +108,7 @@ public static class RecipeSpritePatch
         // 以下 5 个 id 有产出配方却漏登记，Prefix 会放行原版 → Resources.Load 返回 null → 合成 UI 空引用/错误图标。
         "cookednoodles", // 食物配方（:320）
         "tkfastmt",      // 头盔配方（:387）
-        LeathermanItemSystem.ItemKey,    // 工具配方（:398）
+        "leatherman",    // 工具配方（:398）
         "avste",         // 护甲修复配方（:462）
         "ttsk",          // 护甲修复配方（:466）
     };

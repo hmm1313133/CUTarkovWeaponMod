@@ -314,11 +314,49 @@ W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是
 3. 弹盒：使用卸一发对应子弹，价值/重量随容量推算；弹盒不能塞进枪里。
 4. 联机：装匣 / 卸弹 / 卸弹盒在双端表现一致，不出现双倍弹药或丢弹匣。
 
+### W2 第四批（枪 15 + 近战 / 工具 4 = 19 物品）：完成（2026-12-06）
+
+- 19 个旧文件删除；W2 四批合计迁移 **123 / 219** 个物品，Framework 从 247 个 .cs 降到 156 个。
+- `Core/Defs/GunDefs.cs`：15 把枪的 GunScript 数值 + 物品表数值 + **每把枪各自的贴图
+  pivot / PPU**（0.30~0.75、10~28）+ 音效目录与文件名 + 枪管/枪口偏移。
+  枪械贴图**不能**套用归一化 PPU（旧链路里由各自加载器覆盖）。
+- `Runtime/Presentation/GunVisuals`：枪械贴图与音效的统一入口，视觉合成器
+  （GunVisualComposer / M4VisualComposer）改为调用它；SKS 的配件驱动三态贴图保留在这里。
+- `Runtime/Simulation/GunConfiguration`：生成配置（GunScript 数值 + 音效 + 贴图 + 幂等枪管偏移），
+  SKS 默认自带 sks_integral_mag 改件；同时把数值写进 CUCoreLib 官方 `GunProperties`，
+  使 CUCoreLib 模板与生成路径也拿到正确数值。
+- `Runtime/Simulation/GunTemplateFields`：与弹药同理，SetupItems 时从 rifle/pistol/shotgun
+  补齐 category / slotRotation / rotSpeed / combineable / **useAction**（不复制则左键无法开火）。
+- `Runtime/Presentation/GunSpriteRefreshPatch`：CUCoreLib 在 Item.Start / 拾取时会用背包图标
+  覆盖 SpriteRenderer，把 GunScript 的持枪贴图冲掉（旧路径两者同图所以看不出）。
+  该 Postfix 用 normalSprite 补回持枪贴图，配件合成枪以合成图为准。
+- 近战与工具：`Core/Defs/ToolDefs.cs` + `Runtime/Simulation/MeleeAndTools.cs`
+  （MeleeUse / RepairKitUse / RedRebelJumpPatch），AttackInfo 数值与蹬墙跳逻辑照搬。
+- 测试：静态 176 条全绿（新增 18 条：15 枪 + 行为标记 + 近战 + 工具）、集成 16 条全绿；
+  Release 构建 0 错误 0 警告。
+
+**本批修正的既有问题**（计划允许范围内的行为修正，已记录）：
+- 弹盒的物品表 Prefab 写的是 riflemagazine，与 AmmoBoxItemSystem 的 boxof12gauge 不符；
+  第三批起按**定义模板**加载，弹盒现在有正确的 AmmoScript 容量。
+
+**实机验证清单（W2 第四批，需双端日志，优先级最高）**：
+1. 单机：15 把枪全部能生成、能开火、伤害与后坐与 v2.1.0 一致；持枪贴图大小与朝向正确
+   （重点：格洛克 pivot 0.75、RPD PPU 10、MP153 PPU 28、VSS 枪管偏移 3）。
+2. 装匣 / 卸弹 / 拉栓：弹容量正确、卸弹生成自定义弹匣、拉栓音效不缺失；
+   SKS 直供弹仓、SKS-A5 弹匣与卸下弹仓时的贴图切换正确。
+3. 配件：消音器、弹鼓（AKM X47 / M4 MAG5-60）装上后贴图合成正确，开火音效正确。
+4. 近战：Red Rebel 与 M2 Sword 能攻击、伤害与耐久消耗不变；Red Rebel 蹬墙跳可用。
+5. 修枪套件：对手中枪械使用能修满耐久，套件 4 次用完。
+6. 读档：枪械的弹匣、配件、耐久、贴图恢复正确。
+7. 联机：客机开枪、装匣、卸弹，两端表现一致，主机屏幕不出现客机的音效 / 提示异常。
+
 ### 下一步
 
-W2 第四批（枪 15 + 近战 / 工具 4）：枪械的 GunProperties 在 CUCoreLib 1.1 有官方支持
-（`CustomItemInfo.Gun` → `ApplyGunProperties`），需要逐个核对字段映射；
-迁完后删除 `WeaponItemRegistryPatch` 的删除重建与 `OnItemsSetup`，只保留 Awake 一次注册。
+W3 配件规则（约 100 个配件 + M4 零件）：把 `SuppressorSystem` 的 14 个槽位集合、
+5 个按枪兼容函数、`FireEffectsPatch` 的 79 段 if、`GunVisualComposer` /
+`M4VisualComposer` 的物品 id 与贴图偏移收敛成配件定义表 + 规则表。
+迁完配件后，`WeaponItemRegistryPatch` 的删除重建与 `OnItemsSetup` 的反射拷贝就可以整体删除，
+只保留 Awake 一次注册（夜视 / 耳机 6 个物品也在 W3 一并处理）。
 
 **实机验证清单（W2 第二批，需双端日志）**：
 1. 单机：42 个物品全部能生成、能穿戴；图标与身上贴图尺寸与 v2.1.0 一致

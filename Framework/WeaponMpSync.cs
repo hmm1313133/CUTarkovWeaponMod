@@ -965,7 +965,7 @@ public static class WeaponMpSync
             else if (string.Equals(attachmentId, "sks_integral_mag", StringComparison.OrdinalIgnoreCase))
             {
                 gunScript.feedType = GunScript.FeedType.Direct;
-                gunScript.magCapacity = SKSItemSystem.MagCapacity;
+                gunScript.magCapacity = Core.Defs.AmmoBoxLookup.SksBaseCapacity;
                 gunScript.roundsInMag = 0;
             }
         }
@@ -1113,8 +1113,8 @@ public static class WeaponMpSync
         if (string.IsNullOrEmpty(id)) return false;
 
         // 工具不是配件：不允许通过"卸下配件"消息生成
-        if (string.Equals(id, LeathermanItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(id, WeaponRepairKitItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(id, "leatherman", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(id, "weaponrepairkit", StringComparison.OrdinalIgnoreCase))
             return false;
 
         foreach (var partId in WeaponCacheBunker.WeaponPartIds)

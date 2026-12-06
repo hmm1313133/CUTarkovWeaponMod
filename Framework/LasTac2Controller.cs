@@ -256,27 +256,27 @@ public sealed class LasTac2Controller : MonoBehaviour
         float y = 2f / 14f;
         if (_gunItem != null)
         {
-            if (string.Equals(_gunItem.id, SKSItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(_gunItem.id, "sks", StringComparison.OrdinalIgnoreCase))
                 x += 13f / 14f;
-            else if (string.Equals(_gunItem.id, AXMCItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "axmc", StringComparison.OrdinalIgnoreCase))
             {
                 // AXMC：灯光往右 15px、往下 4px（PPI 13.2）
                 x += 15f / 13.2f;
                 y -= 4f / 13.2f;
             }
-            else if (string.Equals(_gunItem.id, DVL10ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "dvl10", StringComparison.OrdinalIgnoreCase))
             {
                 // DVL：灯光往右 15px、往下 6px（PPI 13.2）
                 x += 15f / 13.2f;
                 y -= 6f / 13.2f;
             }
-            else if (string.Equals(_gunItem.id, DeagleItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "deagle", StringComparison.OrdinalIgnoreCase))
             {
                 // 沙鹰等手枪：光源向左 1px、向下 4px（PPI 14）
                 x -= 1f / 14f;
                 y -= 4f / 14f;
             }
-            else if (string.Equals(_gunItem.id, Glock17ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "glock17", StringComparison.OrdinalIgnoreCase))
             {
                 // 格洛克：光源向左 17px、向下 4px（在 15px/1px 基础上再往左 2px、往下 3px，PPI 14）
                 x -= 17f / 14f;

@@ -13,6 +13,7 @@ PureLogicTests.Register(runner);
 DefinitionValueTests.Register(runner);
 WearableValueTests.Register(runner);
 AmmoValueTests.Register(runner);
+GunValueTests.Register(runner);
 SourceRules.Register(runner, index);
 
 return runner.RunAll();

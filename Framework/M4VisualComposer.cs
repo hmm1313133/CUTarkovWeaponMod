@@ -65,7 +65,7 @@ public static class M4VisualComposer
             if (gun == null) return false;
 
             // 仅处理 M4A1
-            if (!string.Equals(gunItem.id, M4A1ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(gunItem.id, "m4a1", StringComparison.OrdinalIgnoreCase))
                 return false;
 
             var holder = gunItem.GetComponent<GunAttachmentHolder>();
@@ -97,13 +97,13 @@ public static class M4VisualComposer
             Sprite? baseNoMag;
             if (isDrum)
             {
-                baseWithMag = M4A1ItemSystem.TryLoadDrumIconPublic() ?? M4A1ItemSystem.TryLoadIconPublic();
+                baseWithMag = Runtime.Presentation.GunVisuals.DrumIcon("m4a1") ?? Runtime.Presentation.GunVisuals.BaseIcon("m4a1");
                 baseNoMag = baseWithMag;
             }
             else
             {
-                baseWithMag = M4A1ItemSystem.TryLoadIconPublic();
-                baseNoMag = M4A1ItemSystem.TryLoadNoMagIconPublic() ?? baseWithMag;
+                baseWithMag = Runtime.Presentation.GunVisuals.BaseIcon("m4a1");
+                baseNoMag = Runtime.Presentation.GunVisuals.NoMagIcon("m4a1") ?? baseWithMag;
             }
             if (baseWithMag == null) return false;
 

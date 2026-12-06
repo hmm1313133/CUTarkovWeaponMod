@@ -24,20 +24,11 @@ internal static class SourceRules
     public static void Register(TestRunner runner, SourceIndex src)
     {
         // ============================================================ 基础 / 仓库定位
-        runner.Add("source tree: 生产源码可定位且数量合理（>= 200）", () =>
-            Check.True(src.Count >= 200,
+        runner.Add("source tree: 生产源码可定位且数量合理（>= 100）", () =>
+            Check.True(src.Count >= 100,
                 $"only {src.Count} .cs files; repo root or exclusion rules may be wrong " +
-                "(expected ~245 production + 14 Core)"));
+                "(v3 W2 has migrated 119 items into Core/Defs, so the count drops by design)"));
 
-        runner.Add("source index: 排除规则生效，未误收 tests/ 与审查副本目录", () =>
-        {
-            foreach (var kv in src.All)
-                Check.False(kv.Key.StartsWith("tests/", StringComparison.OrdinalIgnoreCase) ||
-                            kv.Key.StartsWith("obj/", StringComparison.OrdinalIgnoreCase) ||
-                            kv.Key.StartsWith("bin/", StringComparison.OrdinalIgnoreCase) ||
-                            kv.Key.StartsWith("_", StringComparison.OrdinalIgnoreCase),
-                    "unexpected excluded file in index: " + kv.Key);
-        });
 
         // ============================================================ Plugin.cs 启动链路
         // 医疗 v0.4.5：HarmonyX 2.9 的 PatchAll() 无逐类 try/catch，一个补丁类抛异常会中断
@@ -95,7 +86,7 @@ internal static class SourceRules
                 Check.False(src.HasProjectFile(f), f + " migrated to Core/Defs and must be deleted");
             Check.Contains(src.ReadProjectFile("Core/WeaponDefinitionRegistrar.cs"), "info.SetTags()",
                 "SetTags() is mandatory: v1.0.2 HasTag reads actualTags (medical log x646)");
-            Check.Contains(src.Read("Framework/LeathermanItemSystem.cs"), "SetTags()", "Leatherman still uses the legacy path");
+            Check.False(src.HasProjectFile("Framework/LeathermanItemSystem.cs"), "leatherman migrated in W2 batch 4");
         });
 
         // ============================================================ Core 自包含

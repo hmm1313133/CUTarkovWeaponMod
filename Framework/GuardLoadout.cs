@@ -35,18 +35,18 @@ internal static class GuardLoadout
     // 手枪池（守卫掉落的主体）
     private static readonly (string id, int weight)[] PistolPool =
     {
-        (Glock17ItemSystem.ItemKey, 45),
-        (USPItemSystem.ItemKey, 35),
-        (DeagleItemSystem.ItemKey, 20),
+        ("glock17", 45),
+        ("usp", 35),
+        ("deagle", 20),
     };
 
     // 长枪池（小概率）
     private static readonly (string id, int weight)[] LongGunPool =
     {
-        (AKMItemSystem.ItemKey, 30),
-        (M4A1ItemSystem.ItemKey, 30),
-        (SKSItemSystem.ItemKey, 20),
-        (P90ItemSystem.ItemKey, 20),
+        ("akm", 30),
+        ("m4a1", 30),
+        ("sks", 20),
+        ("p90", 20),
     };
 
     private const int PistolChancePercent = 85;

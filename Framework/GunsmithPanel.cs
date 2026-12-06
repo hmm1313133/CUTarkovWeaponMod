@@ -283,7 +283,7 @@ public static class GunsmithPanel
                 // 主配件
                 // 卸下需要工具钳的配件：没有工具钳时禁用 + 黄色提示
                 bool needsToolDetach = ToolSystem.AttachmentRequiresLeatherman(id);
-                bool hasToolDetach = !needsToolDetach || ToolSystem.HasTool(body, LeathermanItemSystem.ItemKey);
+                bool hasToolDetach = !needsToolDetach || ToolSystem.HasTool(body, "leatherman");
                 var label = "▣ " + GetSlotLabel(id) + GetAttachmentShortName(id)
                     + (needsToolDetach && !hasToolDetach ? "  <color=#ffcc4d>(" + WModLoc.Tr("wm.gunsmith.reason.needs_tool", "需工具钳") + ")</color>" : "");
                 CreateListButton(installedContent, label,
@@ -339,7 +339,7 @@ public static class GunsmithPanel
                 var attCopy = att;
                 // 1) 是否需要工具钳
                 bool needsTool = ToolSystem.AttachmentRequiresLeatherman(attCopy.id);
-                bool hasTool = needsTool && ToolSystem.HasTool(body, LeathermanItemSystem.ItemKey);
+                bool hasTool = needsTool && ToolSystem.HasTool(body, "leatherman");
                 // 2) 是否有未满足的安装前提（如握把需要先装护木）
                 var missingPrereqs = ToolSystem.GetMissingPrerequisites(gun, attCopy.id);
                 // 缺前提的配件直接隐藏（如 AKM 未装护木时手电不显示），
@@ -379,7 +379,7 @@ public static class GunsmithPanel
                     && SuppressorSystem.HasOtherBase(gun, attCopy.id);
                 bool magConflict = SuppressorSystem.IsMagItem(attCopy.id)
                     && SuppressorSystem.HasOtherMag(gun, attCopy.id);
-                if (gun.id == SKSItemSystem.ItemKey)
+                if (gun.id == "sks")
                 {
                     var gs = gun.GetComponent<GunScript>();
                     if (attCopy.id == "sks_integral_mag" && gs != null && gs.hasMag)
@@ -595,7 +595,7 @@ public static class GunsmithPanel
         if (ToolSystem.AttachmentRequiresLeatherman(attachmentId))
         {
             var body = PlayerCamera.main?.body;
-            if (body == null || !ToolSystem.HasTool(body, LeathermanItemSystem.ItemKey))
+            if (body == null || !ToolSystem.HasTool(body, "leatherman"))
             {
                 Plugin.Log.LogInfo($"[Gunsmith] Detach blocked '{attachmentId}': Leatherman required.");
                 return; // 没有工具钳，阻止卸下

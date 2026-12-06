@@ -82,14 +82,14 @@ public static class GunVisualComposer
 
             // 配件视觉合成适用于 AKM / SKS / AXMC / 沙鹰（护木/枪托/手电/枪口/瞄准镜等配件）。
             // 其他枪械装弹匣时不应替换为基础贴图。
-            bool isAkm = string.Equals(gunItem.id, AKMItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
-            bool isSks = string.Equals(gunItem.id, SKSItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
-            bool isAxmc = string.Equals(gunItem.id, AXMCItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
-            bool isDeagle = string.Equals(gunItem.id, DeagleItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
-            bool isDvl10 = string.Equals(gunItem.id, DVL10ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
-            bool isGlock = string.Equals(gunItem.id, Glock17ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
-            bool isP90 = string.Equals(gunItem.id, P90ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
-            bool isUmp = string.Equals(gunItem.id, UMP45ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
+            bool isAkm = string.Equals(gunItem.id, "akm", StringComparison.OrdinalIgnoreCase);
+            bool isSks = string.Equals(gunItem.id, "sks", StringComparison.OrdinalIgnoreCase);
+            bool isAxmc = string.Equals(gunItem.id, "axmc", StringComparison.OrdinalIgnoreCase);
+            bool isDeagle = string.Equals(gunItem.id, "deagle", StringComparison.OrdinalIgnoreCase);
+            bool isDvl10 = string.Equals(gunItem.id, "dvl10", StringComparison.OrdinalIgnoreCase);
+            bool isGlock = string.Equals(gunItem.id, "glock17", StringComparison.OrdinalIgnoreCase);
+            bool isP90 = string.Equals(gunItem.id, "p90", StringComparison.OrdinalIgnoreCase);
+            bool isUmp = string.Equals(gunItem.id, "ump45", StringComparison.OrdinalIgnoreCase);
             if (!isAkm && !isSks && !isAxmc && !isDeagle && !isDvl10 && !isGlock && !isP90 && !isUmp)
                 return false;
 
@@ -161,18 +161,18 @@ public static class GunVisualComposer
             {
                 // SKS：基础贴图按当前供弹方式选择（sks_10 / sks_magout / sks_sksa5），
                 // 与 UpdateSksVisual 的判定一致，保证卸弹仓/装弹匣后基础贴图正确。
-                baseWithMag = SKSItemSystem.GetCurrentBaseSprite(gunItem);
+                baseWithMag = Runtime.Presentation.GunVisuals.SksCurrentBaseIcon(gunItem);
                 baseNoMag = baseWithMag;
                 // 若已装 UAS，基础贴图用带 UAS 的合成（见下方 UAS 层）
             }
             else if (isAxmc)
             {
-                baseWithMag = AXMCItemSystem.TryLoadIconPublic();
+                baseWithMag = Runtime.Presentation.GunVisuals.BaseIcon("axmc");
                 baseNoMag = baseWithMag;
             }
             else if (isDeagle)
             {
-                baseWithMag = DeagleItemSystem.TryLoadIconPublic();
+                baseWithMag = Runtime.Presentation.GunVisuals.BaseIcon("deagle");
                 baseNoMag = baseWithMag;
             }
             else if (isGlock)
@@ -183,46 +183,46 @@ public static class GunVisualComposer
                 bool isG50 = holder != null
                     && holder.currentMagId.Equals("g50_mag", StringComparison.OrdinalIgnoreCase);
                 if (isBigStick)
-                    baseWithMag = WeaponAssets.GetIconAtPpuAndPivot("guns/glock/glock_bigstick.png", "gun", 27f, new Vector2(0.75f, 0.75f)) ?? Glock17ItemSystem.TryLoadIconPublic();
+                    baseWithMag = WeaponAssets.GetIconAtPpuAndPivot("guns/glock/glock_bigstick.png", "gun", 27f, new Vector2(0.75f, 0.75f)) ?? Runtime.Presentation.GunVisuals.BaseIcon("glock17");
                 else if (isG50)
-                    baseWithMag = WeaponAssets.GetIconAtPpuAndPivot("guns/glock/glock_g50.png", "gun", 27f, new Vector2(0.75f, 0.75f)) ?? Glock17ItemSystem.TryLoadIconPublic();
+                    baseWithMag = WeaponAssets.GetIconAtPpuAndPivot("guns/glock/glock_g50.png", "gun", 27f, new Vector2(0.75f, 0.75f)) ?? Runtime.Presentation.GunVisuals.BaseIcon("glock17");
                 else
-                    baseWithMag = Glock17ItemSystem.TryLoadIconPublic();
-                baseNoMag = Glock17ItemSystem.TryLoadNoMagIconPublic() ?? baseWithMag;
+                    baseWithMag = Runtime.Presentation.GunVisuals.BaseIcon("glock17");
+                baseNoMag = Runtime.Presentation.GunVisuals.NoMagIcon("glock17") ?? baseWithMag;
             }
             else if (isP90)
             {
-                baseWithMag = P90ItemSystem.TryLoadIconPublic();
-                baseNoMag = P90ItemSystem.TryLoadNoMagIconPublic() ?? baseWithMag;
+                baseWithMag = Runtime.Presentation.GunVisuals.BaseIcon("p90");
+                baseNoMag = Runtime.Presentation.GunVisuals.NoMagIcon("p90") ?? baseWithMag;
             }
             else if (isUmp)
             {
-                baseWithMag = UMP45ItemSystem.TryLoadIconPublic();
-                baseNoMag = UMP45ItemSystem.TryLoadNoMagIconPublic() ?? baseWithMag;
+                baseWithMag = Runtime.Presentation.GunVisuals.BaseIcon("ump45");
+                baseNoMag = Runtime.Presentation.GunVisuals.NoMagIcon("ump45") ?? baseWithMag;
             }
             else if (isDvl10)
             {
                 // DVL-10：装消音套件时替换整枪贴图为消音版
                 if (HasAttachment(Dvl10SilencedItemSystem.ItemKey))
                 {
-                    baseWithMag = Dvl10SilencedItemSystem.TryLoadSilencedGunIcon() ?? DVL10ItemSystem.TryLoadIconPublic();
+                    baseWithMag = Dvl10SilencedItemSystem.TryLoadSilencedGunIcon() ?? Runtime.Presentation.GunVisuals.BaseIcon("dvl10");
                     baseNoMag = Dvl10SilencedItemSystem.TryLoadSilencedGunNoMagIcon() ?? baseWithMag;
                 }
                 else
                 {
-                    baseWithMag = DVL10ItemSystem.TryLoadIconPublic();
+                    baseWithMag = Runtime.Presentation.GunVisuals.BaseIcon("dvl10");
                     baseNoMag = baseWithMag;
                 }
             }
             else if (isDrum)
             {
-                baseWithMag = AKMItemSystem.TryLoadDrumIconPublic() ?? AKMItemSystem.TryLoadIconPublic();
+                baseWithMag = Runtime.Presentation.GunVisuals.DrumIcon("akm") ?? Runtime.Presentation.GunVisuals.BaseIcon("akm");
                 baseNoMag = baseWithMag;
             }
             else
             {
-                baseWithMag = AKMItemSystem.TryLoadIconPublic();
-                baseNoMag = AKMItemSystem.TryLoadNoMagIconPublic() ?? baseWithMag;
+                baseWithMag = Runtime.Presentation.GunVisuals.BaseIcon("akm");
+                baseNoMag = Runtime.Presentation.GunVisuals.NoMagIcon("akm") ?? baseWithMag;
             }
             if (baseWithMag == null) return false;
 

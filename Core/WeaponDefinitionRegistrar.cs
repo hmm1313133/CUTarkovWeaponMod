@@ -48,9 +48,19 @@ public static class WeaponDefinitionRegistrar
                 try
                 {
                     var info = BuildInfo(entry);
-                    var icon = entry.WearableDef?.IconPpu is { } iconPpu
-                        ? WeaponAssets.GetIconAtPpu(entry.IconFile, "icon", iconPpu)
-                        : WeaponAssets.GetIcon(entry.IconFile);
+                    var icon = entry.Melee is { } meleeDef
+                        ? WeaponAssets.GetIconAtPpuAndPivot(entry.IconFile, "icon", meleeDef.Ppu,
+                            new Vector2(meleeDef.PivotX, meleeDef.PivotY))
+                        : entry.IsLeatherman
+                            ? WeaponAssets.GetIconAtPpuAndPivot(entry.IconFile, "icon", LeathermanDef.Ppu, new Vector2(0.5f, 0.5f))
+                            : entry.IsRepairKit
+                                ? WeaponAssets.GetIconAtPpuAndPivot(entry.IconFile, "icon", RepairKitDef.Ppu, new Vector2(0.5f, 0.5f))
+                                : null;
+                    icon ??= entry.Gun != null
+                        ? Runtime.Presentation.GunVisuals.BaseIcon(entry.Id)
+                        : entry.WearableDef?.IconPpu is { } iconPpu
+                            ? WeaponAssets.GetIconAtPpu(entry.IconFile, "icon", iconPpu)
+                            : WeaponAssets.GetIcon(entry.IconFile);
                     info.Icon = icon;
 
                     // 背包沿用旧 RegisterWithCUCoreLib：同一张 PNG，普通 6 PPU、穿戴 7 PPU。
@@ -183,6 +193,22 @@ public static class WeaponDefinitionRegistrar
         else if (entry.AmmoBox is { } box)
         {
             ApplyAmmoBox(box, info);
+        }
+        else if (entry.Gun is { } gun)
+        {
+            ApplyGun(gun, info);
+        }
+        else if (entry.Melee is { } melee)
+        {
+            ApplyMelee(melee, info);
+        }
+        else if (entry.IsLeatherman)
+        {
+            ApplyLeatherman(info);
+        }
+        else if (entry.IsRepairKit)
+        {
+            ApplyRepairKit(info);
         }
         else if (entry.Keycard is { } card)
         {
@@ -345,6 +371,115 @@ public static class WeaponDefinitionRegistrar
     {
         var ammo = item.GetComponent<AmmoScript>();
         if (ammo != null) ammo.UnloadRound();
+    }
+
+    /// <summary>
+    /// 枪械：物品表数值 + CUCoreLib 官方 GunProperties。
+    /// 模板字段（category/slotRotation/rotSpeed/useAction/combineable）由 GunTemplateFields 补齐；
+    /// useAction 这里先留空，SetupItems 时从原版枪复制。
+    /// </summary>
+    private static void ApplyGun(GunDef def, CustomItemInfo info)
+    {
+        info.fullName = WeaponLocalization.Tr(def.Id + ".name");
+        info.description = WeaponLocalization.Tr(def.Id + ".desc");
+        info.category = "utility";
+        info.slotRotation = -90f;
+        info.weight = def.Weight;
+        info.value = def.Value;
+        info.rec = new Recognition(def.Recognition);
+        info.tags = "cangetwet,gun";
+        info.usable = true;
+        info.usableOnLimb = false;
+        info.usableWithLMB = true;
+        info.autoAttack = true;
+        info.combineable = true;
+        info.scaleWeightWithCondition = false;
+        info.destroyAtZeroCondition = def.DestroyAtZeroCondition;
+
+        // 官方 GunProperties：CUCoreLib 在 CreateTemplate / ApplyCustomItemComponents 里应用，
+        // 使模板与 CUCoreLib 生成的枪也有正确数值，不只控制台生成的有。
+        info.Gun = new GunProperties
+        {
+            AmmoType = AmmoConfiguration.ParseAmmoType(def.AmmoType),
+            FiringMode = def.FiringMode is { } mode ? (GunScript.FiringMode)mode : null,
+            FeedType = def.DirectFeed ? GunScript.FeedType.Direct : null,
+            MagCapacity = def.MagCapacity,
+            KnockBack = def.KnockBack,
+            StructureDamage = def.StructureDamage,
+            AnimalDamage = def.AnimalDamage,
+            Loudness = def.Loudness,
+            DesiredGasTime = def.DesiredGasTime,
+            ShotsPerFire = def.ShotsPerFire,
+            VerticalSpread = def.VerticalSpread,
+            ConditionLossPerShot = def.ConditionLossPerShot,
+            FireSound = Runtime.Presentation.GunVisuals.FireSound(def.Id),
+            CustomRack = Runtime.Presentation.GunVisuals.RackSound(def.Id),
+            CustomUnrack = Runtime.Presentation.GunVisuals.UnrackSound(def.Id),
+        };
+    }
+
+    private static void ApplyMelee(MeleeDef def, CustomItemInfo info)
+    {
+        info.fullName = WeaponLocalization.Tr(def.Id + ".name");
+        info.description = WeaponLocalization.Tr(def.Id + ".desc");
+        info.category = "utility";
+        info.slotRotation = -90f;
+        info.weight = def.Weight;
+        info.value = def.Value;
+        info.rec = new Recognition(MeleeDef.Recognition);
+        info.tags = "tool,cutting,hammering,backflip";
+        info.usable = true;
+        info.usableOnLimb = false;
+        info.usableWithLMB = true;
+        info.autoAttack = true;
+        info.wearable = false;
+        info.combineable = true;
+        info.scaleWeightWithCondition = false;
+        info.destroyAtZeroCondition = true;
+        info.qualities = new List<CraftingQuality>
+        {
+            new("cutting", def.CuttingQuality),
+            new("hammering", def.HammeringQuality),
+        };
+        info.useAction = (body, item) => Runtime.Simulation.MeleeUse.Apply(def, body, item);
+    }
+
+    private static void ApplyLeatherman(CustomItemInfo info)
+    {
+        info.fullName = WeaponLocalization.Tr(LeathermanDef.Id + ".name");
+        info.description = WeaponLocalization.Tr(LeathermanDef.Id + ".desc");
+        info.category = "custom";
+        info.slotRotation = 0f;
+        info.weight = LeathermanDef.Weight;
+        info.value = LeathermanDef.Value;
+        info.rec = new Recognition(LeathermanDef.Recognition);
+        info.tags = "tool";
+        info.usable = false;
+        info.usableOnLimb = false;
+        info.usableWithLMB = false;
+        info.autoAttack = false;
+        info.wearable = false;
+        info.destroyAtZeroCondition = true;
+    }
+
+    private static void ApplyRepairKit(CustomItemInfo info)
+    {
+        info.fullName = WeaponLocalization.Tr(RepairKitDef.Id + ".name");
+        info.description = WeaponLocalization.Tr(RepairKitDef.Id + ".desc");
+        info.category = "custom";
+        info.slotRotation = -90f;
+        info.weight = RepairKitDef.Weight;
+        info.value = RepairKitDef.Value;
+        info.rec = new Recognition(RepairKitDef.Recognition);
+        info.tags = "combine";
+        info.usable = true;
+        info.usableOnLimb = false;
+        info.usableWithLMB = false;
+        info.autoAttack = false;
+        info.combineable = true;
+        info.scaleWeightWithCondition = true;
+        info.destroyAtZeroCondition = true;
+        info.useAction = Runtime.Simulation.RepairKitUse.Apply;
     }
 
     private static string LootTuningCategory(string id, string registeredCategory) =>

@@ -163,8 +163,8 @@ public static class WeaponCacheBunker
         PdcItemSystem.ItemKey,            // pdc：AKM 导轨防尘盖（8 个光学瞄具前置）
         "sks_integral_mag", // sks_integral_mag：SKS 10 发弹仓改件
         // === 工具/维修 ===
-        LeathermanItemSystem.ItemKey,
-        WeaponRepairKitItemSystem.ItemKey,
+        "leatherman",
+        "weaponrepairkit",
     };
 
     /// <summary>
@@ -172,21 +172,21 @@ public static class WeaponCacheBunker
     /// </summary>
     public static readonly string[] WeaponGunIds =
     {
-        MP133ItemSystem.ItemKey,
-        MP153ItemSystem.ItemKey,
-        SKSItemSystem.ItemKey,
-        AXMCItemSystem.ItemKey,
-        DVL10ItemSystem.ItemKey,
-        AKMItemSystem.ItemKey,
-        DeagleItemSystem.ItemKey,
-        Glock17ItemSystem.ItemKey,
-        M4A1ItemSystem.ItemKey,
-        P90ItemSystem.ItemKey,
-        UMP45ItemSystem.ItemKey,
-        RPDItemSystem.ItemKey,
-        USPItemSystem.ItemKey,
-        VSSItemSystem.ItemKey,
-        AA12ItemSystem.ItemKey,
+        "mp133",
+        "mp153",
+        "sks",
+        "axmc",
+        "dvl10",
+        "akm",
+        "deagle",
+        "glock17",
+        "m4a1",
+        "p90",
+        "ump45",
+        "rpd",
+        "usp",
+        "vss",
+        "aa12",
     };
 
     /// <summary>

@@ -13,14 +13,14 @@ namespace CUTarkovWeaponMod.Framework;
 ///   - 制作有安装前提的配件时调用 <see cref="RegisterPrerequisite"/>（如握把依赖护木）；
 ///     面板会检查枪上是否已装有前提配件，未装则禁用并提示"需先安装 XX"。
 ///
-/// 当前已注册工具：<see cref="LeathermanItemSystem.ItemKey"/>（"leatherman"）。
+/// 当前已注册工具：<see cref=""leatherman""/>（"leatherman"）。
 /// </summary>
 public static class ToolSystem
 {
     /// <summary>所有已注册的工具物品 ID（玩家持有任一即视为有工具）。</summary>
     public static readonly HashSet<string> ToolItemIds = new(StringComparer.OrdinalIgnoreCase)
     {
-        LeathermanItemSystem.ItemKey,
+        "leatherman",
     };
 
     /// <summary>需要 Leatherman 工具钳才能安装的配件 ID 集合。</summary>

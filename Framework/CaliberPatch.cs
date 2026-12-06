@@ -18,21 +18,21 @@ public static class CaliberRegistry
     // === 枪 ItemKey -> 口径 ===
     public static readonly Dictionary<string, string> GunCalibers = new(StringComparer.OrdinalIgnoreCase)
     {
-        { AXMCItemSystem.ItemKey,   "338lm"   },
-        { DVL10ItemSystem.ItemKey,  "762x51"  },
-        { SKSItemSystem.ItemKey,    "762x39"  },
-        { MP133ItemSystem.ItemKey,  "12g"     },
-        { MP153ItemSystem.ItemKey,  "12g"     },
-        { AKMItemSystem.ItemKey,    "762x39"  },
-        { DeagleItemSystem.ItemKey, "50ae"    },
-        { Glock17ItemSystem.ItemKey, "9x19"    },
-        { M4A1ItemSystem.ItemKey,    "556x45"  },
-        { P90ItemSystem.ItemKey,      "5728"    },
-        { UMP45ItemSystem.ItemKey,    "45acp"   },
-        { RPDItemSystem.ItemKey,      "762x39"  },
-        { USPItemSystem.ItemKey,      "45acp"   },
-        { VSSItemSystem.ItemKey,      "9x39"    },
-        { AA12ItemSystem.ItemKey,     "12g"     },
+        { "axmc",   "338lm"   },
+        { "dvl10",  "762x51"  },
+        { "sks",    "762x39"  },
+        { "mp133",  "12g"     },
+        { "mp153",  "12g"     },
+        { "akm",    "762x39"  },
+        { "deagle", "50ae"    },
+        { "glock17", "9x19"    },
+        { "m4a1",    "556x45"  },
+        { "p90",      "5728"    },
+        { "ump45",    "45acp"   },
+        { "rpd",      "762x39"  },
+        { "usp",      "45acp"   },
+        { "vss",      "9x39"    },
+        { "aa12",     "12g"     },
     };
 
     // === 弹药 (Round) ItemKey -> 口径 ===

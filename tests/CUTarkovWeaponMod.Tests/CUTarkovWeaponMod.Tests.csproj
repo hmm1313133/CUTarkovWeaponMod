@@ -33,6 +33,8 @@
     <Compile Include="../../Core/Defs/WearableDefs.cs" Link="Shared/WearableDefs.cs" />
     <Compile Include="../../Core/Defs/AmmoDefs.cs" Link="Shared/AmmoDefs.cs" />
     <Compile Include="../../Core/Defs/AmmoBoxLookup.cs" Link="Shared/AmmoBoxLookup.cs" />
+    <Compile Include="../../Core/Defs/GunDefs.cs" Link="Shared/GunDefs.cs" />
+    <Compile Include="../../Core/Defs/ToolDefs.cs" Link="Shared/ToolDefs.cs" />
   </ItemGroup>
 
 </Project>

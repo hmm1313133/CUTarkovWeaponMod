@@ -18,19 +18,19 @@ public static class GunLoadMagPatch
     /// <summary>枪ID → 允许的弹匣ID 列表（支持一把枪多个弹匣）；卸载补丁复用同一份，避免两处各自维护</summary>
     internal static readonly Dictionary<string, string[]> GunToMagMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        { AXMCItemSystem.ItemKey, new[] { "axmc_mag" } },
-        { DVL10ItemSystem.ItemKey, new[] { "dvl10_mag" } },
-        { AKMItemSystem.ItemKey, new[] { "akm_mag", "x47mag" } },
-        { DeagleItemSystem.ItemKey, new[] { "deagle_mag" } },
-        { Glock17ItemSystem.ItemKey, new[] { "glock17_mag", "bigstick_mag", "g50_mag" } },
-        { M4A1ItemSystem.ItemKey, new[] { "m4a1_mag", "mag560" } },
-        { P90ItemSystem.ItemKey, new[] { "p90_mag" } },
-        { UMP45ItemSystem.ItemKey, new[] { "ump45_mag" } },
-        { RPDItemSystem.ItemKey, new[] { "rpd_mag" } },
-        { USPItemSystem.ItemKey, new[] { "usp_mag" } },
-        { VSSItemSystem.ItemKey, new[] { "vss_mag" } },
-        { AA12ItemSystem.ItemKey, new[] { "aa12_mag" } },
-        { SKSItemSystem.ItemKey, new[] { "sks_a5_mag" } },
+        { "axmc", new[] { "axmc_mag" } },
+        { "dvl10", new[] { "dvl10_mag" } },
+        { "akm", new[] { "akm_mag", "x47mag" } },
+        { "deagle", new[] { "deagle_mag" } },
+        { "glock17", new[] { "glock17_mag", "bigstick_mag", "g50_mag" } },
+        { "m4a1", new[] { "m4a1_mag", "mag560" } },
+        { "p90", new[] { "p90_mag" } },
+        { "ump45", new[] { "ump45_mag" } },
+        { "rpd", new[] { "rpd_mag" } },
+        { "usp", new[] { "usp_mag" } },
+        { "vss", new[] { "vss_mag" } },
+        { "aa12", new[] { "aa12_mag" } },
+        { "sks", new[] { "sks_a5_mag" } },
     };
 
     /// <summary>
@@ -48,19 +48,19 @@ public static class GunLoadMagPatch
     /// <summary>自定义枪ID → magin音效文件名的映射</summary>
     private static readonly Dictionary<string, (string fileName, string gunDir)> MagInSoundMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        { AXMCItemSystem.ItemKey, ("axmc_magin", "ax") },
-        { DVL10ItemSystem.ItemKey, ("dvl10_magin", "dvl10") },
-        { AKMItemSystem.ItemKey, ("akm_magin", "akm") },
-        { DeagleItemSystem.ItemKey, ("deagle_magin", "deagle") },
-        { Glock17ItemSystem.ItemKey, ("glock_magin", "glock") },
-        { M4A1ItemSystem.ItemKey, ("m4_magin", "m4") },
-        { P90ItemSystem.ItemKey, ("p90_magin", "p90") },
-        { UMP45ItemSystem.ItemKey, ("ump_magin", "ump45") },
-        { RPDItemSystem.ItemKey, ("rpd_magin", "rpd") },
-        { USPItemSystem.ItemKey, ("usp_magin", "usp") },
-        { VSSItemSystem.ItemKey, ("vss_magin", "vss") },
-        { AA12ItemSystem.ItemKey, ("aa12_magin", "aa12") },
-        { SKSItemSystem.ItemKey, ("akm_magin", "akm") },   // SKS 装卸弹匣音效复用 AKM
+        { "axmc", ("axmc_magin", "ax") },
+        { "dvl10", ("dvl10_magin", "dvl10") },
+        { "akm", ("akm_magin", "akm") },
+        { "deagle", ("deagle_magin", "deagle") },
+        { "glock17", ("glock_magin", "glock") },
+        { "m4a1", ("m4_magin", "m4") },
+        { "p90", ("p90_magin", "p90") },
+        { "ump45", ("ump_magin", "ump45") },
+        { "rpd", ("rpd_magin", "rpd") },
+        { "usp", ("usp_magin", "usp") },
+        { "vss", ("vss_magin", "vss") },
+        { "aa12", ("aa12_magin", "aa12") },
+        { "sks", ("akm_magin", "akm") },   // SKS 装卸弹匣音效复用 AKM
     };
 
     [HarmonyPrefix]
@@ -105,7 +105,7 @@ public static class GunLoadMagPatch
 
             // SKS 特定守卫：SKS 仍装有 10 发弹仓改件时，禁止装入 SKS-A5 弹匣
             // （必须先卸下弹仓改件，枪才会变 Mag 模式，才能装弹匣）
-            if (gunId == SKSItemSystem.ItemKey
+            if (gunId == "sks"
                 && SuppressorSystem.IsAttachmentInstalled(item, "sks_integral_mag"))
             {
                 Plugin.Log.LogInfo($"[GunMagPatch] Blocked loading mag into SKS: 10-round integral mag still installed.");
@@ -135,8 +135,8 @@ public static class GunLoadMagPatch
                 SuppressorSystem.UpdateMagVisual(__instance.GetComponent<Item>());
 
                 // SKS 装上弹匣：切换为 SKS-A5 弹匣贴图
-                if (gunId == SKSItemSystem.ItemKey)
-                    SKSItemSystem.UpdateSksVisual(item);
+                if (gunId == "sks")
+                    GunVisualComposer.Rebuild(item);
 
                 // 播放自定义 magin 音效
                 if (MagInSoundMap.TryGetValue(gunId, out var soundInfo))
@@ -202,19 +202,19 @@ public static class GunUnloadMagPatch
     /// <summary>自定义枪ID → magout音效文件名的映射</summary>
     private static readonly Dictionary<string, (string fileName, string gunDir)> MagOutSoundMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        { AXMCItemSystem.ItemKey, ("axmc_magout", "ax") },
-        { DVL10ItemSystem.ItemKey, ("dvl10_magout", "dvl10") },
-        { AKMItemSystem.ItemKey, ("akm_magout", "akm") },
-        { DeagleItemSystem.ItemKey, ("deagle_magout", "deagle") },
-        { Glock17ItemSystem.ItemKey, ("glock_magout", "glock") },
-        { M4A1ItemSystem.ItemKey, ("m4_magout", "m4") },
-        { P90ItemSystem.ItemKey, ("p90_magout", "p90") },
-        { UMP45ItemSystem.ItemKey, ("ump_magout", "ump45") },
-        { RPDItemSystem.ItemKey, ("rpd_magout", "rpd") },
-        { USPItemSystem.ItemKey, ("usp_magout", "usp") },
-        { VSSItemSystem.ItemKey, ("vss_magout", "vss") },
-        { AA12ItemSystem.ItemKey, ("aa12_magout", "aa12") },
-        { SKSItemSystem.ItemKey, ("akm_magout", "akm") },   // SKS 装卸弹匣音效复用 AKM
+        { "axmc", ("axmc_magout", "ax") },
+        { "dvl10", ("dvl10_magout", "dvl10") },
+        { "akm", ("akm_magout", "akm") },
+        { "deagle", ("deagle_magout", "deagle") },
+        { "glock17", ("glock_magout", "glock") },
+        { "m4a1", ("m4_magout", "m4") },
+        { "p90", ("p90_magout", "p90") },
+        { "ump45", ("ump_magout", "ump45") },
+        { "rpd", ("rpd_magout", "rpd") },
+        { "usp", ("usp_magout", "usp") },
+        { "vss", ("vss_magout", "vss") },
+        { "aa12", ("aa12_magout", "aa12") },
+        { "sks", ("akm_magout", "akm") },   // SKS 装卸弹匣音效复用 AKM
     };
 
     [HarmonyPrefix]
@@ -276,8 +276,8 @@ public static class GunUnloadMagPatch
         SuppressorSystem.UpdateMagVisual(__instance.GetComponent<Item>());
 
         // SKS 卸下弹匣：切换为无弹匣贴图（sks_magout.png）
-        if (item.id == SKSItemSystem.ItemKey)
-            SKSItemSystem.UpdateSksVisual(item);
+        if (item.id == "sks")
+            GunVisualComposer.Rebuild(item);
 
         var ejectedRounds = __instance.roundsInMag;
         __instance.roundsInMag = 0;

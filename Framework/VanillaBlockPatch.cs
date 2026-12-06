@@ -73,7 +73,7 @@ public static class VanillaBlockPatch
     internal static readonly HashSet<string> HiddenFromLootPoolIds = new(StringComparer.OrdinalIgnoreCase)
     {
         Pvs31aItemSystem.ItemKey,
-        VSSItemSystem.ItemKey,
+        "vss",
         "cookednoodles", // 仅合成获取
         // 弹药盒：仅合成/控制台获取，不在世界刷新
         "box_338ucw", "box_76251bpz", "box_50copper", "box_12g85",

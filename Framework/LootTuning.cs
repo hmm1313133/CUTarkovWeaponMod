@@ -98,19 +98,19 @@ public static class LootTuning
         // 枪械（原容器 5%，权重表 74）
         AddGroup(0.05f, new[]
         {
-            (Glock17ItemSystem.ItemKey, 10f), (USPItemSystem.ItemKey, 10f),
-            (MP133ItemSystem.ItemKey, 8f), (SKSItemSystem.ItemKey, 7f),
-            (UMP45ItemSystem.ItemKey, 7f), (DeagleItemSystem.ItemKey, 7f),
-            (MP153ItemSystem.ItemKey, 6f), (DVL10ItemSystem.ItemKey, 5f),
-            (P90ItemSystem.ItemKey, 4f), (AKMItemSystem.ItemKey, 3f),
-            (M4A1ItemSystem.ItemKey, 3f), (RPDItemSystem.ItemKey, 2f),
-            (AXMCItemSystem.ItemKey, 1f), (AA12ItemSystem.ItemKey, 1f),
+            ("glock17", 10f), ("usp", 10f),
+            ("mp133", 8f), ("sks", 7f),
+            ("ump45", 7f), ("deagle", 7f),
+            ("mp153", 6f), ("dvl10", 5f),
+            ("p90", 4f), ("akm", 3f),
+            ("m4a1", 3f), ("rpd", 2f),
+            ("axmc", 1f), ("aa12", 1f),
         });
 
         // 近战（原容器 10%，40% 冰镐 / 60% M-2）
         AddGroup(0.10f, new[]
         {
-            (RedRebelItemSystem.ItemKey, 0.4f), (M2SwordItemSystem.ItemKey, 0.6f),
+            ("redrebel", 0.4f), ("m2sword", 0.6f),
         });
 
         // 护甲（原容器 5%：弹挂 40% / 防弹衣 35% / 弹挂甲 25%，组内沿用原权重）

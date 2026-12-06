@@ -469,11 +469,7 @@ public sealed class WeaponCUCoreLibMode
                     registerIcon = UmpOemItemSystem.TryLoadIconPublic();
                     UmpOemItemSystem.RegisterWithCUCoreLib(customInfo);
                 }
-                else if (itemId == LeathermanItemSystem.ItemKey)
-                {
-                    registerIcon = LeathermanItemSystem.TryLoadIconPublic();
-                    LeathermanItemSystem.RegisterWithCUCoreLib(customInfo);
-                }
+                // leatherman 已迁到 WeaponDefinitionRegistrar，分支删除。
                 // 图标统计：用于日志汇总。registerIcon 为 null 时 CUCoreLib 一定会写入 MissingItem 占位图，
                 // 玩家截图里的"图标丢失"就对应这一项 > 0。
                 if (registerIcon == null)
@@ -559,7 +555,7 @@ public sealed class WeaponCUCoreLibMode
         CustomSpawnPatch.InTemplateSetup = false;
 
         {
-            var sampleId = AKMItemSystem.ItemKey;
+            var sampleId = "akm";
             var sample = CustomInstantiate.GetOrCreateTemplate(sampleId);
             var hasSample = sample != null && sample.GetComponent<GunScript>() != null;
             Plugin.Log.LogInfo(

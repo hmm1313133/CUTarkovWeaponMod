@@ -19,6 +19,9 @@ public static class AmmoBoxLookup
     private static readonly Dictionary<string, int> MagCapacities =
         MagazineDefs.All.ToDictionary(m => m.Id, m => m.MaxRounds, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>SKS 自带弹仓容量（GunScript.MagCapacity，非弹匣物品）。</summary>
+    public const int SksBaseCapacity = 10;
+
     /// <summary>SKS-A5 弹匣容量（SuppressorSystem / WeaponMpSync 的直引用）。</summary>
     public const int SksA5MagCapacity = 20;
 

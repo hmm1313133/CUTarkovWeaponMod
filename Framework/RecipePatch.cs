@@ -404,7 +404,7 @@ public static class RecipePatch
                 ByQuality("hammering"));
 
             // Leatherman 多功能工具钳：2废料管 + 1废料板 + 2细绳 + 2钉子性质 + 3切割性质 + 2捶打性质 → 1个，INT=12, Tools(1)
-            AddRecipe(recipes, LeathermanItemSystem.ItemKey, 1,
+            AddRecipe(recipes, "leatherman", 1,
                 Recipes.RecipeCategory.Tools, 12,
                 Specific("scraptube", 2),
                 Specific("scrappanel", 1),

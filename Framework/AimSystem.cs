@@ -60,21 +60,21 @@ public static class AimSystem
     // ===== 每把枪的腰射散布（用户指定：0=最准，0.8=最宽） =====
     private static readonly Dictionary<string, float> HipFireSpreadMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        { AA12ItemSystem.ItemKey, 0.30f },
-        { AKMItemSystem.ItemKey, 0.24f },
-        { AXMCItemSystem.ItemKey, 0.42f },
-        { DeagleItemSystem.ItemKey, 0.24f },
-        { DVL10ItemSystem.ItemKey, 0.38f },
-        { Glock17ItemSystem.ItemKey, 0.20f },
-        { M4A1ItemSystem.ItemKey, 0.22f },
-        { MP133ItemSystem.ItemKey, 0.26f },
-        { MP153ItemSystem.ItemKey, 0.27f },
-        { P90ItemSystem.ItemKey, 0.17f },
-        { RPDItemSystem.ItemKey, 0.30f },
-        { SKSItemSystem.ItemKey, 0.23f },
-        { UMP45ItemSystem.ItemKey, 0.17f },
-        { USPItemSystem.ItemKey, 0.19f },
-        { VSSItemSystem.ItemKey, 0.25f },
+        { "aa12", 0.30f },
+        { "akm", 0.24f },
+        { "axmc", 0.42f },
+        { "deagle", 0.24f },
+        { "dvl10", 0.38f },
+        { "glock17", 0.20f },
+        { "m4a1", 0.22f },
+        { "mp133", 0.26f },
+        { "mp153", 0.27f },
+        { "p90", 0.17f },
+        { "rpd", 0.30f },
+        { "sks", 0.23f },
+        { "ump45", 0.17f },
+        { "usp", 0.19f },
+        { "vss", 0.25f },
     };
 
     // ===== 开镜满精度倍率（×基础 spread；越小越准）=====
@@ -83,24 +83,24 @@ public static class AimSystem
     private static readonly Dictionary<string, float> AimedSpreadMultMap = new(StringComparer.OrdinalIgnoreCase)
     {
         // 狙击 / 精确射手：开镜收益最大
-        { AXMCItemSystem.ItemKey, 0.50f },
-        { DVL10ItemSystem.ItemKey, 0.50f },
-        { VSSItemSystem.ItemKey, 0.55f },
-        { SKSItemSystem.ItemKey, 0.55f },
+        { "axmc", 0.50f },
+        { "dvl10", 0.50f },
+        { "vss", 0.55f },
+        { "sks", 0.55f },
         // 步枪 / 机枪
-        { M4A1ItemSystem.ItemKey, 0.55f },
-        { AKMItemSystem.ItemKey, 0.55f },
-        { RPDItemSystem.ItemKey, 0.55f },
+        { "m4a1", 0.55f },
+        { "akm", 0.55f },
+        { "rpd", 0.55f },
         // 冲锋枪
-        { UMP45ItemSystem.ItemKey, 0.65f },
-        { P90ItemSystem.ItemKey, 0.65f },
+        { "ump45", 0.65f },
+        { "p90", 0.65f },
         // 手枪 / 霰弹枪：本身基础散布较大，开镜收益略低
-        { USPItemSystem.ItemKey, 0.70f },
-        { Glock17ItemSystem.ItemKey, 0.70f },
-        { DeagleItemSystem.ItemKey, 0.70f },
-        { MP133ItemSystem.ItemKey, 0.70f },
-        { MP153ItemSystem.ItemKey, 0.70f },
-        { AA12ItemSystem.ItemKey, 0.70f },
+        { "usp", 0.70f },
+        { "glock17", 0.70f },
+        { "deagle", 0.70f },
+        { "mp133", 0.70f },
+        { "mp153", 0.70f },
+        { "aa12", 0.70f },
     };
 
     // ===== 各配件对瞄准速度的影响（秒，正=减慢，负=加快）=====
@@ -387,24 +387,24 @@ public static class AimSystem
         string id = gunItem.id;
 
         // 机枪/狙击枪：腰射散布最大
-        if (id == RPDItemSystem.ItemKey
-            || id == AXMCItemSystem.ItemKey
-            || id == DVL10ItemSystem.ItemKey
-            || id == VSSItemSystem.ItemKey)
+        if (id == "rpd"
+            || id == "axmc"
+            || id == "dvl10"
+            || id == "vss")
             return UnaimedMultMachineGun;
 
         // 冲锋枪
-        if (id == UMP45ItemSystem.ItemKey
-            || id == P90ItemSystem.ItemKey)
+        if (id == "ump45"
+            || id == "p90")
             return UnaimedMultSMG;
 
         // 手枪/霰弹枪：腰射散布最小
-        if (id == USPItemSystem.ItemKey
-            || id == Glock17ItemSystem.ItemKey
-            || id == DeagleItemSystem.ItemKey
-            || id == MP133ItemSystem.ItemKey
-            || id == MP153ItemSystem.ItemKey
-            || id == AA12ItemSystem.ItemKey)
+        if (id == "usp"
+            || id == "glock17"
+            || id == "deagle"
+            || id == "mp133"
+            || id == "mp153"
+            || id == "aa12")
             return UnaimedMultPistolShotgun;
 
         // 默认（步枪/半自动卡宾枪：AKM/M4A1/SKS 等）

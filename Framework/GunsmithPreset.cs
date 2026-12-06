@@ -138,7 +138,7 @@ public static class GunsmithPreset
 
         var missingToolIds = presetSet.Where(id => !installedSet.Contains(id)
             && ToolSystem.AttachmentRequiresLeatherman(id)
-            && (body == null || !ToolSystem.HasTool(body, LeathermanItemSystem.ItemKey))).ToList();
+            && (body == null || !ToolSystem.HasTool(body, "leatherman"))).ToList();
         if (missingToolIds.Count > 0)
             return string.Format(WModLoc.Tr("wm.preset.needs_tool", "需要工具钳才能安装：{0}"), string.Join("、", missingToolIds.Select(ShortName)));
 

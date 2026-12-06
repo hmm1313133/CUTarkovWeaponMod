@@ -213,12 +213,6 @@ public static class WeaponItemRegistration
             return true;
 
         // 枪械
-        if (MP133ItemSystem.IsMP133Request(request))
-            MP133ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (MP153ItemSystem.IsMP153Request(request))
-            MP153ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (SKSItemSystem.IsSKSRequest(request))
-            SKSItemSystem.ConfigureSpawnedItem(item, request);
         else if (UasSksItemSystem.IsUasSksRequest(request))
             UasSksItemSystem.ConfigureSpawnedItem(item, request);
         else if (TapcoIntrafuseItemSystem.IsTapcoIntrafuseRequest(request))
@@ -249,34 +243,6 @@ public static class WeaponItemRegistration
             AxmcGripItemSystem.ConfigureSpawnedItem(item, request);
         else if (Dvl10SilencedItemSystem.IsDvl10SilencedRequest(request))
             Dvl10SilencedItemSystem.ConfigureSpawnedItem(item, request);
-        else if (AXMCItemSystem.IsAXMCRequest(request))
-            AXMCItemSystem.ConfigureSpawnedItem(item, request);
-        else if (DVL10ItemSystem.IsDVL10Request(request))
-            DVL10ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (AKMItemSystem.IsAKMRequest(request))
-            AKMItemSystem.ConfigureSpawnedItem(item, request);
-        else if (DeagleItemSystem.IsDeagleRequest(request))
-            DeagleItemSystem.ConfigureSpawnedItem(item, request);
-        else if (Glock17ItemSystem.IsGlock17Request(request))
-            Glock17ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (M4A1ItemSystem.IsM4A1Request(request))
-            M4A1ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (P90ItemSystem.IsP90Request(request))
-            P90ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (UMP45ItemSystem.IsUMP45Request(request))
-            UMP45ItemSystem.ConfigureSpawnedItem(item, request);
-        else if (RPDItemSystem.IsRPDRequest(request))
-            RPDItemSystem.ConfigureSpawnedItem(item, request);
-        else if (RedRebelItemSystem.IsRedRebelRequest(request))
-            RedRebelItemSystem.ConfigureSpawnedItem(item, request);
-        else if (M2SwordItemSystem.IsM2SwordRequest(request))
-            M2SwordItemSystem.ConfigureSpawnedItem(item, request);
-        else if (USPItemSystem.IsUSPRequest(request))
-            USPItemSystem.ConfigureSpawnedItem(item, request);
-        else if (VSSItemSystem.IsVSSRequest(request))
-            VSSItemSystem.ConfigureSpawnedItem(item, request);
-        else if (AA12ItemSystem.IsAA12Request(request))
-            AA12ItemSystem.ConfigureSpawnedItem(item, request);
         // 护甲/胸挂
         else if (Pvs14ItemSystem.IsPvs14Request(request))
             Pvs14ItemSystem.ConfigureSpawnedItem(item, request);
@@ -288,8 +254,6 @@ public static class WeaponItemRegistration
             T7ThermalItemSystem.ConfigureSpawnedItem(item, request);
         // 弹匣
         // 弹药
-        else if (WeaponRepairKitItemSystem.IsRepairKitRequest(request))
-            WeaponRepairKitItemSystem.ConfigureSpawnedItem(item, request);
         else if (Tep300ItemSystem.IsTep300Request(request))
             Tep300ItemSystem.ConfigureSpawnedItem(item, request);
         else if (ProFlexItemSystem.IsProFlexRequest(request))
@@ -440,8 +404,6 @@ public static class WeaponItemRegistration
             P90AttenuatorItemSystem.ConfigureSpawnedItem(item, request);
         else if (UmpOemItemSystem.IsUmpOemRequest(request))
             UmpOemItemSystem.ConfigureSpawnedItem(item, request);
-        else if (LeathermanItemSystem.IsLeathermanRequest(request))
-            LeathermanItemSystem.ConfigureSpawnedItem(item, request);
         else
             return false; // 不是枪械物品
 
@@ -481,9 +443,6 @@ public static class WeaponItemRegistryPatch
             }
         }
 
-        MP133ItemSystem.EnsureRegisteredInItemTable();
-        MP153ItemSystem.EnsureRegisteredInItemTable();
-        SKSItemSystem.EnsureRegisteredInItemTable();
         UasSksItemSystem.EnsureRegisteredInItemTable();
         TapcoIntrafuseItemSystem.EnsureRegisteredInItemTable();
         HexagonSksItemSystem.EnsureRegisteredInItemTable();
@@ -499,25 +458,10 @@ public static class WeaponItemRegistryPatch
         Tsm338lmItemSystem.EnsureRegisteredInItemTable();
         AxmcGripItemSystem.EnsureRegisteredInItemTable();
         Dvl10SilencedItemSystem.EnsureRegisteredInItemTable();
-        AXMCItemSystem.EnsureRegisteredInItemTable();
-        DVL10ItemSystem.EnsureRegisteredInItemTable();
-        AKMItemSystem.EnsureRegisteredInItemTable();
-        DeagleItemSystem.EnsureRegisteredInItemTable();
-        Glock17ItemSystem.EnsureRegisteredInItemTable();
-        M4A1ItemSystem.EnsureRegisteredInItemTable();
-        P90ItemSystem.EnsureRegisteredInItemTable();
-        UMP45ItemSystem.EnsureRegisteredInItemTable();
-        RPDItemSystem.EnsureRegisteredInItemTable();
-        RedRebelItemSystem.EnsureRegisteredInItemTable();
-        M2SwordItemSystem.EnsureRegisteredInItemTable();
-        USPItemSystem.EnsureRegisteredInItemTable();
-        VSSItemSystem.EnsureRegisteredInItemTable();
-        AA12ItemSystem.EnsureRegisteredInItemTable();
         Pvs14ItemSystem.EnsureRegisteredInItemTable();
         Gpnvg18ItemSystem.EnsureRegisteredInItemTable();
         Pvs31aItemSystem.EnsureRegisteredInItemTable();
         T7ThermalItemSystem.EnsureRegisteredInItemTable();
-        WeaponRepairKitItemSystem.EnsureRegisteredInItemTable();
         Tep300ItemSystem.EnsureRegisteredInItemTable();
         ProFlexItemSystem.EnsureRegisteredInItemTable();
         HexagonAKMSuppressorItemSystem.EnsureRegisteredInItemTable();
@@ -581,7 +525,6 @@ public static class WeaponItemRegistryPatch
         CobraForegripItemSystem.EnsureRegisteredInItemTable();
         P2ForegripItemSystem.EnsureRegisteredInItemTable();
         AfgForegripItemSystem.EnsureRegisteredInItemTable();
-        LeathermanItemSystem.EnsureRegisteredInItemTable();
         GlockViperCutItemSystem.EnsureRegisteredInItemTable();
         GlockPs9ItemSystem.EnsureRegisteredInItemTable();
         GlockUm3ItemSystem.EnsureRegisteredInItemTable();
@@ -601,6 +544,7 @@ public static class WeaponItemRegistryPatch
         try
         {
             Runtime.Simulation.AmmoTemplateFields.Apply();
+            Runtime.Simulation.GunTemplateFields.Apply();
         }
         catch (Exception ex)
         {
