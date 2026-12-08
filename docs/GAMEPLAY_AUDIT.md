@@ -5,6 +5,9 @@
 **方法**：三个只读子代理分块审查（枪械/配件/瞄准、物品/战利/配方/地堡、多人/存档/运行时控制器），主代理交叉核实关键行与游戏反编译源码。**全程只读，未做实机验证**。
 
 **结果**：共 **50 条**可静态判定的逻辑问题 —— Critical 6 / High 13 / Medium 31。
+
+> 本文件是 v2.1.0 轮次的审查记录。v3 重构（分支 `rewrite/v3`）已关闭其中 R1 / R2 / R3 / R5 / R6 / R7 / R23 / R24 / L9（W4）、
+> R20 / R22（W5）、L13 / G8 / R17（本轮）；其余 A 档项已在 v2.1.0 轮次修复，B 档仍需双端实机日志。
 另有 1 处量纲疑点经反编译源码核实为「注释误判」，见下文「已核实的外部事实」。
 
 ---
@@ -94,9 +97,9 @@
 | R17 | `Framework/WeaponMpSync.cs:278,282,284` | 三个「全量广播去重」字段只声明与 Clear，从未读写 | 登记（低优先，未修） |
 | R18 | `Framework/NightVisionController.cs:44,294-306,552-557` | `_origsSaved` 不复位、`Shutdown()` 无调用者，静态状态跨局残留 | **A：fix-c** |
 | R19 | `Framework/NightVisionController.cs:309` vs `:150-156` | `ApplyNvgProfile()` 只在开启时调用，换 NVG 不刷新视觉档位 | **A：fix-c** |
-| R20 | `Integration/WeaponItemSaveProvider.cs:56-59,157-189` | `GetVersion()=>1` 未随 schema 增长，旧 v1 档缺 `feedType`/`magCapacity` 时丢子弹 | **C：需产品决策**（存档兼容策略） |
+| R20 | `Integration/WeaponItemSaveProvider.cs:56-59,157-189` | `GetVersion()=>1` 未随 schema 增长，旧 v1 档缺 `feedType`/`magCapacity` 时丢子弹 | **已关闭（W5）**：存档 key 换成 `cutarkovweapon.item.v3`，旧 v1 档不再被读取；新 key 的 payload 全量写入 `feedType` / `magCapacity` |
 | R21 | `Integration/WeaponItemSaveProvider.cs:120-126` | 反射找不到 `ConfigureCustomItem` 时静默跳过、无日志 | **A：fix-d** |
-| R22 | `Integration/WeaponItemSaveProvider.cs:68-71,91-94` vs `:205,265-275` | 增量字段为空时不写入，`Restore` 也不清空 → 读档残留已拆配件 | **C：需产品决策** |
+| R22 | `Integration/WeaponItemSaveProvider.cs:68-71,91-94` vs `:205,265-275` | 增量字段为空时不写入，`Restore` 也不清空 → 读档残留已拆配件 | **已关闭（W5）**：v3 schema 全量写入空值，`Restore` 先清空再填 |
 | R23 | `Framework/TogetherMpTransport.cs:69,157-158` | 只有 5 次注册尝试，之后永不重试 | **B：需实机** |
 | R24 | `Framework/TogetherMpTransport.cs:209` | 会话缓存满 4 个后静默丢弃新会话，无 ack 无日志 | **B：需实机** |
 | G4 | `Framework/AimCrosshair.cs:66-70` | 归一化分母 0.8f 与 `GetCurrentSpread` 量纲不符（实际上限 0.42），`MaxGap=40` 永远达不到 | **A：fix-a** |
@@ -117,7 +120,7 @@
 | L10 | `Integration/WeaponCUCoreLibMode.cs:346-355` | `cheapplate`/`advancedplate` 在同一 else-if 链里各出现两次，后一组永久不可达 | **A：fix-b** |
 | L11 | `Framework/LootTuning.cs:327-357` | 旧版 CUCoreLib 的 `int` 回退 `>=0.5f?1:0` 把 <0.5 小数频率全压成 0，且仍置 `PoolInjectionAvailable=true` | **A：fix-b** |
 | L12 | `Framework/RecipePatch.cs:48-74,320-411,637-703` | 配方追加无重入防护（同文件液体/i18n 注入都有守卫）→ 重复进入产生重复配方 | **A：fix-b** |
-| L13 | `Framework/WeaponCacheBunker.cs:970-976` + `Plugin.cs:278` | 防弹钢减伤 `0.95f` 与两处注释「承受 25% / 降低 75%」矛盾 | **A：fix-c 仅统一注释**；**C：目标值需用户决定** |
+| L13 | `Framework/WeaponCacheBunker.cs:970-976` + `Plugin.cs:278` | 防弹钢减伤 `0.95f` 与两处注释「承受 25% / 降低 75%」矛盾 | **已关闭（用户决定）**：按设计意图取 `0.25f`（承受 25% 伤害 / 减免 75%），常量与三处注释已同步 |
 
 ---
 
@@ -146,11 +149,13 @@ L9（蓝/红区多人门控）、以及审查报告里单列的「静态存疑�
 `AllClientIdsExceptHost` 在专用服务器的实际内容、`Server_SendToClients` 反射取到哪个重载、
 `RegisterCustomServerReceiver` 重复注册、`CaliberPatch` 上报失败回退、`SoundPlayPatch` 是否复用 AudioSource。
 
-### C 档：需产品决策（3 项）
-R20 / R22（存档 schema 版本与增量字段清空策略）、L13（防弹钢减伤目标值 0.25 还是 0.95）。
+### C 档：需产品决策（3 项，全部已关闭）
+R20 / R22 随 W5 关闭（换新存档 key `cutarkovweapon.item.v3`，旧档不再读取，payload 全量写入、读档整体覆盖）；
+L13 由用户决定按设计意图取 `0.25f`（承受 25% 伤害）。
 
-### 低优先、未修（1 项）
-R17（`WeaponMpSync` 三个未使用的全量广播去重字段）。
+### 低优先、未修（已关闭）
+R17：`WeaponMpSync` 的 `LastFullStateJson` / `LastFullStateSent` 只声明与 `Clear()`、无读写，已删除；
+审计原文说的第三个字段 `FullStateBroadcasted` 实际在读写（去重判定），保留。
 
 ---
 
@@ -205,12 +210,12 @@ R1/R2/R3（物品复制链死链）、R5/R23（Together 晚加载 / 通道重试
 3. `tests/README.md` 里「当前 1 条 FAIL」的过时段落改为「已修复（红灯→全绿）」。
 
 **部分修复 / 仍登记**：
-- **G8**：`SuppressorSystem.cs` 的注释已改为「需先安装任一改装护木」，但玩家可见提示由
-  `Framework/GunsmithPanel.cs` / `Framework/ToolSystem.cs` 依据 `GetForegripMissingPrereq`
-  返回的 3 个 ID 生成，这两个文件不在修复范围内 → 玩家仍只看到 3 个护木名。要彻底修需让
-  提示与 `HandguardSlotIds` 同源，登记为后续项。
-- **R17**（`WeaponMpSync.cs` 三个未使用的全量广播去重字段）：低优先，未修。
-- **L13**：常量 `0.95f` 未改（承受 95% 还是 25% 需用户决定），三处注释已统一。
+- **G8（已关闭）**：`GetForegripMissingPrereq` 改为只返回标记 `SuppressorSystem.AnyHandguardPrereq`
+  （不再枚举 3 个代表 ID），`GunsmithPanel.GetMissingReasonText` 命中标记时统一显示
+  「需先安装任一改装护木」（新增 `wm.gunsmith.reason.need_any_handguard` 中英文案）；
+  安装 / 隐藏判定不变（缺前提仍非空），只是提示与 `HandguardSlotIds` 同源。
+- **R17（已关闭）**：删除 `LastFullStateJson` / `LastFullStateSent` 两个死字段及其 `Clear()`。
+- **L13（已关闭）**：`DamageMultiplier` 由 `0.95f` 改为 `0.25f`（用户决定），常量与三处注释已同步。
 - **G4**：`AimCrosshair` 分母取 `0.42f` 是 `HipFireSpreadMap` 上限近似值；
   `GetCurrentSpread` 还会乘 `GetEffectiveSpreadMult`，个别配件可能略超并被 `Clamp01` 夹到 MaxGap，属预期。
 - **L3**：`cookednoodles` / `leatherman` 补进 `CustomArmorIds` 后在 `equipment/` 目录找不到自定义 PNG，
@@ -304,5 +309,5 @@ v2.1.0 的「必须实机确认」清单，静态验证不能替代。
 `BodyTeleportPacket NB`、能进世界；双端 `LootPool injected` 都回到 `4`；
 单机新开一局仍拿到 3 张钥匙卡。
 
-**已知取舍**：纯客户端暂时拿不到起始钥匙卡，彻底修法应由主机对 `ScavPlayer.AllPlayers`
-发放或通过 `WeaponMpSync` 下发，不影响本轮「能进世界」的判定。
+**已知取舍（用户已确认接受）**：纯客户端拿不到起始钥匙卡——客机本来就不需要这三张卡，
+保持现状，不再改由主机发放或经 `WeaponMpSync` 下发。

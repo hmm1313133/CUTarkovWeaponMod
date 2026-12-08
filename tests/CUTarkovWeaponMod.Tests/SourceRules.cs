@@ -120,7 +120,7 @@ internal static class SourceRules
 
         // ============================================================ 版本号一致性
         // v0.5.0：Plugin.ModVersion 与 .csproj <Version> 必须一致（当时均为 0.5.0）。
-        runner.Add("version: Plugin.ModVersion 与 csproj <Version> 一致（当前 2.1.0）", () =>
+        runner.Add("version: Plugin.ModVersion 与 csproj <Version> 一致（当前 3.0.0）", () =>
         {
             var plugin = src.Read("Plugin.cs");
             var mv = Regex.Match(plugin, @"\bModVersion\s*=\s*""([^""]+)""");
@@ -130,7 +130,7 @@ internal static class SourceRules
             Check.True(cv.Success, "CUTarkovWeaponMod.csproj <Version> not found");
             Check.Equal(mv.Groups[1].Value.Trim(), cv.Groups[1].Value.Trim(),
                 "ModVersion vs csproj <Version> must not drift");
-            Check.Equal("2.1.0", mv.Groups[1].Value.Trim(), "current release is 2.1.0");
+            Check.Equal("3.0.0", mv.Groups[1].Value.Trim(), "current release is 3.0.0");
         });
 
         // ============================================================ 项目引用形态
@@ -646,6 +646,12 @@ internal static class SourceRules
             Check.Contains(combine, "gun.magCapacity = __state.MaxRounds", "combine patch must restore mag capacity");
             Check.Contains(combine, "holder.currentMagId = __state.MagId", "combine patch must record the magazine id");
 
+            // 4b) 开火发射源必须收敛成一个（实机 2026-12-08：单机主机局双弹道 / 双倍伤害）
+            var ownership = SourceIndex.CodeOnly(src.Read("Runtime/Compat/GunFireOwnershipPatch.cs"));
+            Check.Contains(ownership, "EnsureSingleFireSource", "fire must be unified before the vanilla Fire body runs");
+            var tracker = SourceIndex.CodeOnly(src.Read("Runtime/Compat/TogetherGunTracker.cs"));
+            Check.Contains(tracker, "gun.shotsPerFire = 0;", "tracker hand-off must keep the vanilla fire count at zero");
+
             // 5) 地堡与守卫掉落只在权威端执行
             var guard = SourceIndex.CodeOnly(src.Read("Framework/GuardLoadout.cs"));
             Check.Contains(guard, "!WeaponExecution.IsAuthority", "guard drops must be authority-only");
@@ -654,6 +660,59 @@ internal static class SourceRules
                     f + " must expose an authoritative entry point");
             Check.Contains(SourceIndex.CodeOnly(src.Read("Framework/BunkerUseAuthority.cs")),
                 "internal static bool TryExecute", "host-side bunker execution entry must exist");
+        });
+
+        // ============================================================ v3 W5 存档补齐
+        // 2026-12-09：存档 key 换成 cutarkovweapon.item.v3（v2.1 的 cutarkovweapon.runtime 不再注册）；
+        // 掉落记录从进程级实例 id 静态集合改为世界状态 Runtime/Simulation/WorldDropLedger。
+        // 原版 SaveSystem 只存身上的物品、读档会重新随机生成整张世界，因此不注册世界存档 provider。
+        runner.Add("w5: 存档换新 key / 全量 schema / 掉落记录改为世界状态 / 不注册世界 provider", () =>
+        {
+            var mode = SourceIndex.CodeOnly(src.Read("Integration/WeaponCUCoreLibMode.cs"));
+            Check.Contains(mode, "SaveRegistry.RegisterItemProvider(\"cutarkovweapon.item.v3\"",
+                "v3 save key must be the registered one");
+            foreach (var kv in src.All)
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                Check.DoesNotContain(code, "cutarkovweapon.runtime",
+                    kv.Key + ": the v2.1 save key must never be registered or read again");
+                Check.DoesNotContain(code, "RegisterWorldProvider",
+                    kv.Key + ": the vanilla save does not persist world items, so no world provider");
+            }
+
+            // 新 key 的 payload 全量写入（空值也落盘），Restore 整体覆盖（审计 R22）。
+            var provider = SourceIndex.CodeOnly(src.Read("Integration/WeaponItemSaveProvider.cs"));
+            foreach (var field in new[]
+                     {
+                         "currentMagId", "attachments", "noBattery",
+                         "lasTacCharge", "kleschCharge", "baldrCharge", "tblCharge",
+                     })
+                Check.Contains(provider, "data[\"" + field + "\"]",
+                    "v3 schema must write '" + field + "' unconditionally (empty values included)");
+            Check.Contains(provider, "holder.noBatteryAttachments.Clear();",
+                "restore must overwrite the no-battery set instead of merging into it");
+            Check.Contains(provider, "WeaponItemRegistration.ConfigureWeaponItem(",
+                "restore must still reconfigure the gun through the self-owned configurer");
+
+            Check.True(src.Has("Runtime/Simulation/WorldDropLedger.cs"),
+                "world-scoped drop ledger must exist");
+            var ledger = SourceIndex.CodeOnly(src.Read("Runtime/Simulation/WorldDropLedger.cs"));
+            Check.Contains(ledger, "BeginWorld", "the ledger must be invalidatable per world");
+            Check.DoesNotContain(ledger, "GetInstanceID",
+                "the ledger must not key on process-level instance ids");
+
+            var spawn = SourceIndex.CodeOnly(src.Read("Framework/CustomSpawnPatch.cs"));
+            Check.Contains(spawn, "nameof(WorldGeneration.InstantiateWorld)",
+                "a new world must invalidate the previous world's drop records");
+            Check.Contains(spawn, "WorldDropLedger.BeginWorld()", "world entry must reset the ledger");
+            Check.Contains(spawn, "WorldDropLedger.TryMark(", "drop sites must be marked in world state");
+            foreach (var dead in new[]
+                     {
+                         "_processedContainers", "_processedMedcrates", "MaxProcessedInstanceTrack",
+                         "MedcrateCalls", "MedcrateSkippedDup",
+                     })
+                Check.DoesNotContain(spawn, dead,
+                    "instance-id static drop sets and dead medcrate counters must stay removed");
         });
     }
 }

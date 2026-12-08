@@ -21,7 +21,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     public const string ModGuid = "com.yourname.cu.tarkovweaponmod";
     public const string ModName = "Casualties: Unknown - Tarkov-Style Weapon Mod";
-    public const string ModVersion = "2.1.0";
+    public const string ModVersion = "3.0.0";
 
     internal static ManualLogSource Log = null!;
     internal static Plugin Instance = null!;
@@ -251,8 +251,7 @@ public sealed class Plugin : BaseUnityPlugin
             new HarmonyMethod(typeof(BunkerWallTilePatch), "Prefix"),
             null, "[WeaponCacheBunker] PlaceStructure (bulletproof-steel walls)");
 
-        // 防弹加强钢 tile 减伤补丁（当前实现承受 95% 伤害 / 减免 5%；
-        // 若设计目标为承受 25%，需同步修改 BunkerTileDamagePatch.DamageMultiplier 与本注释）
+        // 防弹加强钢 tile 减伤补丁（承受 25% 伤害 / 减免 75%；审计 L13 由用户决定）
         PatchIfExists(harmony,
             AccessTools.Method(typeof(WorldGeneration), "DamageBlock",
                 new[] { typeof(Vector2Int), typeof(float), typeof(bool), typeof(bool), typeof(bool) }),

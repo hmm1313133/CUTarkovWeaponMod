@@ -509,6 +509,7 @@
     "wm.blue.automed.desc": "Auto surgery and infusion system. Reduces bleeding, repairs skin and muscle, lowers radiation and restores blood. 10 min cooldown.",
     "wm.gunsmith.reason.need_one_of": "Needs one: {0}",
     "wm.gunsmith.reason.need_install": "Requires: {0}",
+    "wm.gunsmith.reason.need_any_handguard": "Install any aftermarket handguard first",
     "wm.gunsmith.reason.sks_only": "SKS only",
     "wm.gunsmith.reason.shotgun_no_attachments": "Shotguns do not support attachments yet",
     "wm.gunsmith.reason.axmc_only": "AXMC only",

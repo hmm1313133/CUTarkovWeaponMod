@@ -2,18 +2,30 @@
 
 > `未知伤亡（Casualties: Unknown）：塔科夫武器模组`
 >
-> **v2.1.0** — 目标环境：游戏 **v1.0.2** / Unity 2022.3.62 / BepInEx 5.4.23.5 /
+> **v3.0.0** — 目标环境：游戏 **v1.0.2** / Unity 2022.3.62 / BepInEx 5.4.23.5 /
 > CUCoreLib **1.1** / Together-CasualtiesMP **5.5.5** / HarmonyX **2.9**
 
 一个为 **Casualties: Unknown** 开发的 BepInEx 模组，将《逃离塔科夫》中的自定义枪械、弹药、弹匣、近战武器、护甲装备、头盔、背包及完整武器系统引入游戏。
 
-> **依赖：** 本模组依赖 [CUTarkovMedicalMod](https://github.com/hmm1313133/CUTarkovMedicalMod) 和 [CUCoreLib](https://github.com/hmm1313133/CUCoreLib)，必须同时安装。
+> **依赖：** 本模组只硬依赖 [CUCoreLib](https://github.com/hmm1313133/CUCoreLib)（v1.1）。
+> v3.0.0（W1）起已去掉对 [CUTarkovMedicalMod](https://github.com/hmm1313133/CUTarkovMedicalMod) 的硬依赖，两个 mod 可以单独安装；
+> 只有蓝区掉落会在检测到医疗 mod 时才掉医疗物品。
 > v2.1.0 起按医疗 mod v0.5.0 的 `Core/` 契约做架构对齐（单一物品表、官方 Registry、启动阶段化与自检、静态回归测试库）；
-> 详见 `CHANGELOG.md`、`docs/ITEM_SPEC_AUDIT.md`、`docs/REGISTRATION_TIMING_AUDIT.md`。
+> 详见 `CHANGELOG.md`、`docs/ITEM_SPEC_AUDIT.md`、`docs/REGISTRATION_TIMING_AUDIT.md`、`docs/REWRITE_PLAN_V3.md`。
 
 > **完整数值表：** 枪械、弹药、弹匣、配件、护甲、头盔、背包等详细数值请参阅同目录 `ITEMS.md`。
 
 ## 更新日志
+
+### v3.0.0（重写分支 `rewrite/v3`，完整清单见 `CHANGELOG.md` / `docs/REWRITE_PLAN_V3.md`）
+
+- W1 去掉医疗 mod 硬依赖；W2 219 个物品数据化并一次性注册；W3 配件规则表化。
+- W4 联机分层：单一 Together 传输、回调角色判定、装卸配件 / 装匣 / 卸弹走主机权威；
+  开火发射源收敛（修复单机主机局「两条弹道、两条都算伤害」）。
+- W5 存档补齐：存档 key 换成 `cutarkovweapon.item.v3`（旧档只警告不报错），payload 全量写入、读档整体覆盖；
+  掉落记录改为世界状态 `Runtime/Simulation/WorldDropLedger`。
+- 防弹加强钢减伤改为承受 25% 伤害（审计 L13）；护木前提提示与规则同源（G8）。
+- **联机与存档语义尚未做双端实机验证**，验收清单见 `docs/REWRITE_PLAN_V3.md`。
 
 ### v2.1.0（架构对齐，完整清单见 `CHANGELOG.md`）
 

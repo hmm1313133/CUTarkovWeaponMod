@@ -2,7 +2,7 @@ using System;
 using CUTarkovWeaponMod.Tests;
 
 var root = RepoLayout.FindRoot();
-Console.WriteLine("CUTarkovWeaponMod local regression tests (v2.1.0 / CUCoreLib 1.1)");
+Console.WriteLine("CUTarkovWeaponMod local regression tests (v3.0.0 / CUCoreLib 1.1)");
 Console.WriteLine("repo: " + root);
 Console.WriteLine();
 

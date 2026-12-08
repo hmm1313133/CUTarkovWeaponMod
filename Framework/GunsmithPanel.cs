@@ -683,6 +683,9 @@ public static class GunsmithPanel
     private static string GetMissingReasonText(string attachmentId, List<string> missing)
     {
         if (missing == null || missing.Count == 0) return "";
+        // 前握把护木前提：实际放行全部非 WASR 改装护木，不按代表 ID 列举（审查 G8）。
+        if (missing.Contains(SuppressorSystem.AnyHandguardPrereq))
+            return WModLoc.Tr("wm.gunsmith.reason.need_any_handguard", "需先安装任一改装护木");
         string first = missing[0];
 
         // OR 前提组：列出所有可安装的护木选项

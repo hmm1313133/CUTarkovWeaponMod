@@ -26,7 +26,9 @@ public static class TogetherGunTracker
     private static bool _resolved;
     private static Type? _trackerType;
     private static PropertyInfo? _shotsPerFireProp;
+    private static MethodInfo? _shotsPerFireSetter;
     private static PropertyInfo? _bodyProp;
+    private static float _nextOwnershipLogTime;
 
     /// <summary>当前进程是否跑在 Together 下（CUCoreLib 已探测到联机程序集）。</summary>
     public static bool Available => Resolve() && _trackerType != null;
@@ -45,6 +47,8 @@ public static class TogetherGunTracker
 
                 _shotsPerFireProp = _trackerType.GetProperty("shotsPerFire",
                     BindingFlags.Public | BindingFlags.Instance);
+                // 5.5.6 起是 public int shotsPerFire { get; private set; }：setter 必须取非公开的。
+                _shotsPerFireSetter = _shotsPerFireProp?.GetSetMethod(true);
                 _bodyProp = _trackerType.GetProperty("body",
                     BindingFlags.Public | BindingFlags.Instance);
                 break;
@@ -55,7 +59,7 @@ public static class TogetherGunTracker
             WeaponLog.Warn($"[TogetherGunTracker] resolve failed: {ex.Message}");
         }
 
-        if (_trackerType == null || _shotsPerFireProp == null)
+        if (_trackerType == null || _shotsPerFireProp == null || _shotsPerFireSetter == null)
             WeaponLog.Info("[TogetherGunTracker] tracker not found; running without Together gun hand-off.");
         return _trackerType != null;
     }
@@ -68,14 +72,14 @@ public static class TogetherGunTracker
     public static bool HandoffShotsPerFire(GunScript gun, int shotsPerFire)
     {
         if (gun == null) return false;
-        if (!Resolve() || _trackerType == null || _shotsPerFireProp == null) return false;
+        if (!Resolve() || _trackerType == null || _shotsPerFireSetter == null) return false;
 
         try
         {
             var tracker = gun.GetComponent(_trackerType);
             if (tracker == null) return false; // Start 尚未执行，tracker 未建，保持原样即可
 
-            _shotsPerFireProp.SetValue(tracker, shotsPerFire);
+            _shotsPerFireSetter.Invoke(tracker, new object[] { shotsPerFire });
             // 维持 Together 的接管：原版不再发射，避免双弹道。
             gun.shotsPerFire = 0;
             return true;
@@ -131,6 +135,50 @@ public static class TogetherGunTracker
         {
             WeaponLog.Warn($"[TogetherGunTracker] holder body read failed: {ex.Message}");
             return null;
+        }
+    }
+
+    /// <summary>
+    /// 开火前把发射源收敛成一个（实机 2026-12-08：单机主机局 AKM 一开火两条弹道、两条都算伤害）。
+    ///
+    /// Together 的 TrackerGunScript 创建时把 og.shotsPerFire 搬进自己的缓存并清 0，之后由它的
+    /// Fire Postfix 发弹；但 CUCoreLib 的 ApplyGunProperties 在物品运行时应用自定义属性时会把
+    /// gun.shotsPerFire 重新写成 Max(1, GunProperties.ShotsPerFire)——本 mod 注册时确实填了这个值——
+    /// 于是原版 Fire 与 Together 各打一发。
+    ///
+    /// 这里在 Fire 之前校正：有 tracker 时 tracker 持有定义值、og 恒为 0。
+    /// 只处理本 mod 的枪；原版枪与单机（无 tracker）不受影响。
+    /// </summary>
+    public static void EnsureSingleFireSource(GunScript gun)
+    {
+        if (gun == null || !WeaponExecution.IsMultiplayer) return;
+        if (!Resolve() || _trackerType == null || _shotsPerFireSetter == null) return;
+        try
+        {
+            var tracker = gun.GetComponent(_trackerType);
+            if (tracker == null) return; // Together 尚未接管这把枪：原版自己发
+
+            var item = gun.GetComponent<Item>();
+            if (item == null || !WeaponItemDefs.TryGet(item.id, out var entry) || entry.Gun == null) return;
+
+            int def = entry.Gun.ShotsPerFire;
+            int tracked = ReadTrackedShotsPerFire(gun) ?? 0;
+            int original = gun.shotsPerFire;
+            if (original == 0 && tracked == def) return;
+
+            _shotsPerFireSetter.Invoke(tracker, new object[] { def });
+            gun.shotsPerFire = 0;
+
+            if (UnityEngine.Time.unscaledTime >= _nextOwnershipLogTime)
+            {
+                _nextOwnershipLogTime = UnityEngine.Time.unscaledTime + 5f;
+                WeaponLog.Info($"[TogetherGunTracker] fire source unified for '{item.id}': " +
+                               $"og.shotsPerFire {original} -> 0, tracker {tracked} -> {def}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            WeaponLog.Warn($"[TogetherGunTracker] fire ownership fix failed: {ex.Message}");
         }
     }
 

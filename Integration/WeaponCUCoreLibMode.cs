@@ -52,13 +52,13 @@ public sealed class WeaponCUCoreLibMode
         // 注册武器运行时状态保存提供者（弹药数、弹匣状态）
         try
         {
-            SaveRegistry.RegisterItemProvider("cutarkovweapon.runtime", new WeaponItemSaveProvider());
+            SaveRegistry.RegisterItemProvider("cutarkovweapon.item.v3", new WeaponItemSaveProvider());
             Plugin.Log.LogInfo("[WeaponCUCoreLib] Registered WeaponItemSaveProvider (ammo/mag state).");
         }
         catch (Exception ex)
         {
             Plugin.Log.LogWarning(
-                $"[WeaponCUCoreLib] SaveRegistry.RegisterItemProvider('cutarkovweapon.runtime') failed: {ex}");
+                $"[WeaponCUCoreLib] SaveRegistry.RegisterItemProvider('cutarkovweapon.item.v3') failed: {ex}");
         }
 
         // 注册独立 vanillablock 控制台命令（原版物品拦截管理：list/on/off/[物品] true|false）

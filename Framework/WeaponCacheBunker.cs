@@ -898,15 +898,14 @@ public static class BunkerWallTilePatch
 
 
 /// <summary>
-/// 防弹加强钢 tile 减伤补丁：当前实现为承受 95% 伤害（减免 5%）。
-/// 注意：本类注释与 Plugin.cs:278 安装注释仍写「降低 75% / 只承受 25%」，与 DamageMultiplier=0.95f 矛盾；
-/// 目标数值需由设计确认，若设计目标是承受 25%，需同步修改本常量与上述两处注释。
+/// 防弹加强钢 tile 减伤补丁：承受 25% 伤害（减免 75%）。
+/// 数值由用户拍板（审计 L13）：按设计意图取更强的防弹属性，与 Plugin.cs 安装注释一致。
 /// 由 Plugin.Awake 手动注册。
 /// </summary>
 public static class BunkerTileDamagePatch
 {
     private const ushort BulletproofSteelTileIndex = 36;
-    private const float DamageMultiplier = 0.95f; // 当前实现：承受 95% 伤害（减免 5%）；若目标为承受 25% 请改常量并同步两处注释
+    private const float DamageMultiplier = 0.25f; // 承受 25% 伤害（减免 75%）；审计 L13 由用户决定按设计意图取值
 
     public static void Prefix(Vector2Int pos, ref float dmg)
     {

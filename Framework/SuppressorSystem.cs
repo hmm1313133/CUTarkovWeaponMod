@@ -145,6 +145,9 @@ public static class SuppressorSystem
     // 占用护木槽的配件：同一把枪只能装一个护木。
     // MOE AKM 与 Hexagon AK 管状护木互斥。
 
+    /// <summary>前握把护木前提的标记值：不是真实配件 id，只表示「需先装任一改装护木」。</summary>
+    public const string AnyHandguardPrereq = "any_handguard";
+
     private static readonly HashSet<string> HandguardSlotIds = new(Core.Defs.AttachmentDefs.IdsInSlot(Core.Defs.AttachmentSlot.Handguard), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>判断是否为占用护木槽的配件。</summary>
@@ -800,9 +803,9 @@ public static class SuppressorSystem
     /// 前握把的安装前提（条件化）：仅 AKM 系枪需要先装改装护木（任一非 WASR 护木），
     /// 其他枪（如 M4A1 等原厂带下导轨）无前提。
     /// WASR 护木特殊：装 WASR 后不可装前握把，故不算满足前提。
-    /// 审查结论 #9：实际 HandguardSlotIds(:276-291) 接受 12 个非 WASR 护木，
-    /// 提示文案应为「需先安装任一改装护木」，不要按下面 3 个代表 ID 枚举全部可选护木。
-    /// 返回缺失的前提配件 ID 列表（已满足返回空列表）；返回集合逻辑不变。
+    /// 缺前提时只返回标记 <see cref="AnyHandguardPrereq"/>（不是真实配件 id）：
+    /// 实际放行的是 HandguardSlotIds 里全部非 WASR 护木，提示按标记统一显示
+    /// 「需先安装任一改装护木」，不再枚举 3 个代表 ID（审查 G8）。
     /// </summary>
     public static List<string> GetForegripMissingPrereq(Item? gunItem, string attachmentId)
     {
@@ -811,14 +814,7 @@ public static class SuppressorSystem
         if (gunItem == null) return missing;
         // 仅 AKM 系枪需要改装护木
         if (gunItem.id.IndexOf("akm", StringComparison.OrdinalIgnoreCase) < 0) return missing;
-        if (!HasAnyHandguardExceptWasr(gunItem))
-        {
-            // 审查结论 #9：仅保留 3 个代表 ID 供 OR 前提组使用；提示文案统一为「需先安装任一改装护木」。
-            // 实际 HandguardSlotIds 接受 12 个非 WASR 护木，勿按此列表枚举全部可选护木。
-            missing.Add("moeakm");
-            missing.Add("hexagonak_hg");
-            missing.Add("akml");
-        }
+        if (!HasAnyHandguardExceptWasr(gunItem)) missing.Add(AnyHandguardPrereq);
         return missing;
     }
 

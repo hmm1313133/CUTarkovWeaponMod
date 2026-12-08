@@ -84,10 +84,9 @@
 - `WeaponLootMath.ResolveSpawnFrequency` 处理 NaN/Inf 收敛为 0。
 
 ### 存档 ✅（此前误判为未完成）
-- `Integration/WeaponCUCoreLibMode.cs:49`：`SaveRegistry.RegisterItemProvider("cutarkovweapon.runtime", ...)`。
+- `Integration/WeaponCUCoreLibMode.cs`：`SaveRegistry.RegisterItemProvider("cutarkovweapon.item.v3", ...)`（W5 起旧 key `cutarkovweapon.runtime` 不再注册）。
 - `Integration/WeaponItemSaveProvider.cs` 实现官方 `IItemSaveProvider`（`Capture`/`Restore`/`GetVersion`）。
-- 待产品决策的是 **schema 版本策略**（`GetVersion()=>1` 未随增量字段增长），
-  属于兼容性策略，不是「未接官方 API」。
+- schema 版本策略已随 W5 关闭：换新 key 后旧档不再读取，payload 改为全量写入、读档整体覆盖。
 
 ### 配方 ✅ 已接入（goal round 4：增量 + 兜底 + 可回退）
 - `Framework/RecipePatch.cs` 的 4 个 add 路径（`AddRecipe` / `AddArmorRecipe` /

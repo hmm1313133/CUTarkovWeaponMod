@@ -56,10 +56,10 @@ Together 已经同步的枪械状态（不用本 mod 管）：射击判定与伤
 
 ### 5. 存档
 
-- 物品状态通过 CUCoreLib `SaveRegistry.RegisterItemProvider("cutarkovweapon.runtime")` 保存（`WeaponCUCoreLibMode.cs:56`）：子弹数、匣内状态、当前匣型、配件 id、战术灯电量。
+- 物品状态通过 CUCoreLib `SaveRegistry.RegisterItemProvider("cutarkovweapon.item.v3")` 保存（`WeaponCUCoreLibMode.cs`）：子弹数、匣内状态、当前匣型、配件 id、战术灯电量。W5 起旧 key `cutarkovweapon.runtime` 不再注册，旧档只会得到 CUCoreLib 的一条 unknown provider 警告。
 - 与医疗 mod 第五节的调研一致：单机、QoL 存档槽、Together 主机按玩家嵌套存档（`mp_save/<pid>`）都会经过 CUCoreLib 的 SaveCoordinator，**身上的**枪都能保存；客机不存档，以主机为准。
-- **缺口一**：放在地上或世界容器里的枪没有配件 / 匣型数据（CUCoreLib 只遍历 Body，本 mod 没有 `IWorldSaveProvider`）。读档后变成裸枪。
-- **缺口二**：`CustomSpawnPatch` 的「已经掉落过」记录按实例 id 存在静态集合里，读档后为空，同一个容器可能再掉一次。
+- **原版不保存世界物品**（W5 复核，反编译确认）：`SaveSystem.SaveGame` 只遍历 `body.slots`、`body.GetAllWearables()` 与身上容器；存档只发生在 `SaveAndExit`（下一层 → 存档 → 回主菜单）；读档时 `WorldGeneration.Start` 先调 `SaveSystem.TryLoadGame()`，再跑 `InstantiateWorld` 重新**随机**生成整张世界（无固定种子）。CUCoreLib 的 `cucorelib.buildings` 世界 provider 只存自定义建筑的位置 / 血量，不存物品。所以地上 / 容器里的枪在读档后根本不存在，不是「变成裸枪」；本 mod 因此不注册世界存档 provider。
+- **掉落记录**（W5 已改）：不再按实例 id 放进程级静态集合，改为挂到世界生命周期上的 `Runtime/Simulation/WorldDropLedger`；记录只在本世界内有效，读档后的新世界重新掷骰。
 - 同局断线重连：Together 把物品 GameObject 原样挂到隐藏的 `invholder` 上（`PlayerSavedState.cs:64-109`），组件不丢，**不需要**医疗 mod 那样的 ReconnectCache，但要实机确认。
 - `Core/WeaponStateSerializer.cs` 是死代码。
 
@@ -168,7 +168,7 @@ Runtime/Interaction/ 改枪面板、钥匙卡读卡器等需要玩家操作的�
 | **W2 数据定义与一次性注册**（需双端日志） | 按类别分批：食物、背包、钥匙卡 → 护甲 / 头盔 → 子弹 / 弹盒 / 弹匣 → 枪。每批先提取真实数值、写数据定义与核对测试，再改为在 `Awake` 注册完整 `CustomItemInfo`，删除对应文件。全部迁完后删除 `WeaponItemRegistryPatch` 的删除重建、`OnItemsSetup`、`WeaponTemplateFactory`（若 CUCoreLib 1.1 有对应能力；没有则保留并写明原因） | 每批数值核对测试通过；`Item.GlobalItems[...] =` 写入为 0；启动只注册一次 |
 | **W3 配件规则** | 配件改为数据 + 规则表；`FireEffectsPatch`、`GunVisualComposer`、`M4VisualComposer`、`CaliberPatch` 改为读定义；删除剩余的配件 `*ItemSystem.cs` | 组合核对测试通过；新增一个配件只需加一条定义 |
 | **W4 联机分层**（需双端日志） | `Runtime/Compat/TogetherCompat` 收拢两处反射；只保留 Together 命名消息一条传输；回调角色判定；装卸配件 / 装卸匣 / 卸弹作为请求发给主机，主机执行后复制；音效、贴图、提示移到表现层只在本机；开火效果按持枪 Body 计算；**处理 Together 接管 `CombineItems` 的问题**：在 Together 的 `LoadMag` 之后挂补丁（或在 `Body.CombineItems` 层）做匣型白名单、口径检查和 `currentMagId` 更新；地堡、守卫掉落只在主机执行 | B 档 R1–R7、R23、R24、L9 逐项关闭或写明实机结论；主机屏幕不出现客户端操作的音效 / 提示 |
-| **W5 存档补齐**（需双端日志） | 新存档 key `cutarkovweapon.item.v3`（旧档不转换）。世界里的枪：用 CUCoreLib 的世界存档 provider 保存地上 / 容器里枪的配件与匣型；掉落记录改为存进世界状态（不再按实例 id 放静态集合） | 地上放一把改装过的枪，存档读档后配件仍在；同一个容器读档后不再重复掉落；v2.1 旧档能读取不报错 |
+| **W5 存档补齐**（需双端日志） | 新存档 key `cutarkovweapon.item.v3`（旧档不转换），payload 改为全量写入、读档整体覆盖；**不注册世界存档 provider**（原版不保存世界物品，读档即新世界）；掉落记录改为世界状态 `Runtime/Simulation/WorldDropLedger`（不再按实例 id 放静态集合），只在本世界内有效 | 身上的枪存档 / 读档后配件、匣型、容量、弹药、设备电量全在（「配件已全部拆下」不再残留）；v2.1 旧档读取不报错（只记 unknown provider 警告）；同一掉落点在同一张世界里不重复掷骰，读档后的新世界重新掷骰 |
 | **W6 收尾** | 删除 `Framework/` 下剩余旧文件；更新 README、ITEMS.md、CHANGELOG；版本号 3.0.0 | 所有结构性断言全绿；单机与联机回归清单通过 |
 
 W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是工作量最大的一步（约 200 个物品的数值提取）。
@@ -181,7 +181,7 @@ W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是
 |---|---|---|---|
 | 1 | 版本号与分支 | 新分支 `rewrite/v3`，版本 3.0.0；GUID `com.yourname.cu.tarkovweaponmod` 不变 | — |
 | 2 | 对医疗 mod 的硬依赖 | 去掉 | W1 执行；两个 mod 可单独安装，只在蓝区掉落里检测医疗 mod 是否安装 |
-| 3 | 旧存档 | 不考虑。旧档只要求不崩溃，枪械状态可以丢失 | 存档 provider 换新 key `cutarkovweapon.item.v3`，字段按新数据模型设计，不写旧格式转换；旧 key `cutarkovweapon.runtime` 不再读取（CUCoreLib 对不认识的 key 只记警告） |
+| 3 | 旧存档 | 不考虑。旧档只要求不崩溃，枪械状态可以丢失 | 存档 provider 换新 key `cutarkovweapon.item.v3`，字段按新数据模型设计，不写旧格式转换；旧 key `cutarkovweapon.runtime` 不再读取（CUCoreLib 对不认识的 key 只记警告）。**W5 已落地** |
 | 4 | 注释与代码不一致 | 以代码为准 | 差异列进附录 A，不在重构中修正；物品表里的推断值一律不用 |
 | 5 | 可空性警告 | W0 一次清掉，并开启「警告视为错误」 | csproj 加 `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`，之后每一步都必须 0 警告才能构建 |
 
@@ -536,6 +536,82 @@ W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是
   v2 里 `NightVisionController.IsCompatibleHelmetId` 用 `HighEndNvgHelmetIds`（不含 `6b47`）拦
   `Body.WearWearable`；各 `*ItemSystem` 内含 `6b47` 的 `IsCompatibleHelmet` 是同一方法的另一个
   Prefix，两个 Prefix 必须同时放行，因此 v2 实际同样不兼容。
+
+### W5 存档补齐：代码完成，实机验收待做（2026-12-09，未提交）
+
+**先修正计划里的两处事实**（按「先改计划文件再改代码」）：
+
+1. 计划原文写「世界里的枪：用 CUCoreLib 的世界存档 provider 保存地上 / 容器里枪的配件与匣型」，
+   验收写「地上放一把改装过的枪，存档读档后配件仍在；同一个容器读档后不再重复掉落」。
+   反编译确认原版 `SaveSystem.SaveGame` 只存身上的物品，存档只发生在 `SaveAndExit`（换层），
+   读档时世界整张重新随机生成；CUCoreLib 的世界 provider 只存自定义建筑的位置 / 血量。
+   地上 / 容器里的枪读档后不存在，「同一个容器」也不存在，这两条验收在原版语义下没有对应物。
+   用户决定：**不新增「跨层保留地面枪」机制**（会改变平衡，且新世界地形随机），
+   改为收口存档 + 掉落记录，并把上面两条验收按实际语义改写。
+2. 计划原文写「掉落记录改为存进世界状态」。实际落地为 `Runtime/Simulation/WorldDropLedger`：
+   每张新世界开始生成（`WorldGeneration.InstantiateWorld`）时换一个世界序号，标记写在掉落点对象
+   自己身上（`WorldDropMark`），序号不同即视为未掷过；记录只在本世界内有效，读档后的新世界重新掷骰。
+
+**已落地的代码**
+
+- 存档 key：`SaveRegistry.RegisterItemProvider("cutarkovweapon.item.v3", ...)`；旧 key 不再注册，
+  旧档由 CUCoreLib 记一条 unknown provider 警告后跳过，不报错。
+- `WeaponItemSaveProvider` 改为全量 schema：`currentMagId` / `attachments` / `noBattery` 与四个设备电量
+  即使为空也写入，Restore 整体覆盖（清空再填）。关闭审计 **R22**（增量字段不写 + 不清空 → 读档残留已拆配件）；
+  **R20**（旧 v1 档缺 `feedType` / `magCapacity` 丢子弹）随旧档不再读取一并关闭。
+- 掉落记录：删除 `CustomSpawnPatch` 的 `_processedContainers` / `_processedMedcrates` 两个实例 id 静态集合、
+  `MaxProcessedInstanceTrack` 上限与死代码 `MedcrateCalls` / `MedcrateSkippedDup`；
+  `Container.Awake` / `CorpseScript.Start` / `Item.Start` 三个钩子改用 `WorldDropLedger.TryMark`。
+- 不注册 `IWorldSaveProvider`：没有可持久化的世界物品状态，注册空 provider 只会多一条无意义的存档段。
+
+**验证证据（仅自动检查，不等同运行验收）**
+
+1. `dotnet build CUTarkovWeaponMod.csproj -c Release`：**0 错误 / 0 警告**。
+2. `dotnet run --project tests/CUTarkovWeaponMod.Tests/CUTarkovWeaponMod.Tests.csproj -c Release --no-restore`：
+   **281 通过 / 0 失败**（新增 1 条 W5 断言：key / 全量 schema / 世界掉落记录 / 不注册世界 provider）。
+3. `CU_GAME_DIR=... dotnet run --project tests/CUTarkovWeaponMod.Integration/... -c Release --no-restore`：
+   **16 通过 / 0 失败 / 1 按约定跳过**；Harmony 目标 57 / 57 命中（新增 `WorldGeneration.InstantiateWorld`）。
+
+**实机验证清单（W5，尚未完成，需主机 + 客机日志）**
+
+1. 身上的枪：装满配件 + 非默认弹匣 + 设备电量后存档（换层）再读档，确认配件、当前匣型、
+   供弹方式、容量、弹药、电量与贴图全部恢复；把配件全部拆下再存档 / 读档，确认不会凭空回来。
+2. 旧档：用 v2.1 存档读档，确认只有 `Skipping unknown item save provider 'cutarkovweapon.runtime'`
+   一类警告，没有异常；身上的枪退回默认状态但可正常游玩。
+3. 掉落：同一张世界里同一尸体 / 崩溃舱弹匣不重复掷骰；读档进入新世界后额外掉落重新掷骰
+   （钥匙卡 1%×3、崩溃舱弹匣 62%），与原版世界物品重新随机一致。
+4. 联机：主机与客机各自读档后世界掉落只在权威端生成一次，两端日志无新增存档 / 掉落警告；
+   `WorldDropMark` 是挂在容器 / 尸体 / 物品上的普通 MonoBehaviour（无 `[Saveable]`、不参与物品网络标识），
+   需确认两端日志里没有因多出这个组件产生的新警告。
+
+**状态：W5 代码完成，自动检查通过；存档与联机语义未实机验证，不宣称 W5 完成。**
+
+### W6 收尾：死代码清理与版本定版（2026-12-09，未提交）
+
+**清理口径（用户决定）**：没有用的都算旧代码。普查方式：去注释后按类型名统计全库引用，
+再逐条核对引用位置；带 `[HarmonyPatch]` 特性的类由 `PatchAllIsolated` 自动挂载，
+即使没有任何 C# 引用也在运行，一律保留；`Core/Net48Polyfills.cs`（`IsExternalInit`）是编译器 polyfill，保留。
+
+- 删除 `Framework/GunPrefabCleanup.cs`：`RemoveInheritedLaser` 全库零调用方（手枪继承的原版激光子物体
+  清理能力本来就从未接线，删除不改变现有表现）。
+- 删除 `WeaponMpSync` 的 `LastFullStateJson` / `LastFullStateSent`（审计 **R17**：只声明与 `Clear()`）；
+  `FullStateBroadcasted` 实际在读写，保留。
+- `Core/WeaponLootMath.ResolveSpawnFrequency` 此前只在测试里被引用（生产路径走 `LootTuning.ResolveFrequency`）。
+  没有删除，改为接回 `LootTuning.ResolveFrequency` 末尾：`Mathf.Clamp` 对 NaN 不生效（比较全为 false 原样返回），
+  而 CUCoreLib 的 `ValidateSpawnFrequency` 拒绝 NaN / Infinity；有限值行为不变。
+- **L13**：`BunkerTileDamagePatch.DamageMultiplier` 由 `0.95f` 改为 `0.25f`（用户决定按设计意图取值）。
+- **G8**：护木前提提示与 `HandguardSlotIds` 同源（标记 + 统一文案），安装 / 隐藏判定不变。
+- 版本号升 **3.0.0**：csproj `<Version>`、`Plugin.ModVersion`、静态测试断言、`make_release.ps1` 默认值；
+  README 头部与依赖说明（v3 起不再硬依赖医疗 mod）、ITEMS.md 头部（数值来源已迁移到 `Core/Defs`）同步。
+- 客机起始钥匙卡保持现状（用户确认客机不需要）。
+
+**验证证据（仅自动检查，不等同运行验收）**
+
+1. `dotnet build CUTarkovWeaponMod.csproj -c Release`：**0 错误 / 0 警告**。
+2. 静态回归：**281 通过 / 0 失败**。
+3. 集成测试：**16 通过 / 0 失败 / 1 按约定跳过**；Harmony 目标 57 / 57 命中。
+
+**状态：W6 代码与文档完成；W4 / W5 的实机验收仍未做，不宣称 v3.0.0 已实机验证。**
 
 ## 七、风险
 

@@ -1,4 +1,5 @@
 using CUTarkovWeaponMod.Core;
+using CUTarkovWeaponMod.Runtime.Simulation;
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
@@ -401,15 +402,6 @@ public static class CustomSpawnPatch
     /// <summary>CUCoreLib 模板预创建期间为 true，跳过世界生成逻辑</summary>
     internal static bool InTemplateSetup = false;
 
-    // 已处理的 Container 实例 ID（避免重复生成）
-    private static readonly HashSet<int> _processedContainers = new();
-
-    // 已处理的 BuildingEntity（医疗箱）实例 ID（避免重复生成）
-    private static readonly HashSet<int> _processedMedcrates = new();
-
-    // 安全上限：超过后清空（实例 ID 只在世界生成期间使用，Awake 只会触发一次）
-    private const int MaxProcessedInstanceTrack = 5000;
-
     // === 诊断计数器 ===
     internal static int ContainerCalls = 0;
     internal static int ContainerSkippedDup = 0;
@@ -425,8 +417,6 @@ public static class CustomSpawnPatch
     internal static int ArmorSpawned = 0;
     internal static int RigAttempts = 0;
     internal static int RigSpawned = 0;
-    internal static int MedcrateCalls = 0;
-    internal static int MedcrateSkippedDup = 0;
     internal static int HelmetAttempts = 0;
     internal static int HelmetSpawned = 0;
 
@@ -689,6 +679,15 @@ public static class CustomSpawnPatch
 
     // === 补丁 ===
 
+    // 0. 世界生成入口：每张新世界开始生成时作废上一张世界的掉落记录
+    // InstantiateWorld 是 WorldGeneration.Start 与 RegenerateWorld 的共同入口，两者都会重建整张世界。
+    [HarmonyPatch(typeof(WorldGeneration), nameof(WorldGeneration.InstantiateWorld))]
+    public static class InstantiateWorldDropResetPatch
+    {
+        [HarmonyPrefix]
+        public static void Prefix() => WorldDropLedger.BeginWorld();
+    }
+
     // 1. GenerateLifePods 标志（空投舱期间）
     // GenerateLifePods 是 Void(Single amt)，被 GenerateWorld 协程同步调用
     // 期间实例化的 lifepodchest（Container）的 Awake 会在此时触发
@@ -717,7 +716,7 @@ public static class CustomSpawnPatch
 
     // 2. Container.Awake - 物资箱 / 空投舱箱子
     // Container.Awake 在 Instantiate 时同步调用
-    // 使用 HashSet 去重（didAwake 标志在 Postfix 时已为 true，无法区分首次）
+    // 用 WorldDropLedger 记录本世界内已处理过的容器（didAwake 标志在 Postfix 时已为 true，无法区分首次）
     [HarmonyPatch(typeof(Container), nameof(Container.Awake))]
     public static class ContainerAwakeSpawnPatch
     {
@@ -751,14 +750,13 @@ public static class CustomSpawnPatch
             }
             try
             {
-                int instanceId = __instance.GetInstanceID();
-                if (_processedContainers.Contains(instanceId))
+                // 同一容器在同一张世界里只记一次：记录属于世界状态（WorldDropLedger），
+                // 不再用进程级静态实例 id 集合（换层 / 读档后旧 id 永远留在集合里）。
+                if (!WorldDropLedger.TryMark(__instance))
                 {
                     ContainerSkippedDup++;
                     return;
                 }
-                _processedContainers.Add(instanceId);
-                if (_processedContainers.Count > MaxProcessedInstanceTrack) _processedContainers.Clear();
                 ContainerCalls++;
 
                 var pos = (Vector2)__instance.transform.position;
@@ -772,7 +770,7 @@ public static class CustomSpawnPatch
                     if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Pod/Capsule #{ContainerCalls} uses pooled loot (no extra rolls).");
                 }
 
-                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Stats so far: Container={ContainerCalls}(dup={ContainerSkippedDup}) Gun={GunSpawned}/{GunAttempts} Mag={MagSpawned}/{MagAttempts} Armor={ArmorSpawned}/{ArmorAttempts} Rig={RigSpawned}/{RigAttempts} Helmet={HelmetSpawned}/{HelmetAttempts} Backpack={BackpackSpawned}/{BackpackAttempts} Corpse={CorpseCalls}(animal={CorpseSkippedAnimal}) ItemStart={ItemStartCalls}(mag={ItemStartMagReplaced}) Medcrate={MedcrateCalls}(dup={MedcrateSkippedDup})");
+                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Stats so far: Container={ContainerCalls}(dup={ContainerSkippedDup}) Gun={GunSpawned}/{GunAttempts} Mag={MagSpawned}/{MagAttempts} Armor={ArmorSpawned}/{ArmorAttempts} Rig={RigSpawned}/{RigAttempts} Helmet={HelmetSpawned}/{HelmetAttempts} Backpack={BackpackSpawned}/{BackpackAttempts} Corpse={CorpseCalls}(animal={CorpseSkippedAnimal}) ItemStart={ItemStartCalls}(mag={ItemStartMagReplaced})");
             }
             catch (Exception ex)
             {
@@ -840,6 +838,9 @@ public static class CustomSpawnPatch
 
                 if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] CorpseScript.Start #{CorpseCalls} pos={__instance.transform.position} animal={__instance.animalCorpse}");
 
+                // 同一具尸体在同一张世界里只掷一次骰；读档后的新世界会重新掷。
+                if (!WorldDropLedger.TryMark(__instance)) return;
+
                 var pos = (Vector2)__instance.transform.position;
                 // 尸体主战利已交给 CUCoreLib 的原版尸体池（含模组物品的受控份额），
                 // 这里不再追加枪/甲/背包，只保留钥匙卡的独立判定（见下）。
@@ -903,6 +904,9 @@ public static class CustomSpawnPatch
                     float dist = Vector2.Distance(__instance.transform.position, playerBody.transform.position);
                     if (dist < 5f) return;
                 }
+
+                // 同一个原版弹匣在同一张世界里只替换一次（记录属于世界状态）。
+                if (!WorldDropLedger.TryMark(__instance)) return;
 
                 ItemStartMagReplaced++;
                 // 世界中的弹匣（通常是崩溃舱 LifepodCollapsed 的子物体）

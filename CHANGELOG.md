@@ -2,10 +2,43 @@
 
 All notable changes to this project will be documented in this file.
 
-## [未发布] v3 W3 配件规则 + W4 联机分层（进行中，未实机验证）
+## [未发布] v3.0.0（W1–W6，联机与存档语义未实机验证）
 
-> 目标环境不变。**本节全部内容只经过 Release 构建（0 错误 / 0 警告）与静态回归（280 通过 / 0 失败），
-> 联机语义未做双端实机验证。**
+> 目标环境不变。**本节全部内容只经过 Release 构建（0 错误 / 0 警告）、静态回归（281 通过 / 0 失败）
+> 与集成测试（16 通过 / 0 失败 / 1 按约定跳过）；联机与存档语义未做双端实机验证。**
+
+### W6 收尾 + 审计剩余项（L13 / G8 / R17）
+
+- **L13 防弹钢减伤**：`BunkerTileDamagePatch.DamageMultiplier` 由 `0.95f` 改为 `0.25f`
+  （承受 25% 伤害 / 减免 75%），由用户决定按设计意图取值；常量与三处注释同步。
+- **G8 护木前提提示**：`GetForegripMissingPrereq` 不再返回 3 个代表 ID，改为返回标记
+  `SuppressorSystem.AnyHandguardPrereq`；改枪面板命中标记时统一显示「需先安装任一改装护木」
+  （新增 `wm.gunsmith.reason.need_any_handguard` 中英文案）。安装 / 隐藏判定不变。
+- **R17 死字段**：删除 `WeaponMpSync` 的 `LastFullStateJson` / `LastFullStateSent` 及其 `Clear()`。
+- **死代码清理**：删除 `Framework/GunPrefabCleanup.cs`（`RemoveInheritedLaser` 无任何调用方）。
+  普查口径：去注释后按类型名统计全库引用；带 `[HarmonyPatch]` 特性的类由 `PatchAllIsolated` 自动挂载，
+  一律保留；`Core/Net48Polyfills.cs` 是编译器 polyfill，保留。
+- **纯逻辑模块接回生产路径**：`Core/WeaponLootMath.ResolveSpawnFrequency` 此前只在测试里被引用，
+  现接回 `LootTuning.ResolveFrequency`（`Mathf.Clamp` 对 NaN 不生效，CUCoreLib 又拒绝 NaN / Infinity）；
+  有限值行为不变。
+- 版本号升 3.0.0（csproj / `Plugin.ModVersion` / 静态测试断言 / `make_release.ps1` 默认值）；
+  README 头部与依赖说明更新（v3 起不再硬依赖医疗 mod），ITEMS.md 头部注明数值来源已迁移到 `Core/Defs`。
+- 客机起始钥匙卡保持现状（用户确认：客机本来就不需要）。
+
+### W5 存档补齐
+
+- 存档 key 换成 `cutarkovweapon.item.v3`；旧 key `cutarkovweapon.runtime` 不再注册，v2.1 旧档
+  只会得到 CUCoreLib 的一条 unknown provider 警告，不报错、不迁移。
+- `WeaponItemSaveProvider` 改为全量 schema：`currentMagId` / `attachments` / `noBattery` 与四个设备电量
+  即使为空也写入，Restore 先清空再填。关闭审计 R22（读档后已拆配件凭空回来）；
+  R20（旧 v1 档缺 `feedType` / `magCapacity` 丢子弹）随旧档不再读取一并关闭。
+- 掉落记录从进程级实例 id 静态集合改为世界状态 `Runtime/Simulation/WorldDropLedger`：
+  每张新世界开始生成（`WorldGeneration.InstantiateWorld`）时换世界序号，标记写在掉落点对象上；
+  记录只在本世界内有效，读档后的新世界重新掷骰。删除 `_processedContainers` / `_processedMedcrates` /
+  `MaxProcessedInstanceTrack` 与死代码 `MedcrateCalls` / `MedcrateSkippedDup`。
+- **不注册世界存档 provider**：原版 `SaveSystem.SaveGame` 只存身上的物品，存档只发生在换层（`SaveAndExit`），
+  读档时世界整张重新随机生成；CUCoreLib 的世界 provider 只存自定义建筑的位置 / 血量。
+  地上 / 容器里的枪读档后不存在，因此不做跨层保留（用户决定，不改平衡）。
 
 ### W4 联机分层
 

@@ -76,7 +76,9 @@ public static class TogetherItems
 
             _knetidIdField = AccessTools.Field(_knetidType, "id");
             _syncIdProperty = AccessTools.Property(syncInfoType, "syncId");
-            _syncIdField = AccessTools.Field(syncInfoType, "syncId");
+            // Together 5.5.6 起 syncId 是只读属性（public knetid syncId => Id;），
+            // 无条件再查一次字段只会让 HarmonyX 刷一条 "Could not find field" 警告。
+            if (_syncIdProperty == null) _syncIdField = AccessTools.Field(syncInfoType, "syncId");
             _itemProperty = AccessTools.Property(syncInfoType, "item");
 
             // Item 继承自 MonoBehaviour(Component)，没有以 Item 为参数的重载，反射 Component 重载即可。

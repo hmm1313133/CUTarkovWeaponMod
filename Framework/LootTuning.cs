@@ -214,7 +214,9 @@ public static class LootTuning
         if (budget <= 0f) return 0f;
 
         float entries = budget * (weight / categoryWeightSum);
-        return Mathf.Clamp(entries, 0f, 2f);
+        // 先夹到 [0,2] 再过一遍纯逻辑收敛：Mathf.Clamp 对 NaN 不生效（比较全为 false，会原样返回），
+        // 而 CUCoreLib 的 ValidateSpawnFrequency 拒绝 NaN / Infinity；有限值在这里保持不变。
+        return Core.WeaponLootMath.ResolveSpawnFrequency(Mathf.Clamp(entries, 0f, 2f), 1f);
     }
 
     /// <summary>分类归属；克隆自 bruisekit 的护甲/面罩等改归 custom。</summary>

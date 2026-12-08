@@ -82,7 +82,7 @@ tests/
 | 仓库 / 排除自检 | 2 | 生产源码数量 `>= 200`、未误收 `tests/` 与审查副本目录 |
 | 启动链路 / 确定性断供 | 4 | 无裸 `harmony.PatchAll()` + `PatchAllIsolated` + `Run(`、无 `<Stats>k__BackingField`、无 `KrokoshaCasualtiesMP`、无空 `catch` |
 | Keycard / Core 自包含 | 2 | 三个 Keycard `SetTags()`、`Core/*.cs` 无 `CUTarkovMedicalMod` / `Plugin.Log`（走 `WeaponLog`） |
-| 协议 / 常量 / 版本 | 3 | `WeaponSync` ver=3 + `WeaponIds.Channel`、`WeaponIds` 前缀 `cutarkovweapon`、`ModVersion` 与 `<Version>` 一致（2.1.0） |
+| 协议 / 常量 / 版本 | 3 | `WeaponSync` ver=3 + `WeaponIds.Channel`、`WeaponIds` 前缀 `cutarkovweapon`、`ModVersion` 与 `<Version>` 一致（3.0.0） |
 | 项目引用 / 集成 | 4 | csproj 无 `TKF_medical`/`CUCoreLibRef` 且含 `<Reference Include="CUCoreLib">`、`ConfigureCustomItem` 用 `BindingFlags.Public`、三个地堡 `_registered` 守卫、`Initialize()` ≥3 分段 catch |
 | 图标 / 放大 | 3 | 禁止 `SpriteScale =`、`WeaponAssets` 调 `WeaponIconSizing.ResolvePpu`、两个 Link 文件不依赖引擎 |
 | 注册链路 | 1 | Postfix 必须用 `LootTuning.TryRegisterWithFrequency` 以真实数值重新 Register，禁止「差集跳过」守卫（见 `docs/REGISTRATION_TIMING_AUDIT.md` §3 #15） |
@@ -111,7 +111,7 @@ tests/
 | 三个 Keycard `SetTags()` | 医疗双端日志 `[HasTag] actualTags is null` 刷屏 ×646，根因是 WeaponMod 的 keycard 注册 `ItemInfo` 漏调 `SetTags()`（v1.0.2 的 `SetTags` 才是 `tags.Split(',')`；CHANGELOG 修订记录 B 第 5 项） |
 | `Core/*.cs` 无 `CUTarkovMedicalMod` / `Plugin.Log`（用 `WeaponLog`） | P2「收敛为自带 Core」：Core 层不得再直接绑医疗程序集或 `Plugin.Log`（主代理 `Plugin.cs` 未定稿时的空安全日志入口），`Core/WeaponLog.cs` 即为此改动 |
 | `WeaponSync` ver=3 + `WeaponIds.Channel`；`WeaponIds` 前缀 `cutarkovweapon` | v0.5.0 单一 `SyncEnvelope(v3)` 通道；武器侧把散落的 `cutarkovweapon*` 字面量收敛到 `Core/WeaponIds.cs`，协议版本不得漂移 |
-| `ModVersion` 与 `<Version>` 一致（2.1.0） | v0.5.0「文件变更摘要·版本号」：`Plugin.ModVersion` 与 `.csproj <Version>` 必须一致；漂移会让 BepInEx 依赖解析/更新提示错乱 |
+| `ModVersion` 与 `<Version>` 一致（3.0.0） | v0.5.0「文件变更摘要·版本号」：`Plugin.ModVersion` 与 `.csproj <Version>` 必须一致；漂移会让 BepInEx 依赖解析/更新提示错乱 |
 | csproj 无 `TKF_medical`/`CUCoreLibRef` 且含 `<Reference Include="CUCoreLib">` | CUCoreLib 1.1 编译期直接引用真实 DLL，不再依赖未入库的 `CUCoreLibRef` 桩项目 / 旧 `TKF_medical` 程序集（csproj 注释「不再依赖…」）；注意规则先去掉 XML 注释，避免说明文字误报 |
 | `ConfigureCustomItem` 必须含 `BindingFlags.Public` | 医疗 v0.5.0 把 `ConfigureCustomItem` 改成 `public static`，旧 `NonPublic` 反射找不到 → 读档不重配枪械（GunScript 射速/伤害/弹匣全丢），武器存档 provider 必须优先 Public |
 | 三个地堡 `Register()` 含 `_registered` 守卫 | `StructureRegistry.RegisterFromJson` 首行有 `ContentReloadSession.AssertNotActive`，`Plugin.cs` 与 `WeaponCUCoreLibMode` 各调一次会重复注册（对应 v0.5.0 注册隔离） |

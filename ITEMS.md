@@ -1,6 +1,8 @@
 # 武器模组物品数据总表
 
-> 自动生成：从 `Framework/*.cs` 的 ItemSystem 常量 + SuppressorSystem/AimSystem 效果链提取。字段值尽量保留原始单位；倍率字段为乘算值（1.0=不变）。
+> 自动生成：数值来源在 v2.1.0 是 `Framework/*.cs` 的 ItemSystem 常量 + SuppressorSystem/AimSystem 效果链；
+> v3.0.0 起物品定义已迁移到 `Core/Defs/*` 与 `Core/WeaponItemSpec.cs`，本表内容仍是 v2.1.0 的提取结果，
+> 与代码不一致时以代码为准（差异见 `docs/REWRITE_PLAN_V3.md` 附录 A）。字段值尽量保留原始单位；倍率字段为乘算值（1.0=不变）。
 > 减伤率由 `wearableArmor` 按 `a/(1+a)` 换算。
 > 注：枪械射速/弹药类型等若未在下方条目中出现，表示继承自其克隆的原版预制体（如 rifle / shotgun 基础）。
 > 食物效果为使用一次的变化量。

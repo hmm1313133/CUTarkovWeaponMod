@@ -81,8 +81,6 @@ public static class WeaponMpSync
             PendingEntityState.Clear();
             GunRevisions.Clear();
             LastVisualSignature.Clear();
-            LastFullStateJson.Clear();
-            LastFullStateSent.Clear();
             FullStateBroadcasted.Clear();
             return;
         }
@@ -116,11 +114,9 @@ public static class WeaponMpSync
 
     /// <summary>已广播过全量状态的枪（用于"状态回到默认值时补发一次"）。</summary>
     private static readonly HashSet<ushort> FullStateBroadcasted = new();
-    private static readonly Dictionary<ushort, string> LastFullStateJson = new();
     private static readonly Dictionary<ushort, JObject> PendingEntityState = new();
     private static float _nextPendingRetry;
     private static readonly Dictionary<ushort, long> GunRevisions = new();
-    private static readonly Dictionary<ushort, float> LastFullStateSent = new();
     private static readonly Dictionary<ushort, string> LastVisualSignature = new();
     private const float FullStateResendInterval = 20f;
 

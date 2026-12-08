@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "2.0.0.2"
+    [string]$Version = "3.0.0"
 )
 
 Add-Type -AssemblyName System.IO.Compression

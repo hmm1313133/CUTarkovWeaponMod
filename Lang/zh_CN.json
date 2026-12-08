@@ -509,6 +509,7 @@
     "wm.blue.automed.desc": "自动外科与输液系统。使用后减少出血、修复表皮与肌肉、降低辐射并补充血液。冷却 10 分钟。",
     "wm.gunsmith.reason.need_one_of": "需 {0} 之一",
     "wm.gunsmith.reason.need_install": "需先装 {0}",
+    "wm.gunsmith.reason.need_any_handguard": "需先安装任一改装护木",
     "wm.gunsmith.reason.sks_only": "仅 SKS 可用",
     "wm.gunsmith.reason.shotgun_no_attachments": "霰弹枪暂不支持安装配件",
     "wm.gunsmith.reason.axmc_only": "仅 AXMC 可用",
