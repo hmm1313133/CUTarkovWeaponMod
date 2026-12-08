@@ -35,6 +35,12 @@
     <Compile Include="../../Core/Defs/AmmoBoxLookup.cs" Link="Shared/AmmoBoxLookup.cs" />
     <Compile Include="../../Core/Defs/GunDefs.cs" Link="Shared/GunDefs.cs" />
     <Compile Include="../../Core/Defs/ToolDefs.cs" Link="Shared/ToolDefs.cs" />
+    <Compile Include="../../Core/Defs/AttachmentDefs.cs" Link="Shared/AttachmentDefs.cs" />
+    <Compile Include="../../Core/Defs/PoweredWearableDefs.cs" Link="Shared/PoweredWearableDefs.cs" />
+    <Compile Include="../../Core/Rules/AttachmentRules.cs" Link="Shared/AttachmentRules.cs" />
+    <!-- v3 W4：联机角色判定与装匣规则（纯逻辑）。 -->
+    <Compile Include="../../Core/Rules/InvocationRules.cs" Link="Shared/InvocationRules.cs" />
+    <Compile Include="../../Core/Rules/MagazineRules.cs" Link="Shared/MagazineRules.cs" />
   </ItemGroup>
 
 </Project>

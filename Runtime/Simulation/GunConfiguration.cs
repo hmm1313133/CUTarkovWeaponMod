@@ -64,6 +64,18 @@ public static class GunConfiguration
             }
 
             PreloadSilencedSound(def);
+
+            // 联机：Together 的 TrackerGunScript 在 GunScript.Start 时把 og.shotsPerFire 搬进
+            // 自己的缓存并清 0，开火由 Together 的 Postfix 发射。模板预创建 / 读档恢复的枪
+            // 在 Start 之后才被二次配置，必须把 tracker 缓存同步过来，否则原版与 tracker
+            // 各持一份不同的值（实机：shotsPerFire=0 与双弹道）。
+            if (WeaponExecution.IsMultiplayer)
+                Runtime.Compat.TogetherGunTracker.HandoffShotsPerFire(gun, def.ShotsPerFire);
+
+            // 临时诊断：确认配置实际写入值与 tracker 缓存是否一致。
+            WeaponLog.Info($"[GunConfiguration] '{def.Id}' configured: shotsPerFire={gun.shotsPerFire} " +
+                           $"(def={def.ShotsPerFire}) tracker={Runtime.Compat.TogetherGunTracker.ReadTrackedShotsPerFire(gun)?.ToString() ?? "<none>"} " +
+                           $"magCapacity={gun.magCapacity} firingMode={gun.firingMode}");
         }
         else
         {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using System.Linq;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -106,91 +107,11 @@ public static class AimSystem
     // ===== 各配件对瞄准速度的影响（秒，正=减慢，负=加快）=====
     // 2026-11 重平衡：所有配件影响按"正向 ×0.35、负向 ×0.50"压缩，
     // 避免单件消音器 +1.0s / 单件枪托 -1.2s 让配装差距过大。
-    private static readonly Dictionary<string, float> AttachmentAimTimeDelta = new(StringComparer.OrdinalIgnoreCase)
-    {
-        { HexagonAKMSuppressorItemSystem.ItemKey, 0.17f },   // 重平衡：原 +0.50s → +0.17s
-        { Rotor43ItemSystem.ItemKey, 0.21f },   // 重平衡：原 +0.60s → +0.21s
-        { Nt4ItemSystem.ItemKey, 0.35f },   // 重平衡：原 +1.00s → +0.35s
-        { SakerItemSystem.ItemKey, 0.23f },   // 重平衡：原 +0.65s → +0.23s
-        { Kx3ItemSystem.ItemKey, 0.05f },   // 重平衡：原 +0.15s → +0.05s
-        { Vp09ItemSystem.ItemKey, 0.04f },   // 重平衡：原 +0.12s → +0.04s
-        { Rotor43762ItemSystem.ItemKey, 0.32f },   // 重平衡：原 +0.90s → +0.32s
-        { HexagonSksItemSystem.ItemKey, 0.22f },   // 重平衡：原 +0.62s → +0.22s
-        { SksMcItemSystem.ItemKey, -0.23f },   // 重平衡：原 -0.45s → -0.23s
-        { SrvvAkmItemSystem.ItemKey, 0.04f },   // 重平衡：原 +0.12s → +0.04s
-        { Dtk4mItemSystem.ItemKey, 0.22f },   // 重平衡：原 +0.62s → +0.22s
-        { DtkpItemSystem.ItemKey, 0.11f },   // 重平衡：原 +0.32s → +0.11s
-        { Ac858ItemSystem.ItemKey, 0.02f },   // 重平衡：原 +0.05s → +0.02s
-        { HekateDt338ItemSystem.ItemKey, 0.12f },   // 重平衡：原 +0.35s → +0.12s
-        { Tmb338lmItemSystem.ItemKey, 0.02f },   // 重平衡：原 +0.06s → +0.02s
-        { Tsm338lmItemSystem.ItemKey, 0.11f },   // 重平衡：原 +0.32s → +0.11s
-        { AxmcGripItemSystem.ItemKey, -0.33f },   // 重平衡：原 -0.65s → -0.33s
-        { Dvl10SilencedItemSystem.ItemKey, -0.12f },   // 重平衡：原 -0.25s → -0.12s
-        { MoeAkmItemSystem.ItemKey, -0.10f },   // 重平衡：原 -0.20s → -0.10s
-        { UasSksItemSystem.ItemKey, -0.50f },   // 重平衡：原 -1.00s → -0.50s
-        { HexagonAkHandguardItemSystem.ItemKey, -0.15f },   // 重平衡：原 -0.30s → -0.15s
-        { Rk3ItemSystem.ItemKey, -0.25f },   // 重平衡：原 -0.50s → -0.25s
-        { Ags74ItemSystem.ItemKey, -0.15f },   // 重平衡：原 -0.30s → -0.15s
-        { Td120001ItemSystem.ItemKey, -0.09f },   // 重平衡：原 -0.18s → -0.09s
-        { StarkArrgItemSystem.ItemKey, -0.10f },   // 重平衡：原 -0.20s → -0.10s
-        { MiadItemSystem.ItemKey, -0.06f },   // 重平衡：原 -0.12s → -0.06s
-        { F1st2pcItemSystem.ItemKey, -0.33f },   // 重平衡：原 -0.65s → -0.33s
-        { ErgoItemSystem.ItemKey, -0.15f },   // 重平衡：原 -0.30s → -0.15s
-        { Vipermod1ItemSystem.ItemKey, -0.42f },   // 重平衡：原 -0.85s → -0.42s
-        { CtrItemSystem.ItemKey, -0.25f },   // 重平衡：原 -0.50s → -0.25s
-        { Ds150fdeItemSystem.ItemKey, -0.22f },   // 重平衡：原 -0.44s → -0.22s
-        { AcsItemSystem.ItemKey, -0.12f },   // 重平衡：原 -0.25s → -0.12s
-        { MoefgItemSystem.ItemKey, -0.23f },   // 重平衡：原 -0.45s → -0.23s
-        { MoefdeItemSystem.ItemKey, -0.23f },   // 重平衡：原 -0.45s → -0.23s
-        { MoesgItemSystem.ItemKey, -0.23f },   // 重平衡：原 -0.45s → -0.23s
-        { MrsItemSystem.ItemKey, -0.05f },   // 重平衡：原 -0.10s → -0.05s
-        { Eotech553ItemSystem.ItemKey, -0.10f },   // 重平衡：原 -0.20s → -0.10s
-        { DeltaPointItemSystem.ItemKey, -0.07f },   // 重平衡：原 -0.15s → -0.07s
-        { AcroP1ItemSystem.ItemKey, -0.07f },   // 重平衡：原 -0.15s → -0.07s
-        { Hhs1ItemSystem.ItemKey, 0.14f },   // 重平衡：原 +0.40s → +0.14s
-        { SpecterDrItemSystem.ItemKey, 0.17f },   // 重平衡：原 +0.50s → +0.17s
-        { Monstr2x32ItemSystem.ItemKey, 0.07f },   // 重平衡：原 +0.20s → +0.07s
-        { Ta01nsnItemSystem.ItemKey, 0.10f },   // 重平衡：原 +0.30s → +0.10s
-        { RazorHdItemSystem.ItemKey, 0.17f },   // 重平衡：原 +0.50s → +0.17s
-        { Pm2ItemSystem.ItemKey, 0.24f },   // 重平衡：原 +0.70s → +0.24s
-        { OpforAak7ItemSystem.ItemKey, -0.35f },   // 重平衡：原 -0.70s → -0.35s
-        { KochergaItemSystem.ItemKey, -0.25f },   // 重平衡：原 -0.50s → -0.25s
-        { ZhukovSItemSystem.ItemKey, -0.50f },   // 重平衡：原 -1.00s → -0.50s
-        { Cqr47ItemSystem.ItemKey, -0.60f },   // 重平衡：原 -1.20s → -0.60s
-        { ShiftForegripItemSystem.ItemKey, -0.06f },   // 重平衡：原 -0.12s → -0.06s
-        { Se5ForegripItemSystem.ItemKey, -0.11f },   // 重平衡：原 -0.22s → -0.11s
-        { Rk0ForegripItemSystem.ItemKey, -0.04f },   // 重平衡：原 -0.08s → -0.04s
-        { Rk2ForegripItemSystem.ItemKey, 0.03f },   // 重平衡：原 +0.10s → +0.03s
-        { B25ur1ForegripItemSystem.ItemKey, -0.07f },   // 重平衡：原 -0.15s → -0.07s
-        { CobraForegripItemSystem.ItemKey, -0.14f },   // 重平衡：原 -0.27s → -0.14s
-        { P2ForegripItemSystem.ItemKey, -0.04f },   // 重平衡：原 -0.08s → -0.04s
-        { AfgForegripItemSystem.ItemKey, -0.05f },   // 重平衡：原 -0.10s → -0.05s
-        { B10mB19ItemSystem.ItemKey, -0.06f },   // 重平衡：原 -0.12s → -0.06s
-        { WasrItemSystem.ItemKey, -0.09f },   // 重平衡：原 -0.17s → -0.09s
-        { MoeSlItemSystem.ItemKey, -0.07f },   // 重平衡：原 -0.14s → -0.07s
-        { ViperItemSystem.ItemKey, -0.05f },   // 重平衡：原 -0.10s → -0.05s
-        { KacRisItemSystem.ItemKey, -0.07f },   // 重平衡：原 -0.15s → -0.07s
-        { SmrMk16ItemSystem.ItemKey, -0.26f },   // 重平衡：原 -0.52s → -0.26s
-        { AdarWoodItemSystem.ItemKey, -0.12f },   // 重平衡：原 -0.25s → -0.12s
-        { LvoaItemSystem.ItemKey, -0.25f },   // 重平衡：原 -0.50s → -0.25s
-        { M4LongBarrelItemSystem.ItemKey, 0.21f },   // 重平衡：原 +0.60s → +0.21s
-        { TblItemSystem.ItemKey, 0.03f },   // 重平衡：原 +0.10s → +0.03s
-        { Klesch2UItemSystem.ItemKey, 0.09f },   // 重平衡：原 +0.25s → +0.09s
-        { BaldrProItemSystem.ItemKey, 0.06f },   // 重平衡：原 +0.18s → +0.06s
-        { LasTac2ItemSystem.ItemKey, 0.05f },   // 重平衡：原 +0.15s → +0.05s
-        { DynacompItemSystem.ItemKey, 0.02f },   // 重平衡：原 +0.05s → +0.02s
-        { Dtk1ItemSystem.ItemKey, 0.03f },   // 重平衡：原 +0.10s → +0.03s
-        { AkmLItemSystem.ItemKey, -0.17f },   // 重平衡：原 -0.35s → -0.17s
-        { GlockViperCutItemSystem.ItemKey, -0.03f },   // 重平衡：原 -0.05s → -0.03s
-        { GlockPs9ItemSystem.ItemKey, -0.01f },   // 重平衡：原 -0.02s → -0.01s
-        { GlockUm3ItemSystem.ItemKey, 0.03f },   // 重平衡：原 +0.10s → +0.03s
-        { GlockG3PortItemSystem.ItemKey, 0.02f },   // 重平衡：原 +0.05s → +0.02s
-        { GlockLw9ItemSystem.ItemKey, 0.03f },   // 重平衡：原 +0.08s → +0.03s
-        { GlockOsprey9ItemSystem.ItemKey, 0.08f },   // 重平衡：原 +0.22s → +0.08s
-        { GlockSrd9ItemSystem.ItemKey, 0.15f },   // 重平衡：原 +0.42s → +0.15s
-        { P90AttenuatorItemSystem.ItemKey, 0.10f },   // 重平衡：原 +0.30s → +0.10s
-        { UmpOemItemSystem.ItemKey, 0.05f },   // 重平衡：原 +0.15s → +0.05s
-    };
+    private static readonly Dictionary<string, float> AttachmentAimTimeDelta =
+        Core.Defs.AttachmentDefs.All.Where(d => !d.HasStockConditionalEffect && d.AimTimeDelta != 0f)
+            .ToDictionary(d => d.Id, d => d.AimTimeDelta, StringComparer.OrdinalIgnoreCase);
+
+
 
     // ===== 弹匣对瞄准速度的影响（秒，正=减慢，负=加快）=====
     // 弹匣通过 GunAttachmentHolder.currentMagId 追踪（不在 attachmentIds 中）
@@ -235,13 +156,10 @@ public static class AimSystem
     public static float GetAttachmentAimTimeDelta(string attachmentId, Item? gun = null)
     {
         if (string.IsNullOrEmpty(attachmentId)) return 0f;
-        if (string.Equals(attachmentId, TapcoIntrafuseItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+        if (Core.Defs.AttachmentDefs.TryGet(attachmentId, out var def) && def.HasStockConditionalEffect)
         {
-            if (gun != null)
-                return SuppressorSystem.HasAnyStock(gun)
-                    ? TapcoIntrafuseItemSystem.AimTimeDeltaWithStock
-                    : TapcoIntrafuseItemSystem.AimTimeDeltaNoStock;
-            return TapcoIntrafuseItemSystem.AimTimeDeltaNoStock;
+            var holder = gun != null ? gun.GetComponent<GunAttachmentHolder>() : null;
+            return Core.Rules.AttachmentRules.AimDelta(attachmentId, holder?.attachmentIds ?? new List<string>());
         }
         return AttachmentAimTimeDelta.TryGetValue(attachmentId, out var delta) ? delta : 0f;
     }

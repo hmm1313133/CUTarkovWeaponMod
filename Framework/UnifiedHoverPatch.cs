@@ -79,10 +79,10 @@ public static class UnifiedHoverPatch
 
         // 叠加显示所有带电配件（可同时装手电 + 瞄具，各显示一行）
         var lines = new List<string>();
-        AddBatteryLine(lines, holder.attachmentIds.Contains(LasTac2ItemSystem.ItemKey), holder.lasTacCharge, WModLoc.Tr("wm.hover.battery.lastac2", "LAS/TAC 2 战术手电"));
-        AddBatteryLine(lines, holder.attachmentIds.Contains(Klesch2UItemSystem.ItemKey), holder.kleschCharge, WModLoc.Tr("wm.hover.battery.klesch2u", "Klesch-2U 战术手电"));
-        AddBatteryLine(lines, holder.attachmentIds.Contains(BaldrProItemSystem.ItemKey), holder.baldrCharge, WModLoc.Tr("wm.hover.battery.baldrpro", "Baldr Pro 战术手电"));
-        AddBatteryLine(lines, holder.attachmentIds.Contains(TblItemSystem.ItemKey), holder.tblCharge, WModLoc.Tr("wm.hover.battery.tbl", "TBL 蓝色激光"));
+        AddBatteryLine(lines, holder.attachmentIds.Contains("lastac2"), holder.lasTacCharge, WModLoc.Tr("wm.hover.battery.lastac2", "LAS/TAC 2 战术手电"));
+        AddBatteryLine(lines, holder.attachmentIds.Contains("klesch2u"), holder.kleschCharge, WModLoc.Tr("wm.hover.battery.klesch2u", "Klesch-2U 战术手电"));
+        AddBatteryLine(lines, holder.attachmentIds.Contains("baldrpro"), holder.baldrCharge, WModLoc.Tr("wm.hover.battery.baldrpro", "Baldr Pro 战术手电"));
+        AddBatteryLine(lines, holder.attachmentIds.Contains("tbl"), holder.tblCharge, WModLoc.Tr("wm.hover.battery.tbl", "TBL 蓝色激光"));
         if (lines.Count == 0) return;
         __result.Item2 += "\n\n" + string.Join("\n", lines);
     }

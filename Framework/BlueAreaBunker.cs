@@ -8,6 +8,7 @@ using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
 using Newtonsoft.Json;
 using HarmonyLib;
+using CUTarkovWeaponMod.Runtime.Invocation;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 namespace CUTarkovWeaponMod.Framework;
@@ -353,23 +354,40 @@ public class BlueCardReaderDevice : MonoBehaviour
                 return;
             }
 
-            var hits = Physics2D.OverlapCircleAll(transform.position, OpenRadius);
-            foreach (var hit in hits)
+            BuildingEntity? door = null;
+            foreach (var hit in Physics2D.OverlapCircleAll(transform.position, OpenRadius))
             {
                 if (hit == null) continue;
                 if (!hit.TryGetComponent<BuildingEntity>(out var building)) continue;
                 if (building.id != BlueAreaBunker.BlueDoorId) continue;
+                door = building;
+                break;
+            }
 
-                building.Backgroundify();
-                // 与 BlueAreaKeycardItemSystem.cs:17 描述「每次使用损耗 2%（50 次）」及武器室/红卡一致：
-                // 旧值 0.05f(5%/20 次) 与描述矛盾，改为 0.02f（Medium）。
-                cardItem.SetCondition(Mathf.Clamp(cardItem.condition - 0.02f, 0f, 1f));
-                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
-                Plugin.Log.LogInfo($"[BlueAreaBunker] Blue area keycard condition: {cardItem.condition:P}.");
+            if (door == null)
+            {
+                Sound.Play("beep", transform.position, false, true, null, 1f, 1f, false, false);
                 return;
             }
 
-            Sound.Play("beep", transform.position, false, true, null, 1f, 1f, false, false);
+            // 与 BlueAreaKeycardItemSystem.cs:17 描述「每次使用损耗 2%（50 次）」及武器室/红卡一致：
+            // 旧值 0.05f(5%/20 次) 与描述矛盾，改为 0.02f（Medium）。
+            var newCondition = Mathf.Clamp(cardItem.condition - 0.02f, 0f, 1f);
+            var ctx = Invocation.Local();
+            if (ctx.SendsRequest)
+            {
+                // W4：客户端把开门作为请求发给主机（主机执行后广播回来），本机只做预测与表现。
+                cardItem.SetCondition(newCondition);
+                WeaponMpSync.ReportKeycardUse(cardItem, newCondition, door.transform.position, BlueAreaBunker.BlueDoorId);
+                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+                return;
+            }
+
+            door.Backgroundify();
+            cardItem.SetCondition(newCondition);
+            if (ctx.PlaysPresentation)
+                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+            Plugin.Log.LogInfo($"[BlueAreaBunker] Blue area keycard condition: {cardItem.condition:P}.");
         }
         catch (Exception ex)
         {
@@ -382,17 +400,45 @@ public class BlueCardReaderDevice : MonoBehaviour
 public class SMU06BagDrop : MonoBehaviour
 {
     private BuildingEntity _building = null!;
+    private bool _handled;
 
     private void Awake()
     {
         _building = GetComponent<BuildingEntity>();
     }
 
+    /// <summary>广播回来时标记为已处理，避免本机再次上报或重复掉落。</summary>
+    internal void MarkHandled() => _handled = true;
+
     public void OnUse()
     {
         try
         {
-            if (_building == null) return;
+            if (_building == null || _handled) return;
+            var ctx = Invocation.Local();
+            if (ctx.SendsRequest)
+            {
+                // W4：掉落只由主机执行，客户端作为请求发给主机。
+                _handled = true;
+                WeaponMpSync.ReportBunkerUse(transform.position, "smu06");
+                return;
+            }
+            _handled = true;
+            ExecuteAuthoritative(ctx.PlaysPresentation);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[BlueAreaBunker] SMU06BagDrop.OnUse failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>主机权威执行：生成掉落并销毁建筑。表现按 playSound 决定。</summary>
+    internal void ExecuteAuthoritative(bool playSound)
+    {
+        try
+        {
+            if (_building == null || _handled) return;
+            _handled = true;
 
             // v3 W1：这个包只掉医疗 mod 的物品。武器 mod 可以单独安装，没装医疗 mod 时不生成
             // （原版 Utils.Create 对未知 id 会实例化空对象并报错）。
@@ -411,11 +457,12 @@ public class SMU06BagDrop : MonoBehaviour
                 SpawnDrop(BlueAreaBunker.InjectorItemIds[UnityEngine.Random.Range(0, BlueAreaBunker.InjectorItemIds.Length)]);
 
             _building.health = 0f;
+            if (playSound) Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
             Plugin.Log.LogInfo($"[BlueAreaBunker] SMU06 bag opened: {medCount} meds, {injectorCount} injectors.");
         }
         catch (Exception ex)
         {
-            Plugin.Log.LogWarning($"[BlueAreaBunker] SMU06BagDrop.OnUse failed: {ex.Message}");
+            Plugin.Log.LogWarning($"[BlueAreaBunker] SMU06BagDrop.ExecuteAuthoritative failed: {ex.Message}");
         }
     }
 

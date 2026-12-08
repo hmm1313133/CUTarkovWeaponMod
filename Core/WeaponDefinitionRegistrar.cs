@@ -1,5 +1,5 @@
 // ============================================================================
-// v3 W2：Awake 一次性官方注册（已迁移批次）。
+// v3 W3：Awake 一次性官方注册全部 219 项。
 //
 // 取代旧链路里的三段式注册（Awake 空壳 → SetupItems Postfix 删除重建 →
 // OnItemsSetup 反射拷贝 + 约 100 个 if 分支补图标）。这里直接构造**完整**
@@ -12,7 +12,7 @@
 //    必须用本 mod 的 prefab 表建模板（docs/REWRITE_PLAN_V3.md 第七节风险 3）。
 //  - 掉落频率：仍由 LootTuning.ResolveCategory/ResolveFrequency 计算，
 //    避免把 WeaponItemSpec 里的推断 SpawnFrequency 当成真实数值。
-//  - WeaponRegistrar：未迁移批次的空壳预注册，逐批迁移结束后删除。
+//  - WeaponRegistrar 已在 W3 删除；219 项不再存在未迁移批次。
 // ============================================================================
 
 using System;
@@ -58,9 +58,14 @@ public static class WeaponDefinitionRegistrar
                                 : null;
                     icon ??= entry.Gun != null
                         ? Runtime.Presentation.GunVisuals.BaseIcon(entry.Id)
-                        : entry.WearableDef?.IconPpu is { } iconPpu
-                            ? WeaponAssets.GetIconAtPpu(entry.IconFile, "icon", iconPpu)
-                            : WeaponAssets.GetIcon(entry.IconFile);
+                        : entry.Attachment?.RegisteredIconPpu is { } attachmentPpu
+                            ? WeaponAssets.GetIconAtPpuAndPivot(entry.IconFile, "icon", attachmentPpu,
+                                new Vector2(entry.Attachment.SpawnPivotX, entry.Attachment.SpawnPivotY))
+                            : entry.PoweredWearable != null
+                                ? WeaponAssets.GetIconAtPpu(entry.IconFile, "icon", 8.5f)
+                                : entry.WearableDef?.IconPpu is { } iconPpu
+                                    ? WeaponAssets.GetIconAtPpu(entry.IconFile, "icon", iconPpu)
+                                    : WeaponAssets.GetIcon(entry.IconFile);
                     info.Icon = icon;
 
                     // 背包沿用旧 RegisterWithCUCoreLib：同一张 PNG，普通 6 PPU、穿戴 7 PPU。
@@ -77,6 +82,18 @@ public static class WeaponDefinitionRegistrar
                     else if (entry.WearableDef != null)
                     {
                         ApplyWearableVisuals(entry.WearableDef, info);
+                    }
+                    else if (entry.Attachment is { } attachment)
+                    {
+                        var attachmentIcon = WeaponAssets.GetIconAtPpuAndPivot(attachment.IconFile, "icon",
+                            attachment.RegisteredIconPpu ?? attachment.SpawnIconPpu,
+                            new Vector2(attachment.SpawnPivotX, attachment.SpawnPivotY));
+                        if (attachmentIcon != null) info.WornSprite = attachmentIcon;
+                    }
+                    else if (entry.PoweredWearable is { } powered)
+                    {
+                        var worn = WeaponAssets.GetIconAtPpu(powered.IconFile, "worn", 8.5f);
+                        if (worn != null) info.WornSprite = worn;
                     }
 
                     info.category = LootTuningCategory(entry.Id, info.category);
@@ -106,8 +123,9 @@ public static class WeaponDefinitionRegistrar
             }
         }
 
-        WeaponLog.Info($"[WeaponDefinitionRegistrar] registered {result.Items}/{WeaponItemDefs.All.Count} migrated items " +
-                       $"(food={FoodDefs.All.Length}, backpack={BackpackDefs.All.Length}, wearable={ArmoredRigDefs.All.Length + WearableDefs.All.Length + ChestRigDefs.All.Length}, plate={ArmorPlateDefs.All.Length}, keycard={KeycardDefs.All.Length}), " +
+        WeaponLog.Info($"[WeaponDefinitionRegistrar] registered {result.Items}/{WeaponItemDefs.All.Count} items " +
+                       $"(food={FoodDefs.All.Length}, backpack={BackpackDefs.All.Length}, wearable={ArmoredRigDefs.All.Length + WearableDefs.All.Length + ChestRigDefs.All.Length}, plate={ArmorPlateDefs.All.Length}, " +
+                       $"ammo={MagazineDefs.All.Length + AmmoRoundDefs.All.Length + AmmoBoxDefs.All.Length}, guns={GunDefs.All.Length}, attachments={AttachmentDefs.All.Count}, powered={PoweredWearableDefs.All.Length}), " +
                        $"warnings={result.Warnings.Count}");
         return result;
     }
@@ -197,6 +215,42 @@ public static class WeaponDefinitionRegistrar
         else if (entry.Gun is { } gun)
         {
             ApplyGun(gun, info);
+        }
+        else if (entry.Attachment is { } attachment)
+        {
+            info.fullName = WeaponLocalization.Tr(attachment.Id + ".name");
+            info.description = WeaponLocalization.Tr(attachment.Id + ".desc");
+            info.category = "utility";
+            info.weight = attachment.Weight;
+            info.value = attachment.Value;
+            info.rec = new Recognition(attachment.Recognition);
+            info.tags = attachment.RegisteredTags;
+            info.destroyAtZeroCondition = attachment.DestroyAtZeroCondition;
+            info.autoAttack = false;
+            if (attachment.SmallBattery)
+                info.Battery = new BatteryProperties { Preset = BatteryItem.BatteryPreset.Small, SpawnWithBattery = true };
+        }
+        else if (entry.PoweredWearable is { } powered)
+        {
+            info.fullName = WeaponLocalization.Tr(powered.Id + ".name");
+            info.description = WeaponLocalization.Tr(powered.Id + ".desc");
+            info.category = "custom";
+            info.weight = powered.Weight;
+            info.value = powered.Value;
+            info.rec = new Recognition(powered.Recognition);
+            info.wearable = true;
+            info.desiredWearLimb = "Head";
+            info.wearSlotId = powered.Slot;
+            info.wearableVisualOffset = powered.VisualOffset;
+            info.wearableArmor = 0f;
+            info.wearableHitDurabilityLossMultiplier = 0f;
+            info.wearableIsolation = 0f;
+            info.destroyAtZeroCondition = false;
+            info.Battery = new BatteryProperties
+            {
+                Preset = powered.MediumBattery ? BatteryItem.BatteryPreset.Medium : BatteryItem.BatteryPreset.Small,
+                SpawnWithBattery = true,
+            };
         }
         else if (entry.Melee is { } melee)
         {
@@ -511,7 +565,9 @@ public static class WeaponDefinitionRegistrar
     private static string RegisteredCategoryOf(string id)
     {
         if (WeaponItemDefs.TryGet(id, out var entry))
-            return entry.Food != null ? "food" : entry.WearableDef?.Category ?? (entry.ArmorPlate != null ? "utility" : "custom");
+            return entry.Food != null ? "food"
+                : entry.WearableDef?.Category
+                  ?? (entry.ArmorPlate != null || entry.Attachment != null || entry.Gun != null ? "utility" : "custom");
         return Item.GlobalItems != null && Item.GlobalItems.TryGetValue(id, out var plain) && plain != null
             ? plain.category
             : "custom";

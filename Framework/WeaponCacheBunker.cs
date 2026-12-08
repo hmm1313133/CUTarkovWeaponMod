@@ -1,6 +1,7 @@
 using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Reflection;
 using BepInEx;
@@ -56,116 +57,12 @@ public static class WeaponCacheBunker
     /// 所有武器改装配件 ID（等权重掉落池）。
     /// 后续如需调整稀有度，可改为加权列表。
     /// </summary>
-    public static readonly string[] WeaponPartIds =
-    {
-        // === 护木/导轨 ===
-        MoeAkmItemSystem.ItemKey,
-        HexagonAkHandguardItemSystem.ItemKey,
-        B10mB19ItemSystem.ItemKey,
-        WasrItemSystem.ItemKey,
-        AkmLItemSystem.ItemKey,
-        MoeSlItemSystem.ItemKey,
-        ViperItemSystem.ItemKey,
-        KacRisItemSystem.ItemKey,
-        SmrMk16ItemSystem.ItemKey,
-        AdarWoodItemSystem.ItemKey,
-        LvoaItemSystem.ItemKey,
-        HexagonSksItemSystem.ItemKey,
-        TapcoIntrafuseItemSystem.ItemKey,
-        UasSksItemSystem.ItemKey,
-        SksMcItemSystem.ItemKey,
-        Mtu017ItemSystem.ItemKey,
-        // === 握把 ===
-        Rk3ItemSystem.ItemKey,
-        Mg47ItemSystem.ItemKey,
-        Ags74ItemSystem.ItemKey,
-        Td120001ItemSystem.ItemKey,
-        StarkArrgItemSystem.ItemKey,
-        MiadItemSystem.ItemKey,
-        F1st2pcItemSystem.ItemKey,
-        ErgoItemSystem.ItemKey,
-        ShiftForegripItemSystem.ItemKey,
-        Se5ForegripItemSystem.ItemKey,
-        Rk0ForegripItemSystem.ItemKey,
-        Rk2ForegripItemSystem.ItemKey,
-        B25ur1ForegripItemSystem.ItemKey,
-        CobraForegripItemSystem.ItemKey,
-        P2ForegripItemSystem.ItemKey,
-        AfgForegripItemSystem.ItemKey,
-        AxmcGripItemSystem.ItemKey,
-        // === 枪托 ===
-        OpforAak7ItemSystem.ItemKey,
-        KochergaItemSystem.ItemKey,
-        ZhukovSItemSystem.ItemKey,
-        Cqr47ItemSystem.ItemKey,
-        Vipermod1ItemSystem.ItemKey,
-        CtrItemSystem.ItemKey,
-        Ds150fdeItemSystem.ItemKey,
-        AcsItemSystem.ItemKey,
-        MoefgItemSystem.ItemKey,
-        MoefdeItemSystem.ItemKey,
-        MoesgItemSystem.ItemKey,
-        // === 瞄具 ===
-        MrsItemSystem.ItemKey,
-        Eotech553ItemSystem.ItemKey,
-        Hhs1ItemSystem.ItemKey,
-        SpecterDrItemSystem.ItemKey,
-        Monstr2x32ItemSystem.ItemKey,
-        Ta01nsnItemSystem.ItemKey,
-        RazorHdItemSystem.ItemKey,
-        Pm2ItemSystem.ItemKey,
-        DeltaPointItemSystem.ItemKey,
-        AcroP1ItemSystem.ItemKey,
-        // === 消音器/枪口 ===
-        HexagonAKMSuppressorItemSystem.ItemKey,
-        DynacompItemSystem.ItemKey,
-        Dtk1ItemSystem.ItemKey,
-        Dtk4mItemSystem.ItemKey,
-        DtkpItemSystem.ItemKey,
-        Rotor43ItemSystem.ItemKey,
-        Nt4ItemSystem.ItemKey,
-        SakerItemSystem.ItemKey,
-        Kx3ItemSystem.ItemKey,
-        Vp09ItemSystem.ItemKey,
-        Rotor43762ItemSystem.ItemKey,
-        P90AttenuatorItemSystem.ItemKey,
-        UmpOemItemSystem.ItemKey,
-        Dvl10SilencedItemSystem.ItemKey,
-        Ac858ItemSystem.ItemKey,
-        HekateDt338ItemSystem.ItemKey,
-        Tmb338lmItemSystem.ItemKey,
-        Tsm338lmItemSystem.ItemKey,
-        SrvvAkmItemSystem.ItemKey,
-        Wt0032_1ItemSystem.ItemKey,
-        // === 战术设备 ===
-        LasTac2ItemSystem.ItemKey,
-        Klesch2UItemSystem.ItemKey,
-        BaldrProItemSystem.ItemKey,
-        TblItemSystem.ItemKey,
-        // === 格洛克配件 ===
-        GlockViperCutItemSystem.ItemKey,
-        GlockPs9ItemSystem.ItemKey,
-        GlockUm3ItemSystem.ItemKey,
-        GlockAwlwItemSystem.ItemKey,
-        GlockG3PortItemSystem.ItemKey,
-        GlockLw9ItemSystem.ItemKey,
-        GlockOsprey9ItemSystem.ItemKey,
-        GlockSrd9ItemSystem.ItemKey,
-        // === 加长弹匣 ===
-        "x47mag",
-        "mag560",
-        "bigstick_mag",
-        "g50_mag",
-        // === 补齐：已注册但此前无任何掉落池/配方来源的配件 ===
-        // 来源：Core/WeaponItemSpec.cs 的 WeaponItems.Attachment（89 条）中有、本掉落池曾漏掉的 3 个 id。
-        // 其中 pdc 是 WeaponItemRegistration.cs:127-139 里 8 个光学瞄具的前提，缺它玩家永远装不上这 8 个瞄具。
-        M4LongBarrelItemSystem.ItemKey,   // m4longbarrel：M4 长枪管
-        PdcItemSystem.ItemKey,            // pdc：AKM 导轨防尘盖（8 个光学瞄具前置）
-        "sks_integral_mag", // sks_integral_mag：SKS 10 发弹仓改件
-        // === 工具/维修 ===
-        "leatherman",
-        "weaponrepairkit",
-    };
+    public static readonly string[] WeaponPartIds = Core.WeaponItems.All
+        .Where(spec => spec.Kind == Core.WeaponItemKind.Attachment)
+        .Select(spec => spec.Id)
+        .Concat(new[] { "x47mag", "mag560", "bigstick_mag", "g50_mag" })
+        .Concat(new[] { "leatherman", "weaponrepairkit" })
+        .ToArray();
 
     /// <summary>
     /// 大型武器箱可掉落的枪械 ID（开锁/破坏后必掉一把）。

@@ -33,6 +33,14 @@ public static class ItemDefinitionConfiguration
         {
             GunConfiguration.Apply(gun, item);
         }
+        else if (entry.Attachment is { } attachment)
+        {
+            AttachmentConfiguration.Apply(attachment, item);
+        }
+        else if (entry.PoweredWearable is { } powered)
+        {
+            AttachmentConfiguration.Apply(powered, item);
+        }
         else
         {
             item.id = entry.Id;
@@ -40,6 +48,7 @@ public static class ItemDefinitionConfiguration
         }
 
         if (entry.Gun != null) return true; // 枪械贴图已在 GunConfiguration 里按各自 pivot/PPU 设置
+        if (entry.Attachment != null || entry.PoweredWearable != null) return true;
 
         var icon = WeaponAssets.GetIcon(entry.IconFile);
         var sr = item.GetComponent<SpriteRenderer>();

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
 using HarmonyLib;
+using CUTarkovWeaponMod.Runtime.Presentation;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -56,32 +57,7 @@ public static class AimZoomFovPatch
         var handItem = body.GetItem(body.handSlot);
         if (handItem == null || handItem.GetComponent<GunScript>() == null) return 1f;
 
-        // 以 SpecterDR 4x→实际6x 为基准，整体 ×1.5 重新标定：
-        //   HHS-1 3x→4.5x、SpecterDR 4x→6x
-        var hhs = handItem.GetComponent<Hhs1Controller>();
-        if (hhs != null && hhs.IsZoomed)
-            return 4.5f;
-
-        var spec = handItem.GetComponent<SpecterDrController>();
-        if (spec != null && spec.IsZoomed)
-            return 6f;
-
-        var monstr = handItem.GetComponent<Monstr2x32Controller>();
-        if (monstr != null && monstr.IsZoomed)
-            return 3f;
-
-        var ta01 = handItem.GetComponent<Ta01nsnController>();
-        if (ta01 != null && ta01.IsZoomed)
-            return 6f;
-
-        var razor = handItem.GetComponent<RazorHdController>();
-        if (razor != null && razor.Mode > 0)
-            return razor.Mode switch { 1 => 4.5f, 2 => 9f, _ => 1f };
-
-        var pm2 = handItem.GetComponent<Pm2Controller>();
-        if (pm2 != null && pm2.Mode > 0)
-            return pm2.Mode switch { 1 => 4.5f, 2 => 9f, 3 => 12f, _ => 1f };
-
-        return 1f;
+        var optic = handItem.GetComponent<Runtime.Presentation.AttachmentOpticController>();
+        return optic != null && optic.IsZoomed ? optic.ZoomFactor : 1f;
     }
 }

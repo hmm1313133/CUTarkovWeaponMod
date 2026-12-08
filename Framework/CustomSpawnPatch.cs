@@ -362,11 +362,11 @@ public static class CustomSpawnPatch
     // === 夜视仪+面罩刷新池（T7 价值最高，使用较低权重） ===
     private static readonly (string id, int weight)[] NvgIds =
     {
-        (Pvs14ItemSystem.ItemKey,     70),
+        ("pvs14",     70),
         ("fastvisor",  40),
-        (Gpnvg18ItemSystem.ItemKey,   30),
+        ("gpnvg18",   30),
         ("fastvisor2", 30),
-        (T7ThermalItemSystem.ItemKey, 20),
+        ("t7", 20),
     };
     private static readonly int NvgTotalWeight = SumWeights(NvgIds);
 
@@ -597,14 +597,14 @@ public static class CustomSpawnPatch
     internal static void TrySpawnTep300(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(Tep300ItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("tep300", pos);
     }
 
     /// <summary>以指定概率在指定位置生成一个 ProFlex DX5 战术耳塞</summary>
     internal static void TrySpawnProFlex(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(ProFlexItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("proflextac", pos);
     }
 
     /// <summary>以指定概率在指定位置生成一个防弹插板（70%普通/30%高级）</summary>

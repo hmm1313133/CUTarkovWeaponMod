@@ -61,6 +61,8 @@ public static class Contracts
     };
 
     // 类别 4 抽查的 Together / MP 目标（主代理指定）
+    // v3 W4：Client_last_inventory_state 随 SuppressLocalInventoryDrop 一起删除，
+    // 换成当前真正依赖的 tracker 类型（开火效果按持枪 Body 计算）。
     private static readonly string[] RequiredReflectionTokens =
     {
         "Together.Multiplayer",
@@ -69,7 +71,7 @@ public static class Contracts
         "Together.ScavPlayer",
         "Together.MyLiteNetLibExtensions",
         "AllClientIdsExceptHost",
-        "Client_last_inventory_state",
+        "Together.TrackerGunScript",
     };
 
     public static void RunAll(AssemblyProbe probe, string? sourceRoot, Runner runner)

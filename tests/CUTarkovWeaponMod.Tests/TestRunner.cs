@@ -136,12 +136,12 @@ internal sealed class SourceIndex
 
 internal static class Check
 {
-    public static void True(bool condition, string message)
+    public static void True(bool condition, string message = "condition")
     {
         if (!condition) throw new Exception("expected true: " + message);
     }
 
-    public static void False(bool condition, string message) => True(!condition, message);
+    public static void False(bool condition, string message = "condition") => True(!condition, message);
 
     public static void Contains(string haystack, string needle, string context = "")
     {

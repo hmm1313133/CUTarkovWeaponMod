@@ -24,8 +24,8 @@ public static class HearingProtectionPatch
             var ear = __instance.GetWearableBySlotID("ear");
             if (ear == null || ear.condition <= 0f) return;
 
-            if (ear.id == Tep300ItemSystem.ItemKey ||
-                ear.id == ProFlexItemSystem.ItemKey)
+            if (ear.id == "tep300" ||
+                ear.id == "proflextac")
             {
                 __result = true;
             }

@@ -31,6 +31,8 @@ public static class WeaponItemDefs
         public AmmoRoundDef? AmmoRound { get; init; }
         public AmmoBoxDef? AmmoBox { get; init; }
         public GunDef? Gun { get; init; }
+        public AttachmentDef? Attachment { get; init; }
+        public PoweredWearableDef? PoweredWearable { get; init; }
         public MeleeDef? Melee { get; init; }
         public bool IsLeatherman { get; init; }
         public bool IsRepairKit { get; init; }
@@ -126,6 +128,25 @@ public static class WeaponItemDefs
             {
                 Id = gun.Id, IconFile = gun.IconFile, Prefab = gun.TemplateId,
                 Tags = new[] { "cangetwet", "gun" }, Gun = gun,
+            });
+        }
+
+        foreach (var attachment in AttachmentDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = attachment.Id, IconFile = attachment.IconFile, Prefab = attachment.TemplateId,
+                Tags = attachment.RegisteredTags.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries),
+                Attachment = attachment,
+            });
+        }
+
+        foreach (var powered in PoweredWearableDefs.All)
+        {
+            Add(new Entry
+            {
+                Id = powered.Id, IconFile = powered.IconFile, Prefab = "bruisekit",
+                Tags = Array.Empty<string>(), Wearable = true, PoweredWearable = powered,
             });
         }
 

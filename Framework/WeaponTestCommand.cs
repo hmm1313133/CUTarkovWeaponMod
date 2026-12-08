@@ -236,8 +236,6 @@ public static class WeaponTestCommand
             try
             {
                 Line(g, "canSync.gun", WeaponMpSync.CanSync(gun));
-                WeaponMpSync.SuppressLocalInventoryDrop(gun);
-                Line(g, "suppressLocalInventoryDrop", "called");
             }
             catch (Exception ex) { Line(g, "suppress.exception", ex.Message); }
         }
@@ -514,7 +512,7 @@ public static class WeaponTestCommand
         ConsoleLine("  spawn [id]       spawn 1 custom item (default akm)");
         ConsoleLine($"  spawnall [n]     spawn first n items (1..{MaxBatchSpawn}, default 10)");
         ConsoleLine("  sync             Tick + send one t=bb test message");
-        ConsoleLine("  attach           gun+mag spawn, SuppressLocalInventoryDrop / ReportAttachInstall");
+        ConsoleLine("  attach           gun+mag spawn, CanSync / ReportAttachInstall");
         ConsoleLine("  ammo             gun + PRELOADED magazine + 2 bullet items (for load/fire check)");
         ConsoleLine("  gun              read-only: dump GunScript state of custom guns in scene");
         ConsoleLine("  save             SaveProvider Capture + Restore");

@@ -238,24 +238,40 @@ internal static class SourceRules
         // ItemRegistryPatches.InjectItems 写进 Item.GlobalItems，抢在 219 个 EnsureRegistered
         // 之前，使其 ContainsKey 守卫全部空转 —— 枪械变普通物品、不能装弹匣、按钮消失。
         // Awake 注册仍保留（图标查询 + CustomItemInfo 语义），但 SetupItems Postfix 必须
-        // 先清掉这些空壳条目、重建完整 ItemInfo，再由 OnItemsSetup 用真实数值重新注册。
-        runner.Add("registrar: 已迁移批次 Awake 一次注册；未迁移批次保留 GlobalItems 刷新", () =>
+        // 历史要求是先清掉空壳、重建 ItemInfo，再由 OnItemsSetup 用真实数值重新注册。
+        // W3 最终状态改为 Awake 一次注册完整 CustomItemInfo，禁止删除重建和任何手写 GlobalItems 赋值。
+        runner.Add("registrar: W3 后 219 项全部 Awake 一次注册，旧注册链已删除", () =>
         {
             var plugin = SourceIndex.CodeOnly(src.Read("Plugin.cs"));
-            Check.Contains(plugin, "WeaponRegistrar.RegisterAll()",
-                "legacy batches still need Awake pre-registration for icon lookups");
             Check.Contains(plugin, "WeaponDefinitionRegistrar.RegisterAll()",
-                "migrated batches register full CustomItemInfo in Awake");
+                "all 219 items register full CustomItemInfo in Awake");
+            Check.DoesNotContain(plugin, "WeaponRegistrar.RegisterAll()",
+                "minimal-id pre-registration must stay removed after the final batch");
             var postfix = SourceIndex.CodeOnly(src.Read("Framework/WeaponItemRegistration.cs"));
-            Check.Contains(postfix, "Item.GlobalItems.Remove(",
-                "legacy batches must still purge CUCoreLib-injected minimal CustomItemInfo");
-            Check.Contains(postfix, "WeaponItemDefs.IsMigrated(weaponId)",
-                "migrated ids must not be purged: their GlobalItems entry comes from the full Awake registration");
+            Check.DoesNotContain(postfix, "Item.GlobalItems.Remove(",
+                "complete Awake registrations must not be purged or rebuilt");
+            foreach (var kv in src.All)
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                Check.DoesNotMatch(code, @"Item\.GlobalItems\s*\[[^\]]+\]\s*=",
+                    kv.Key + ": W3 forbids hand-written global item registration, including dead M4 ItemSystem files");
+                Check.DoesNotMatch(code, @"Item\.GlobalItems\.(Remove|Clear|Add)\s*\(",
+                    kv.Key + ": W3 forbids deleting, clearing or rebuilding registered item definitions");
+            }
+            foreach (var f in new[]
+                     {
+                         "Framework/M4GripItemSystem.cs",
+                         "Framework/M4MuzzleItemSystem.cs",
+                         "Framework/M4StockItemSystem.cs",
+                     })
+                Check.False(src.HasProjectFile(f), f + ": all 16 M4 multi-class items migrated to AttachmentDefs");
             var s = SourceIndex.CodeOnly(src.Read("Integration/WeaponCUCoreLibMode.cs"));
-            Check.Contains(s, "LootTuning.TryRegisterWithFrequency",
-                "legacy batches still re-register with real gameplay values");
-            Check.Contains(s, "if (WeaponItemDefs.IsMigrated(itemId)) continue;",
-                "OnItemsSetup must not re-register migrated items through reflection copy");
+            Check.DoesNotContain(s, "WeaponItemDefs.IsMigrated(itemId)",
+                "no per-batch reflection-copy path remains after W3");
+            Check.Contains(s, "AmmoTemplateFields.Apply()", "clone-only ammo fields remain template-derived");
+            Check.Contains(s, "GunTemplateFields.Apply()", "gun useAction remains template-derived");
+            Check.Contains(s, "CustomInstantiate.GetOrCreateTemplate(id)",
+                "one template per item is prepared after the global item table exists");
             Check.DoesNotContain(s, "alreadyRegistered.Contains",
                 "differential-skip guard would lose real gameplay values");
             Check.DoesNotContain(s, "GetRegisteredItemIds",
@@ -280,8 +296,8 @@ internal static class SourceRules
             Check.Contains(loc, "CurrentLanguage", "self-owned language detection must exist");
             Check.Contains(loc, "CaptureInfo", "self-owned info capture must replace medical ItemI18nRegistry");
             Check.Contains(loc, "LocaleRegistry.Register", "official LocaleRegistry path must stay wired");
-            Check.Contains(src.Read("Integration/WeaponCUCoreLibMode.cs"), "WeaponLocalization.RegisterSafe",
-                "registration chain must publish translated names to LocaleRegistry");
+            Check.Contains(src.Read("Core/WeaponDefinitionRegistrar.cs"), "WeaponLocalization.RegisterSafe",
+                "Awake definition registration must publish translated names to LocaleRegistry");
         });
 
         // ============================================================ 键位 id 单一事实来源 + Config 逐项隔离
@@ -383,7 +399,7 @@ internal static class SourceRules
                 "test command must be wired into Initialize()");
             foreach (var api in new[]
                      {
-                         "WeaponPrefabs.TrySpawnNearPlayer", "ReportBunkerBox", "SuppressLocalInventoryDrop",
+                         "WeaponPrefabs.TrySpawnNearPlayer", "ReportBunkerBox", "CanSync(",
                          "ReportAttachInstall", "Capture(", "Restore(", "Tick()",
                      })
                 Check.Contains(s, api, "weapontest must actually trigger " + api);
@@ -397,9 +413,9 @@ internal static class SourceRules
             Check.DoesNotContain(spec, "IconFile = \"\"", "all 219 specs must reference an icon file");
             Check.Contains(spec, "equipment/advancedplate.png", "advancedplate icon must be wired");
             Check.Contains(spec, "equipment/cheapplate.png", "cheapplate icon must be wired");
-            var wccm = SourceIndex.CodeOnly(src.Read("Integration/WeaponCUCoreLibMode.cs"));
-            Check.Contains(wccm, "WeaponAssets.GetIcon(iconSpec.IconFile)",
-                "itemTypeMap miss (box_*) must still go through the official AssetLoader");
+            var registrar = SourceIndex.CodeOnly(src.Read("Core/WeaponDefinitionRegistrar.cs"));
+            Check.Contains(registrar, "WeaponAssets.GetIcon(entry.IconFile)",
+                "every migrated item must still go through the official AssetLoader fallback");
             var helper = src.Read("Framework/ModOptionKeybindHelper.cs");
             Check.Contains(helper, "_officialRegistered",
                 "ModOptionsRegistry.Register must be idempotent across Settings-not-ready retries");
@@ -522,21 +538,21 @@ internal static class SourceRules
             }
         });
 
-        runner.Add("arch: Together 内部只允许出现在 Runtime/Compat（W4 前记录现状）", () =>
+        runner.Add("arch: Together 内部只允许出现在 Runtime/Compat（W4 已收拢）", () =>
         {
-            // W4 才收拢两处反射；此处先锁定「不得再新增 Together 反射文件」。
+            // W4 已把两处反射收拢进 Runtime/Compat；这里继续锁定「不得再新增 Together 反射文件」。
             var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "Plugin.cs",
-                "Framework/TogetherMpTransport.cs",
-                "Framework/WeaponMpSync.cs",
-                "Runtime/Compat/TogetherCompat.cs",
             };
             var offenders = new List<string>();
             foreach (var kv in src.All)
             {
                 var code = SourceIndex.CodeOnly(kv.Value);
-                if (code.Contains("CasualtiesMP") && !allowed.Contains(kv.Key)) offenders.Add(kv.Key);
+                // Runtime/Compat/ 是 Together 内部的唯一合法位置（W4 起全部收拢到这里）。
+                if (code.Contains("CasualtiesMP") && !allowed.Contains(kv.Key) &&
+                    !kv.Key.StartsWith("Runtime/Compat/", StringComparison.OrdinalIgnoreCase))
+                    offenders.Add(kv.Key);
             }
             Check.True(offenders.Count == 0,
                 "new Together internals outside Compat: " + string.Join(", ", offenders));
@@ -557,6 +573,19 @@ internal static class SourceRules
             Check.Contains(defs, "public static class FoodDefs");
             Check.Contains(defs, "public static class BackpackDefs");
             Check.Contains(defs, "public static class KeycardDefs");
+            foreach (var kv in src.All)
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                if (kv.Key.Equals("Core/WeaponItemSpec.cs", StringComparison.OrdinalIgnoreCase)) continue;
+                Check.DoesNotMatch(code, @"\b[A-Z][A-Za-z0-9_]*ItemSystem\.(ItemKey|[A-Za-z])",
+                    kv.Key + ": deleted ItemSystem types must not remain in production code");
+            }
+            Check.DoesNotContain(src.ReadProjectFile("Plugin.cs"), "WeaponRegistrar.RegisterAll()");
+            var cache = src.ReadProjectFile("Framework/WeaponCacheBunker.cs");
+            Check.Contains(cache, "WeaponItemKind.Attachment", "all 89 attachment ids must remain in the bunker pool");
+            Check.Contains(cache, "\"leatherman\", \"weaponrepairkit\"", "both tools must remain in the bunker pool");
+            Check.Contains(cache, "\"x47mag\", \"mag560\", \"bigstick_mag\", \"g50_mag\"",
+                "all four extended magazines must remain in the bunker pool");
         });
 
         // ============================================================ 多人客机 worldgen 权威守卫
@@ -573,15 +602,58 @@ internal static class SourceRules
             Check.Contains(vanilla, "if (WeaponExecution.IsClientOnly) return;",
                 "Item.Start block patch must not destroy world items on pure clients");
             var wccm = SourceIndex.CodeOnly(src.Read("Integration/WeaponCUCoreLibMode.cs"));
-            Check.Contains(wccm, "bool isClientOnly = WeaponExecution.IsClientOnly;",
-                "OnItemsSetup must compute the client-only flag");
-            Check.Contains(wccm, "if (isClientOnly)", "client must skip loot-frequency registration");
-            Check.Contains(wccm, "if (!isClientOnly && CustomInstantiate.GetOrCreateTemplate",
-                "client must skip 219 template instantiations in the worldgen window");
-            Check.Contains(wccm, "LootTuning.TryRegisterWithFrequency",
+            Check.Contains(wccm, "if (WeaponExecution.IsClientOnly) return;",
+                "OnItemsSetup must skip template instantiation on pure clients");
+            var registrar = SourceIndex.CodeOnly(src.Read("Core/WeaponDefinitionRegistrar.cs"));
+            Check.Contains(registrar, "if (WeaponExecution.IsClientOnly)",
+                "pure clients must skip loot-frequency registration");
+            Check.Contains(registrar, "LootTuning.TryRegisterWithFrequency",
                 "host/server loot frequency registration must stay intact");
-            Check.Contains(wccm, "ItemRegistry.Register(itemId, customInfo, registerIcon);",
+            Check.Contains(registrar, "ItemRegistry.Register(entry.Id, info, icon);",
                 "client must keep icon/name lookup registration for synced custom items");
+        });
+
+        // ============================================================ v3 W4 联机分层
+        runner.Add("w4: 单一传输 / 表现只在本机 / 装卸与掉落按角色", () =>
+        {
+            // 1) 旧传输与 KrokMP 死代码已删除
+            Check.False(src.Has("Framework/TogetherMpTransport.cs"), "legacy transport file must be deleted");
+            foreach (var kv in src.All)
+            {
+                var code = SourceIndex.CodeOnly(kv.Value);
+                Check.DoesNotContain(code, "SuppressLocalInventoryDrop", kv.Key + ": dead KrokMP helper must be gone");
+                Check.DoesNotContain(code, "MultiplayerApi.RegisterServerHandler", kv.Key + ": second transport must be gone");
+            }
+
+            // 2) 配件装卸：单一路径 + 表现只在本机 + 开火效果按持枪 Body
+            var suppressor = SourceIndex.CodeOnly(src.Read("Framework/SuppressorSystem.cs"));
+            Check.Contains(suppressor, "InvocationRules.Context ctx", "attach/detach must take a role context");
+            Check.Contains(suppressor, "if (ctx.PlaysPresentation) Sound.Play(\"combine\"", "attach sound only for the local operator");
+            Check.Contains(suppressor, "if (ctx.PlaysPresentation) Sound.Play(\"drop\"", "detach sound only for the local operator");
+            Check.Contains(suppressor, "if (ctx.DestroysItems)", "only the authority destroys attachment mirrors");
+            Check.Contains(suppressor, "TogetherGunTracker.GetHolderBody(gun)", "fire effects must use the holder body");
+            Check.Contains(suppressor, "IsLocallyHeldGun", "trigger block must only apply to the locally held gun");
+
+            // 3) 主机代客机执行走 Authority 角色；装匣校验读规则表
+            var mp = SourceIndex.CodeOnly(src.Read("Framework/WeaponMpSync.cs"));
+            Check.Contains(mp, "Invocation.ForRemoteOperator()", "server handlers must use the authority role");
+            Check.Contains(mp, "MagazineRules.IsAllowedMagazine", "server load must validate against the rules table");
+            Check.Contains(mp, "MagazinePresentation.Muted", "host must not play magazine sounds for clients");
+
+            // 4) Together 接管 CombineItems 之后的装匣补齐
+            var combine = SourceIndex.CodeOnly(src.Read("Runtime/Compat/MagazineCombinePatch.cs"));
+            Check.Contains(combine, "MagazineRules.ValidateLoad", "combine patch must validate magazines");
+            Check.Contains(combine, "gun.magCapacity = __state.MaxRounds", "combine patch must restore mag capacity");
+            Check.Contains(combine, "holder.currentMagId = __state.MagId", "combine patch must record the magazine id");
+
+            // 5) 地堡与守卫掉落只在权威端执行
+            var guard = SourceIndex.CodeOnly(src.Read("Framework/GuardLoadout.cs"));
+            Check.Contains(guard, "!WeaponExecution.IsAuthority", "guard drops must be authority-only");
+            foreach (var f in new[] { "Framework/BlueAreaBunker.cs", "Framework/RedAreaBunker.cs" })
+                Check.Contains(SourceIndex.CodeOnly(src.Read(f)), "ExecuteAuthoritative",
+                    f + " must expose an authoritative entry point");
+            Check.Contains(SourceIndex.CodeOnly(src.Read("Framework/BunkerUseAuthority.cs")),
+                "internal static bool TryExecute", "host-side bunker execution entry must exist");
         });
     }
 }

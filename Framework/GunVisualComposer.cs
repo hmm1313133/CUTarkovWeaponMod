@@ -97,62 +97,9 @@ public static class GunVisualComposer
 
             bool HasAttachment(string id)
                 => holder != null && holder.attachmentIds != null && holder.attachmentIds.Contains(id);
-
-            bool isDrum = holder != null
-                && holder.currentMagId.Equals("x47mag", StringComparison.OrdinalIgnoreCase);
-            bool hasSuppressor = HasAttachment(HexagonAKMSuppressorItemSystem.ItemKey)
-                || HasAttachment(Rotor43762ItemSystem.ItemKey)
-                || HasAttachment(HexagonSksItemSystem.ItemKey);
-            bool hasWt0032 = HasAttachment(Wt0032_1ItemSystem.ItemKey);
-            bool hasHandguard = HasAttachment(MoeAkmItemSystem.ItemKey);
-            bool hasHexagonHg = HasAttachment(HexagonAkHandguardItemSystem.ItemKey);
-            bool hasRk3 = HasAttachment(Rk3ItemSystem.ItemKey);
-            bool hasMg47 = HasAttachment(Mg47ItemSystem.ItemKey);
-            bool hasAgs74 = HasAttachment(Ags74ItemSystem.ItemKey);
-            bool hasPdc = HasAttachment(PdcItemSystem.ItemKey);
-            bool hasMtu017 = HasAttachment(Mtu017ItemSystem.ItemKey);
-            bool hasMrs = HasAttachment(MrsItemSystem.ItemKey);
-            bool hasEotech553 = HasAttachment(Eotech553ItemSystem.ItemKey);
-            bool hasDp = HasAttachment(DeltaPointItemSystem.ItemKey);
-            bool hasAcroP1 = HasAttachment(AcroP1ItemSystem.ItemKey);
-            bool hasHhs1 = HasAttachment(Hhs1ItemSystem.ItemKey);
-            bool hasSpecterDr = HasAttachment(SpecterDrItemSystem.ItemKey);
-            bool hasMonstr = HasAttachment(Monstr2x32ItemSystem.ItemKey);
-            bool hasTa01nsn = HasAttachment(Ta01nsnItemSystem.ItemKey);
-            bool hasRazorHd = HasAttachment(RazorHdItemSystem.ItemKey);
-            bool hasPm2 = HasAttachment(Pm2ItemSystem.ItemKey);
-            bool hasLasTac2 = HasAttachment(LasTac2ItemSystem.ItemKey);
-            bool hasKlesch2U = HasAttachment(Klesch2UItemSystem.ItemKey);
-            bool hasBaldrPro = HasAttachment(BaldrProItemSystem.ItemKey);
-            bool hasTbl = HasAttachment(TblItemSystem.ItemKey);
-            bool hasOpfor = HasAttachment(OpforAak7ItemSystem.ItemKey);
-            bool hasKocherga = HasAttachment(KochergaItemSystem.ItemKey);
-            bool hasZhukovS = HasAttachment(ZhukovSItemSystem.ItemKey);
-            bool hasCqr47 = HasAttachment(Cqr47ItemSystem.ItemKey);
-            // M4 系列后托（SKS+Tapco 可装）
-            bool hasVipermod1 = HasAttachment(Vipermod1ItemSystem.ItemKey);
-            bool hasCtr = HasAttachment(CtrItemSystem.ItemKey);
-            bool hasDs150fde = HasAttachment(Ds150fdeItemSystem.ItemKey);
-            bool hasAcs = HasAttachment(AcsItemSystem.ItemKey);
-            bool hasMoefg = HasAttachment(MoefgItemSystem.ItemKey);
-            bool hasMoefde = HasAttachment(MoefdeItemSystem.ItemKey);
-            bool hasMoesg = HasAttachment(MoesgItemSystem.ItemKey);
-            bool hasShift = HasAttachment(ShiftForegripItemSystem.ItemKey);
-            bool hasSe5 = HasAttachment(Se5ForegripItemSystem.ItemKey);
-            bool hasRk0 = HasAttachment(Rk0ForegripItemSystem.ItemKey);
-            bool hasRk2 = HasAttachment(Rk2ForegripItemSystem.ItemKey);
-            bool hasB25ur1 = HasAttachment(B25ur1ForegripItemSystem.ItemKey);
-            bool hasCobra = HasAttachment(CobraForegripItemSystem.ItemKey);
-            bool hasP2 = HasAttachment(P2ForegripItemSystem.ItemKey);
-            bool hasAfg = HasAttachment(AfgForegripItemSystem.ItemKey);
-            bool hasB10mB19 = HasAttachment(B10mB19ItemSystem.ItemKey);
-            bool hasWasr = HasAttachment(WasrItemSystem.ItemKey);
-            bool hasAkmL = HasAttachment(AkmLItemSystem.ItemKey);
-            bool hasDynacomp = HasAttachment(DynacompItemSystem.ItemKey);
-            bool hasDtk1 = HasAttachment(Dtk1ItemSystem.ItemKey);
-            bool hasSrvvAkm = HasAttachment(SrvvAkmItemSystem.ItemKey);
-            bool hasDtk4m = HasAttachment(Dtk4mItemSystem.ItemKey);
-            bool hasDtkp = HasAttachment(DtkpItemSystem.ItemKey);
+            bool isDrum = holder != null && holder.currentMagId.Equals("x47mag", StringComparison.OrdinalIgnoreCase);
+            bool hasWt0032 = HasAttachment("wt0032_1");
+            bool hasMtu017 = HasAttachment("mtu017");
 
             // 1. 基础贴图（有弹匣态 / 无弹匣态）
             Sprite? baseWithMag;
@@ -203,10 +150,10 @@ public static class GunVisualComposer
             else if (isDvl10)
             {
                 // DVL-10：装消音套件时替换整枪贴图为消音版
-                if (HasAttachment(Dvl10SilencedItemSystem.ItemKey))
+                if (HasAttachment("dvl10_silenced"))
                 {
-                    baseWithMag = Dvl10SilencedItemSystem.TryLoadSilencedGunIcon() ?? Runtime.Presentation.GunVisuals.BaseIcon("dvl10");
-                    baseNoMag = Dvl10SilencedItemSystem.TryLoadSilencedGunNoMagIcon() ?? baseWithMag;
+                    baseWithMag = Runtime.Presentation.AttachmentVisuals.DvlSilencedGun(false) ?? Runtime.Presentation.GunVisuals.BaseIcon("dvl10");
+                    baseNoMag = Runtime.Presentation.AttachmentVisuals.DvlSilencedGun(true) ?? baseWithMag;
                 }
                 else
                 {
@@ -226,127 +173,56 @@ public static class GunVisualComposer
             }
             if (baseWithMag == null) return false;
 
-            // 2. 收集配件叠加层
+            // 2. 收集配件叠加层：物品与资源来自定义表，绘制顺序保持 v2.1.0。
             var overlays = new List<OverlayLayer>();
-            // UMP：按用户给定贴图坐标合成前握把/手电/瞄准镜/UMP OEM
-            if (isUmp)
+            foreach (var id in isUmp ? UmpVisualOrder : GeneralVisualOrder)
             {
-                if (HasAttachment(UmpOemItemSystem.ItemKey))
-                    AddUmpOemLayer(overlays, gun, baseWithMag, UmpOemItemSystem.TryLoadOverlayTexturePublic());
-                if (hasShift) AddUmpForegripLayer(overlays, baseWithMag, ShiftForegripItemSystem.TryLoadOverlayTexturePublic());
-                if (hasSe5) AddUmpForegripLayer(overlays, baseWithMag, Se5ForegripItemSystem.TryLoadOverlayTexturePublic());
-                if (hasRk0) AddUmpForegripLayer(overlays, baseWithMag, Rk0ForegripItemSystem.TryLoadOverlayTexturePublic());
-                if (hasRk2) AddUmpForegripLayer(overlays, baseWithMag, Rk2ForegripItemSystem.TryLoadOverlayTexturePublic());
-                if (hasB25ur1) AddUmpForegripLayer(overlays, baseWithMag, B25ur1ForegripItemSystem.TryLoadOverlayTexturePublic());
-                if (hasCobra) AddUmpForegripLayer(overlays, baseWithMag, CobraForegripItemSystem.TryLoadOverlayTexturePublic());
-                if (hasP2) AddUmpForegripLayer(overlays, baseWithMag, P2ForegripItemSystem.TryLoadOverlayTexturePublic());
-                if (hasAfg) AddUmpForegripLayer(overlays, baseWithMag, AfgForegripItemSystem.TryLoadOverlayTexturePublic());
-                if (hasLasTac2) AddUmpTacticalLayer(overlays, baseWithMag, LasTac2ItemSystem.TryLoadOverlayTexturePublic());
-                if (hasKlesch2U) AddUmpTacticalLayer(overlays, baseWithMag, Klesch2UItemSystem.TryLoadOverlayTexturePublic());
-                if (hasBaldrPro) AddUmpTacticalLayer(overlays, baseWithMag, BaldrProItemSystem.TryLoadOverlayTexturePublic());
-                if (hasTbl) AddUmpTacticalLayer(overlays, baseWithMag, TblItemSystem.TryLoadOverlayTexturePublic());
-                if (hasMrs) AddUmpSightLayer(overlays, baseWithMag, MrsItemSystem.TryLoadOverlayTexturePublic());
-                if (hasEotech553) AddUmpSightLayer(overlays, baseWithMag, Eotech553ItemSystem.TryLoadOverlayTexturePublic());
-                if (hasDp) AddUmpSightLayer(overlays, baseWithMag, DeltaPointItemSystem.TryLoadOverlayTexturePublic());
-                if (hasAcroP1) AddUmpSightLayer(overlays, baseWithMag, AcroP1ItemSystem.TryLoadOverlayTexturePublic());
-                if (hasHhs1) AddUmpSightLayer(overlays, baseWithMag, Hhs1ItemSystem.TryLoadOverlayTexturePublic());
-                if (hasSpecterDr) AddUmpSightLayer(overlays, baseWithMag, SpecterDrItemSystem.TryLoadOverlayTexturePublic());
-                if (hasMonstr) AddUmpSightLayer(overlays, baseWithMag, Monstr2x32ItemSystem.TryLoadOverlayTexturePublic());
-                if (hasTa01nsn) AddUmpSightLayer(overlays, baseWithMag, Ta01nsnItemSystem.TryLoadOverlayTexturePublic());
+                if (!Core.Defs.AttachmentDefs.TryGet(id, out var def) || def.NoOverlay || !HasAttachment(id)) continue;
+                var tex = Runtime.Presentation.AttachmentVisuals.Texture(def.Id);
+                if (tex == null) continue;
+                if (isUmp)
+                {
+                    switch (def.Visual)
+                    {
+                        case Core.Defs.AttachmentVisualKind.UmpMuzzle: AddUmpOemLayer(overlays, gun, baseWithMag, tex); break;
+                        case Core.Defs.AttachmentVisualKind.Foregrip: AddUmpForegripLayer(overlays, baseWithMag, tex); break;
+                        case Core.Defs.AttachmentVisualKind.Tactical: AddUmpTacticalLayer(overlays, baseWithMag, tex); break;
+                        case Core.Defs.AttachmentVisualKind.Sight: AddUmpSightLayer(overlays, baseWithMag, tex); break;
+                    }
+                    continue;
+                }
+                switch (def.Visual)
+                {
+                    case Core.Defs.AttachmentVisualKind.SksHandguard:
+                        if (isSks && def.Id == "uas_sks") AddUasSksLayer(overlays, baseWithMag);
+                        else if (isSks) AddTapcoIntrafuseLayer(overlays, baseWithMag);
+                        break;
+                    case Core.Defs.AttachmentVisualKind.SksStock: if (isSks) AddSksMcLayer(overlays, baseWithMag); break;
+                    case Core.Defs.AttachmentVisualKind.SksDustCover: if (isSks) AddMtu017Layer(overlays, baseWithMag); break;
+                    case Core.Defs.AttachmentVisualKind.Suppressor:
+                        AddSuppressorLayer(overlays, gun, baseWithMag, tex);
+                        break;
+                    case Core.Defs.AttachmentVisualKind.Wt0032:
+                        if (hasWt0032 && !HasMuzzleDeviceOnWt0032(gunItem)) AddWt0032Layer(overlays, baseWithMag);
+                        break;
+                    case Core.Defs.AttachmentVisualKind.Muzzle: AddMuzzleLayer(overlays, gun, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.GlockSlide: if (isGlock) AddGlockOverlayLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.GlockBase: if (isGlock) AddGlockUm3Layer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.GlockMuzzle: if (isGlock) AddGlockMuzzleLayer(overlays, gun, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.P90Muzzle: if (isP90) AddP90MuzzleLayer(overlays, gun, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.Handguard: AddHandguardLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.HexagonHandguard: AddHexagonAkHandguardLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.WasrHandguard: AddWasrLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.Grip: AddGripLayer(overlays, baseWithMag, tex, def.Id == "ags74" ? -2.5f : -2f, def.Id == "ags74" ? -6.5f : -6f); break;
+                    case Core.Defs.AttachmentVisualKind.Pdc: AddPdcLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.Sight: AddSightLayer(overlays, baseWithMag, tex, hasMtu017, isDvl10); break;
+                    case Core.Defs.AttachmentVisualKind.Tactical: AddTacticalLayer(overlays, baseWithMag, tex, isDvl10, def.Id == "lastac2"); break;
+                    case Core.Defs.AttachmentVisualKind.Stock: AddStockLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.Cqr: AddCqr47Layer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.M4Stock: AddM4StockLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.Foregrip: AddForegripLayer(overlays, baseWithMag, tex); break;
+                }
             }
-
-            if (!isUmp)
-            {
-            if (isSks && HasAttachment(UasSksItemSystem.ItemKey))
-                AddUasSksLayer(overlays, baseWithMag);
-            if (isSks && HasAttachment(TapcoIntrafuseItemSystem.ItemKey))
-                AddTapcoIntrafuseLayer(overlays, baseWithMag);
-            if (isSks && HasAttachment(SksMcItemSystem.ItemKey))
-                AddSksMcLayer(overlays, baseWithMag);
-            if (isSks && HasAttachment(Mtu017ItemSystem.ItemKey))
-                AddMtu017Layer(overlays, baseWithMag);
-            if (hasSuppressor) AddSuppressorLayer(overlays, gun, baseWithMag);
-            // WT0032-1 螺纹转换器：装了其他膛口装置（DTK-1 等）时被替换，不叠加显示
-            if (hasWt0032 && !HasMuzzleDeviceOnWt0032(gunItem))
-                AddWt0032Layer(overlays, baseWithMag);
-            if (hasDynacomp) AddMuzzleLayer(overlays, gun, baseWithMag, DynacompItemSystem.TryLoadOverlayTexturePublic());
-            if (hasDtk1) AddMuzzleLayer(overlays, gun, baseWithMag, Dtk1ItemSystem.TryLoadOverlayTexturePublic());
-            if (hasSrvvAkm) AddMuzzleLayer(overlays, gun, baseWithMag, SrvvAkmItemSystem.TryLoadOverlayTexturePublic());
-            if (hasDtk4m) AddMuzzleLayer(overlays, gun, baseWithMag, Dtk4mItemSystem.TryLoadOverlayTexturePublic());
-            if (hasDtkp) AddMuzzleLayer(overlays, gun, baseWithMag, DtkpItemSystem.TryLoadOverlayTexturePublic());
-            // 格洛克套筒/基座（90x82 与格洛克同尺寸，直接覆盖叠加）
-            if (isGlock && HasAttachment(GlockViperCutItemSystem.ItemKey))
-                AddGlockOverlayLayer(overlays, baseWithMag, GlockViperCutItemSystem.TryLoadOverlayTexturePublic());
-            if (isGlock && HasAttachment(GlockPs9ItemSystem.ItemKey))
-                AddGlockOverlayLayer(overlays, baseWithMag, GlockPs9ItemSystem.TryLoadOverlayTexturePublic());
-            if (isGlock && HasAttachment(GlockUm3ItemSystem.ItemKey))
-                AddGlockUm3Layer(overlays, baseWithMag, GlockUm3ItemSystem.TryLoadOverlayTexturePublic());
-            // 格洛克枪口配件（28x13 小贴图，叠加在枪口位置）
-            if (isGlock && HasAttachment(GlockG3PortItemSystem.ItemKey))
-                AddGlockMuzzleLayer(overlays, gun, baseWithMag, GlockG3PortItemSystem.TryLoadOverlayTexturePublic());
-            if (isGlock && HasAttachment(GlockLw9ItemSystem.ItemKey))
-                AddGlockMuzzleLayer(overlays, gun, baseWithMag, GlockLw9ItemSystem.TryLoadOverlayTexturePublic());
-            if (isGlock && HasAttachment(GlockOsprey9ItemSystem.ItemKey))
-                AddGlockMuzzleLayer(overlays, gun, baseWithMag, GlockOsprey9ItemSystem.TryLoadOverlayTexturePublic());
-            if (isGlock && HasAttachment(GlockSrd9ItemSystem.ItemKey))
-                AddGlockMuzzleLayer(overlays, gun, baseWithMag, GlockSrd9ItemSystem.TryLoadOverlayTexturePublic());
-            // P90 枪口消音器（Attenuator）
-            if (isP90 && HasAttachment(P90AttenuatorItemSystem.ItemKey))
-                AddP90MuzzleLayer(overlays, gun, baseWithMag, P90AttenuatorItemSystem.TryLoadOverlayTexturePublic());
-            // AXMC 枪口配件（AC-858 / Hekate DT / TMB 338LM / TSM 338LM）
-            if (isAxmc && HasAttachment(Ac858ItemSystem.ItemKey))
-                AddMuzzleLayer(overlays, gun, baseWithMag, Ac858ItemSystem.TryLoadOverlayTexturePublic());
-            if (isAxmc && HasAttachment(HekateDt338ItemSystem.ItemKey))
-                AddMuzzleLayer(overlays, gun, baseWithMag, HekateDt338ItemSystem.TryLoadOverlayTexturePublic());
-            if (isAxmc && HasAttachment(Tmb338lmItemSystem.ItemKey))
-                AddMuzzleLayer(overlays, gun, baseWithMag, Tmb338lmItemSystem.TryLoadOverlayTexturePublic());
-            if (isAxmc && HasAttachment(Tsm338lmItemSystem.ItemKey))
-                AddMuzzleLayer(overlays, gun, baseWithMag, Tsm338lmItemSystem.TryLoadOverlayTexturePublic());
-            if (hasHandguard) AddHandguardLayer(overlays, baseWithMag);
-            if (hasHexagonHg) AddHexagonAkHandguardLayer(overlays, baseWithMag);
-            if (hasB10mB19) AddB10mB19Layer(overlays, baseWithMag);
-            if (hasWasr) AddWasrLayer(overlays, baseWithMag);
-            if (hasAkmL) AddAkmLLayer(overlays, baseWithMag);
-            if (hasRk3) AddRk3Layer(overlays, baseWithMag);
-            if (hasMg47) AddMg47Layer(overlays, baseWithMag);
-            if (hasAgs74) AddAgs74Layer(overlays, baseWithMag);
-            if (hasPdc) AddPdcLayer(overlays, baseWithMag);
-            if (hasMrs) AddMrsLayer(overlays, baseWithMag, hasMtu017, isDvl10);
-            if (hasEotech553) AddEotech553Layer(overlays, baseWithMag, hasMtu017, isDvl10);
-            if (hasDp) AddDpLayer(overlays, baseWithMag, hasMtu017, isDvl10);
-            if (hasAcroP1) AddAcroP1Layer(overlays, baseWithMag, hasMtu017, isDvl10);
-            if (hasHhs1) AddHhs1Layer(overlays, baseWithMag, hasMtu017, isDvl10);
-            if (hasSpecterDr) AddSpecterDrLayer(overlays, baseWithMag, hasMtu017, isDvl10);
-            if (hasMonstr) AddMonstrLayer(overlays, baseWithMag, hasMtu017, isDvl10);
-            if (hasTa01nsn) AddTa01nsnLayer(overlays, baseWithMag, hasMtu017, isDvl10);
-            if (hasRazorHd) AddRazorHdLayer(overlays, baseWithMag, hasMtu017, isDvl10);
-            if (hasPm2) AddPm2Layer(overlays, baseWithMag, hasMtu017, isDvl10);
-            if (hasLasTac2) AddLasTac2Layer(overlays, baseWithMag, isDvl10);
-            if (hasKlesch2U) AddKlesch2ULayer(overlays, baseWithMag, isDvl10);
-            if (hasBaldrPro) AddBaldrProLayer(overlays, baseWithMag, isDvl10);
-            if (hasTbl) AddTblLayer(overlays, baseWithMag, isDvl10);
-            if (hasOpfor) AddOpforLayer(overlays, baseWithMag);
-            if (hasKocherga) AddKochergaLayer(overlays, baseWithMag);
-            if (hasZhukovS) AddZhukovSLayer(overlays, baseWithMag);
-            if (hasCqr47) AddCqr47Layer(overlays, baseWithMag);
-            // M4 系列后托（SKS+Tapco 场景）
-            if (hasVipermod1) AddM4StockLayer(overlays, baseWithMag, Vipermod1ItemSystem.TryLoadOverlayTexturePublic());
-            if (hasCtr) AddM4StockLayer(overlays, baseWithMag, CtrItemSystem.TryLoadOverlayTexturePublic());
-            if (hasDs150fde) AddM4StockLayer(overlays, baseWithMag, Ds150fdeItemSystem.TryLoadOverlayTexturePublic());
-            if (hasAcs) AddM4StockLayer(overlays, baseWithMag, AcsItemSystem.TryLoadOverlayTexturePublic());
-            if (hasMoefg) AddM4StockLayer(overlays, baseWithMag, MoefgItemSystem.TryLoadOverlayTexturePublic());
-            if (hasMoefde) AddM4StockLayer(overlays, baseWithMag, MoefdeItemSystem.TryLoadOverlayTexturePublic());
-            if (hasMoesg) AddM4StockLayer(overlays, baseWithMag, MoesgItemSystem.TryLoadOverlayTexturePublic());
-            if (hasShift) AddForegripLayer(overlays, baseWithMag, ShiftForegripItemSystem.TryLoadOverlayTexturePublic());
-            if (hasSe5) AddForegripLayer(overlays, baseWithMag, Se5ForegripItemSystem.TryLoadOverlayTexturePublic());
-            if (hasRk0) AddForegripLayer(overlays, baseWithMag, Rk0ForegripItemSystem.TryLoadOverlayTexturePublic());
-            if (hasRk2) AddForegripLayer(overlays, baseWithMag, Rk2ForegripItemSystem.TryLoadOverlayTexturePublic());
-            if (hasB25ur1) AddForegripLayer(overlays, baseWithMag, B25ur1ForegripItemSystem.TryLoadOverlayTexturePublic());
-            if (hasCobra) AddForegripLayer(overlays, baseWithMag, CobraForegripItemSystem.TryLoadOverlayTexturePublic());
-            if (hasP2) AddForegripLayer(overlays, baseWithMag, P2ForegripItemSystem.TryLoadOverlayTexturePublic());
-            if (hasAfg) AddForegripLayer(overlays, baseWithMag, AfgForegripItemSystem.TryLoadOverlayTexturePublic());
-            }
-
 
             // 3. 合成两个基础态
             var spriteWithMag = Compose(baseWithMag, overlays);
@@ -354,7 +230,7 @@ public static class GunVisualComposer
             if (spriteWithMag == null) return false;
 
             // SKS 装 UAS 后：手持位置向左下挪（pivot 向右上移动，粗略调整，后期可细调）
-            if (isSks && HasAttachment(UasSksItemSystem.ItemKey))
+            if (isSks && HasAttachment("uas_sks"))
             {
                 spriteWithMag = AdjustPivot(spriteWithMag, 0.05f, 0.03f);
                 if (spriteNoMag != null)
@@ -362,7 +238,7 @@ public static class GunVisualComposer
             }
             // SKS 装 Tapco 后：手持位置往下一些、稍稍往右（pivot 向左上移动）
             // 用户指定 dx=0.05（pivot 往右移 = 手持位置往左调）
-            if (isSks && HasAttachment(TapcoIntrafuseItemSystem.ItemKey))
+            if (isSks && HasAttachment("tapco_intrafuse"))
             {
                 spriteWithMag = AdjustPivot(spriteWithMag, 0.05f, -0.02f);
                 if (spriteNoMag != null)
@@ -393,7 +269,7 @@ public static class GunVisualComposer
             // 7. 刷新背包预览图标（不写模板！见 SyncTemplateAndInventoryIcon 说明）
             SyncTemplateAndInventoryIcon(gunItem, spriteWithMag, spriteNoMag);
 
-            Plugin.Log.LogInfo($"[GunVisual] Rebuilt visual for '{gunItem.id}' (drum={isDrum}, supp={hasSuppressor}, handguard={hasHandguard}, hexhg={hasHexagonHg}, rk3={hasRk3}, mg47={hasMg47}, ags74={hasAgs74}, pdc={hasPdc}, mrs={hasMrs}, eotech={hasEotech553}, hhs1={hasHhs1}, specterdr={hasSpecterDr}, monstr={hasMonstr}, ta01nsn={hasTa01nsn}, razorhd={hasRazorHd}, pm2={hasPm2}, lastac={hasLasTac2}, klesch={hasKlesch2U}, baldr={hasBaldrPro}, tbl={hasTbl}, opfor={hasOpfor}, kocherga={hasKocherga}, zhukov={hasZhukovS}, cqr={hasCqr47}).");
+            Plugin.Log.LogInfo($"[GunVisual] Rebuilt visual for '{gunItem.id}' (drum={isDrum}, attachments={holder?.attachmentIds.Count ?? 0}).");
             return true;
         }
         catch (Exception ex)
@@ -505,6 +381,29 @@ public static class GunVisualComposer
         UnityEngine.Object.Destroy(oldSprite);
     }
 
+    // 旧 Rebuild 的实际绘制顺序；声明顺序不能替代它，因为 Compose 的擦除与叠加有顺序依赖。
+    private static readonly string[] UmpVisualOrder =
+    {
+        "ump_oem", "shift", "se5", "rk0", "rk2", "b25ur1", "cobra", "p2", "afg",
+        "lastac2", "klesch2u", "baldrpro", "tbl",
+        "mrs", "eotech553", "dp", "acrop1", "hhs1", "specterdr", "monstr2x32", "ta01nsn",
+    };
+
+    private static readonly string[] GeneralVisualOrder =
+    {
+        "uas_sks", "tapco_intrafuse", "sks_mc", "mtu017",
+        "hexagonakm", "rotor43762", "hexagon_sks", "wt0032_1",
+        "dynacomp", "dtk1", "srvvakm", "dtk4m", "dtkp",
+        "vipercut", "ps9", "um3", "g3port", "lw9", "osprey9", "srd9", "p90attenuator",
+        "ac858", "hekate_dt338", "tmb338lm", "tsm338lm",
+        "moeakm", "hexagonak_hg", "b10mb19", "wasr", "akml", "rk3", "mg47", "ags74", "pdc",
+        "mrs", "eotech553", "dp", "acrop1", "hhs1", "specterdr", "monstr2x32", "ta01nsn", "razorhd", "pm2",
+        "lastac2", "klesch2u", "baldrpro", "tbl",
+        "opforaa47", "kocherga", "zhukovs", "cqr47",
+        "vipermod1", "ctr", "ds150fde", "acs", "moefg", "moefde", "moesg",
+        "shift", "se5", "rk0", "rk2", "b25ur1", "cobra", "p2", "afg",
+    };
+
     // ===== 配件层构造 =====
 
     /// <summary>
@@ -518,7 +417,7 @@ public static class GunVisualComposer
     /// </summary>
     private static void AddUasSksLayer(List<OverlayLayer> list, Sprite baseSprite)
     {
-        var tex = UasSksItemSystem.TryLoadOverlayTexturePublic();
+        var tex = Runtime.Presentation.AttachmentVisuals.Texture("uas_sks");
         if (tex == null) return;
 
         // UAS 中心固定 = UAS 画布中心（与 sks_10 同尺寸，即枪身基准位置）
@@ -553,7 +452,7 @@ public static class GunVisualComposer
     /// </summary>
     private static void AddTapcoIntrafuseLayer(List<OverlayLayer> list, Sprite baseSprite)
     {
-        var tex = TapcoIntrafuseItemSystem.TryLoadOverlayTexturePublic();
+        var tex = Runtime.Presentation.AttachmentVisuals.Texture("tapco_intrafuse");
         if (tex == null) return;
 
         // Tapco 中心对齐基础贴图中心（位置完全相同），贴图往右挪 6 像素
@@ -586,7 +485,7 @@ public static class GunVisualComposer
     /// </summary>
     private static void AddSksMcLayer(List<OverlayLayer> list, Sprite baseSprite)
     {
-        var tex = SksMcItemSystem.TryLoadOverlayTexturePublic();
+        var tex = Runtime.Presentation.AttachmentVisuals.Texture("sks_mc");
         if (tex == null) return;
 
         // SKS MC 中心对齐基础贴图中心（位置与 Tapco 相同），贴图往左 2px（6-2=4）
@@ -618,7 +517,7 @@ public static class GunVisualComposer
     /// </summary>
     private static void AddMtu017Layer(List<OverlayLayer> list, Sprite baseSprite)
     {
-        var tex = Mtu017ItemSystem.TryLoadOverlayTexturePublic();
+        var tex = Runtime.Presentation.AttachmentVisuals.Texture("mtu017");
         if (tex == null) return;
 
         // MTU017 中心对齐基础贴图中心（位置参考 SKS MC）
@@ -639,16 +538,8 @@ public static class GunVisualComposer
         });
     }
 
-    private static void AddSuppressorLayer(List<OverlayLayer> list, GunScript gun, Sprite baseSprite)
+    private static void AddSuppressorLayer(List<OverlayLayer> list, GunScript gun, Sprite baseSprite, Texture2D? tex)
     {
-        var gunItem = gun != null ? gun.GetComponent<Item>() : null;
-        Texture2D? tex = null;
-        if (SuppressorSystem.IsAttachmentInstalled(gunItem, HexagonAKMSuppressorItemSystem.ItemKey))
-            tex = HexagonAKMSuppressorItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Rotor43762ItemSystem.ItemKey))
-            tex = Rotor43762ItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, HexagonSksItemSystem.ItemKey))
-            tex = HexagonSksItemSystem.TryLoadOverlayTexturePublic();
         if (tex == null) return;
 
         float ppi = baseSprite.pixelsPerUnit;
@@ -711,7 +602,7 @@ public static class GunVisualComposer
     /// </summary>
     private static void AddWt0032Layer(List<OverlayLayer> list, Sprite baseSprite)
     {
-        var tex = Wt0032_1ItemSystem.TryLoadOverlayTexturePublic();
+        var tex = Runtime.Presentation.AttachmentVisuals.Texture("wt0032_1");
         if (tex == null) return;
         // 仅 SKS 场景（贴图宽 158）
         if (baseSprite.texture.width < 150f) return;
@@ -966,10 +857,8 @@ public static class GunVisualComposer
         });
     }
 
-    private static void AddHandguardLayer(List<OverlayLayer> list, Sprite baseSprite)
+    private static void AddHandguardLayer(List<OverlayLayer> list, Sprite baseSprite, Texture2D tex)
     {
-        var tex = MoeAkmItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
 
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
@@ -989,10 +878,8 @@ public static class GunVisualComposer
     /// hexagonak_hg 29px 宽、左缘同 pivot+15 → 中心 pivot+29。
     /// 垂直位置与 moeakm 相同（pivot+2）。
     /// </summary>
-    private static void AddHexagonAkHandguardLayer(List<OverlayLayer> list, Sprite baseSprite)
+    private static void AddHexagonAkHandguardLayer(List<OverlayLayer> list, Sprite baseSprite, Texture2D tex)
     {
-        var tex = HexagonAkHandguardItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
 
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
@@ -1009,33 +896,11 @@ public static class GunVisualComposer
     }
 
     /// <summary>
-    /// B-10M+B-19 护木层。
-    /// 位置与 MOE AKM 护木相同（pivot+22, +2）。
-    /// </summary>
-    private static void AddB10mB19Layer(List<OverlayLayer> list, Sprite baseSprite)
-    {
-        var tex = B10mB19ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-
-        float pivotX = baseSprite.pivot.x;
-        float pivotY = baseSprite.pivot.y;
-
-        list.Add(new OverlayLayer
-        {
-            Texture = tex,
-            CenterX = (int)(pivotX + HandguardOffsetPxX),
-            CenterY = (int)(pivotY + HandguardOffsetPxY),
-        });
-    }
-
-    /// <summary>
     /// WASR 木制握把护木层。
     /// 贴图尺寸略大，上方对齐（贴图顶边对齐护木顶边，而非中心对齐）。
     /// </summary>
-    private static void AddWasrLayer(List<OverlayLayer> list, Sprite baseSprite)
+    private static void AddWasrLayer(List<OverlayLayer> list, Sprite baseSprite, Texture2D tex)
     {
-        var tex = WasrItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
 
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
@@ -1051,55 +916,6 @@ public static class GunVisualComposer
             CenterX = (int)(pivotX + HandguardOffsetPxX),
             CenterY = (int)centerY,
         });
-    }
-
-    /// <summary>
-    /// TDI AKM-L 护木层。
-    /// 位置与 MOE AKM 护木相同（pivot+22, +2）。
-    /// </summary>
-    private static void AddAkmLLayer(List<OverlayLayer> list, Sprite baseSprite)
-    {
-        var tex = AkmLItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-
-        float pivotX = baseSprite.pivot.x;
-        float pivotY = baseSprite.pivot.y;
-
-        list.Add(new OverlayLayer
-        {
-            Texture = tex,
-            CenterX = (int)(pivotX + HandguardOffsetPxX),
-            CenterY = (int)(pivotY + HandguardOffsetPxY),
-        });
-    }
-
-    /// <summary>
-    /// 手枪式握把层（RK-3 / MG-47 共用）。
-    /// 覆盖原 AK 后握把区域（枪身中段偏右下，pivot 附近下方）。
-    /// 只擦除贴图自身画布范围（不放大，避免擦过头）。
-    /// </summary>
-    private static void AddRk3Layer(List<OverlayLayer> list, Sprite baseSprite)
-    {
-        var tex = Rk3ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddGripLayer(list, baseSprite, tex);
-    }
-
-    private static void AddMg47Layer(List<OverlayLayer> list, Sprite baseSprite)
-    {
-        var tex = Mg47ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddGripLayer(list, baseSprite, tex);
-    }
-
-    private static void AddAgs74Layer(List<OverlayLayer> list, Sprite baseSprite)
-    {
-        var tex = Ags74ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        // AGS-74 是 8x10，比 rk3(7x9) 左/下各延伸 1px。
-        // 对齐 rk3 的右边界(pivot+1.5)和上边界(pivot-1.5)：
-        // 中心 = (pivot+1.5-4, pivot-1.5-5) = (pivot-2.5, pivot-6.5)
-        AddGripLayer(list, baseSprite, tex, centerOffsetX: -2.5f, centerOffsetY: -6.5f);
     }
 
     private static void AddGripLayer(List<OverlayLayer> list, Sprite baseSprite, Texture2D tex,
@@ -1170,10 +986,8 @@ public static class GunVisualComposer
     /// PDC 导轨防尘盖层。
     /// 皮卡汀尼导轨条绘制在机匣顶部（覆盖原防尘盖上缘）。
     /// </summary>
-    private static void AddPdcLayer(List<OverlayLayer> list, Sprite baseSprite)
+    private static void AddPdcLayer(List<OverlayLayer> list, Sprite baseSprite, Texture2D tex)
     {
-        var tex = PdcItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
 
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
@@ -1196,80 +1010,6 @@ public static class GunVisualComposer
             EraseTopY = centerY + 6f,
             EraseBotY = centerY - 1f,
         });
-    }
-
-    /// <summary>
-    /// 瞄准镜层（MRS / EOTech 553 共用）。
-    /// 瞄具安装在 PDC 导轨上方（机匣顶部，pivot 上方偏右）。
-    /// </summary>
-    private static void AddMrsLayer(List<OverlayLayer> list, Sprite baseSprite, bool isMtu017, bool isDvl10)
-    {
-        var tex = MrsItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddSightLayer(list, baseSprite, tex, isMtu017, isDvl10);
-    }
-
-    private static void AddEotech553Layer(List<OverlayLayer> list, Sprite baseSprite, bool isMtu017, bool isDvl10)
-    {
-        var tex = Eotech553ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddSightLayer(list, baseSprite, tex, isMtu017, isDvl10);
-    }
-
-    private static void AddDpLayer(List<OverlayLayer> list, Sprite baseSprite, bool isMtu017, bool isDvl10)
-    {
-        var tex = DeltaPointItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddSightLayer(list, baseSprite, tex, isMtu017, isDvl10);
-    }
-
-    private static void AddAcroP1Layer(List<OverlayLayer> list, Sprite baseSprite, bool isMtu017, bool isDvl10)
-    {
-        var tex = AcroP1ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddSightLayer(list, baseSprite, tex, isMtu017, isDvl10);
-    }
-
-    private static void AddHhs1Layer(List<OverlayLayer> list, Sprite baseSprite, bool isMtu017, bool isDvl10)
-    {
-        var tex = Hhs1ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddSightLayer(list, baseSprite, tex, isMtu017, isDvl10);
-    }
-
-    private static void AddSpecterDrLayer(List<OverlayLayer> list, Sprite baseSprite, bool isMtu017, bool isDvl10)
-    {
-        var tex = SpecterDrItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddSightLayer(list, baseSprite, tex, isMtu017, isDvl10);
-    }
-
-    private static void AddMonstrLayer(List<OverlayLayer> list, Sprite baseSprite, bool isMtu017, bool isDvl10)
-    {
-        var tex = Monstr2x32ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddSightLayer(list, baseSprite, tex, isMtu017, isDvl10);
-    }
-
-    private static void AddTa01nsnLayer(List<OverlayLayer> list, Sprite baseSprite, bool isMtu017, bool isDvl10)
-    {
-        var tex = Ta01nsnItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddSightLayer(list, baseSprite, tex, isMtu017, isDvl10);
-    }
-
-    private static void AddRazorHdLayer(List<OverlayLayer> list, Sprite baseSprite, bool isMtu017, bool isDvl10)
-    {
-        var tex = RazorHdItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddSightLayer(list, baseSprite, tex, isMtu017, isDvl10);
-    }
-
-    private static void AddPm2Layer(List<OverlayLayer> list, Sprite baseSprite, bool isMtu017, bool isDvl10)
-    {
-        var tex = Pm2ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddSightLayer(list, baseSprite, tex, isMtu017, isDvl10);
     }
 
     private static void AddSightLayer(List<OverlayLayer> list, Sprite baseSprite, Texture2D tex, bool isMtu017, bool isDvl10)
@@ -1352,150 +1092,26 @@ public static class GunVisualComposer
         });
     }
 
-    private static void AddLasTac2Layer(List<OverlayLayer> list, Sprite baseSprite, bool isDvl10)
+    private static void AddTacticalLayer(List<OverlayLayer> list, Sprite baseSprite, Texture2D tex, bool isDvl10, bool isLasTac)
     {
-        var tex = LasTac2ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
-
-        // SKS（贴图宽 158，UAS 场景）：战术设备放大 1.5 倍，往右 40px（10+30）
-        // AXMC（贴图宽 95）：战术设备往下 4px、往右 15px（用户指定）
-        // DVL（贴图宽 95）：战术设备往下 7px、往右 12px（用户指定）
-        // 格洛克（贴图宽 90）：战术设备往左 15px（用户指定）
-        float scale = 1f;
-        float ox = 0f;
-        float oy = 0f;
+        float scale = 1f, ox = 0f, oy = 0f;
         if (baseSprite.texture.width >= 150f) { scale = 1.5f; ox = 40f; }
         else if (isDvl10) { oy = -7f; ox = 12f; }
-        else if (baseSprite.texture.width >= 90f && baseSprite.texture.width < 95f) { ox = -15f; } // 格洛克：往左 15px
-        else if (baseSprite.texture.width >= 95f && baseSprite.texture.width < 150f) { ox = 15f; oy = -4f; } // AXMC：往右 15px、往下 4px
-        else if (baseSprite.texture.width == 80) { /* AKM：保持护木基准位置，不套用手枪偏移 */ }
-        else if (baseSprite.texture.width >= 45f && baseSprite.texture.width < 90f) { scale = 1.1f; oy = -7f; } // 沙鹰等手枪：放大1.1倍，往下7px
-
+        else if (baseSprite.texture.width >= 90f && baseSprite.texture.width < 95f)
+        {
+            ox = isLasTac ? -15f : -10f;
+            if (!isLasTac) oy = -4f;
+        }
+        else if (baseSprite.texture.width >= 95f && baseSprite.texture.width < 150f) { ox = 15f; oy = -4f; }
+        else if (baseSprite.texture.width == 80) { }
+        else if (baseSprite.texture.width >= 45f && baseSprite.texture.width < 90f) { scale = 1.1f; oy = -7f; }
         list.Add(new OverlayLayer
         {
-            Texture = tex,
-            CenterX = (int)(pivotX + HandguardOffsetPxX + ox),
-            CenterY = (int)(pivotY + HandguardOffsetPxY + oy),
-            Scale = scale,
+            Texture = tex, CenterX = (int)(pivotX + HandguardOffsetPxX + ox),
+            CenterY = (int)(pivotY + HandguardOffsetPxY + oy), Scale = scale,
         });
-    }
-
-    private static void AddKlesch2ULayer(List<OverlayLayer> list, Sprite baseSprite, bool isDvl10)
-    {
-        var tex = Klesch2UItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-
-        float pivotX = baseSprite.pivot.x;
-        float pivotY = baseSprite.pivot.y;
-
-        // SKS（贴图宽 158，UAS 场景）：战术设备放大 1.5 倍，往右 40px（10+30）
-        // AXMC（贴图宽 95）：战术设备往下 4px、往右 15px（用户指定）
-        // DVL（贴图宽 95）：战术设备往下 7px、往右 12px（用户指定）
-        // 格洛克（贴图宽 90）：战术设备往左 10px、往下 4px（在 15px 基础上往右 5px、往下 4px）
-        float scale = 1f;
-        float ox = 0f;
-        float oy = 0f;
-        if (baseSprite.texture.width >= 150f) { scale = 1.5f; ox = 40f; }
-        else if (isDvl10) { oy = -7f; ox = 12f; }
-        else if (baseSprite.texture.width >= 90f && baseSprite.texture.width < 95f) { ox = -10f; oy = -4f; } // 格洛克：往左 10px、往下 4px
-        else if (baseSprite.texture.width >= 95f && baseSprite.texture.width < 150f) { ox = 15f; oy = -4f; } // AXMC：往右 15px、往下 4px
-        else if (baseSprite.texture.width == 80) { /* AKM：保持护木基准位置，不套用手枪偏移 */ }
-        else if (baseSprite.texture.width >= 45f && baseSprite.texture.width < 90f) { scale = 1.1f; oy = -7f; } // 沙鹰等手枪：放大1.1倍，往下7px
-
-        list.Add(new OverlayLayer
-        {
-            Texture = tex,
-            CenterX = (int)(pivotX + HandguardOffsetPxX + ox),
-            CenterY = (int)(pivotY + HandguardOffsetPxY + oy),
-            Scale = scale,
-        });
-    }
-
-    private static void AddBaldrProLayer(List<OverlayLayer> list, Sprite baseSprite, bool isDvl10)
-    {
-        var tex = BaldrProItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-
-        float pivotX = baseSprite.pivot.x;
-        float pivotY = baseSprite.pivot.y;
-
-        // SKS（贴图宽 158，UAS 场景）：战术设备放大 1.5 倍，往右 40px（10+30）
-        // AXMC（贴图宽 95）：战术设备往下 4px、往右 15px（用户指定）
-        // DVL（贴图宽 95）：战术设备往下 7px、往右 12px（用户指定）
-        // 格洛克（贴图宽 90）：战术设备往左 10px、往下 4px（在 15px 基础上往右 5px、往下 4px）
-        float scale = 1f;
-        float ox = 0f;
-        float oy = 0f;
-        if (baseSprite.texture.width >= 150f) { scale = 1.5f; ox = 40f; }
-        else if (isDvl10) { oy = -7f; ox = 12f; }
-        else if (baseSprite.texture.width >= 90f && baseSprite.texture.width < 95f) { ox = -10f; oy = -4f; } // 格洛克：往左 10px、往下 4px
-        else if (baseSprite.texture.width >= 95f && baseSprite.texture.width < 150f) { ox = 15f; oy = -4f; } // AXMC：往右 15px、往下 4px
-        else if (baseSprite.texture.width == 80) { /* AKM：保持护木基准位置，不套用手枪偏移 */ }
-        else if (baseSprite.texture.width >= 45f && baseSprite.texture.width < 90f) { scale = 1.1f; oy = -7f; } // 沙鹰等手枪：放大1.1倍，往下7px
-
-        list.Add(new OverlayLayer
-        {
-            Texture = tex,
-            CenterX = (int)(pivotX + HandguardOffsetPxX + ox),
-            CenterY = (int)(pivotY + HandguardOffsetPxY + oy),
-            Scale = scale,
-        });
-    }
-
-    private static void AddTblLayer(List<OverlayLayer> list, Sprite baseSprite, bool isDvl10)
-    {
-        var tex = TblItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-
-        float pivotX = baseSprite.pivot.x;
-        float pivotY = baseSprite.pivot.y;
-
-        // SKS（贴图宽 158，UAS 场景）：战术设备放大 1.5 倍，往右 40px（10+30）
-        // AXMC（贴图宽 95）：战术设备往下 4px、往右 15px（用户指定）
-        // DVL（贴图宽 95）：战术设备往下 7px、往右 12px（用户指定）
-        // 格洛克（贴图宽 90）：战术设备往左 10px、往下 4px（在 15px 基础上往右 5px、往下 4px）
-        float scale = 1f;
-        float ox = 0f;
-        float oy = 0f;
-        if (baseSprite.texture.width >= 150f) { scale = 1.5f; ox = 40f; }
-        else if (isDvl10) { oy = -7f; ox = 12f; }
-        else if (baseSprite.texture.width >= 90f && baseSprite.texture.width < 95f) { ox = -10f; oy = -4f; } // 格洛克：往左 10px、往下 4px
-        else if (baseSprite.texture.width >= 95f && baseSprite.texture.width < 150f) { ox = 15f; oy = -4f; } // AXMC：往右 15px、往下 4px
-        else if (baseSprite.texture.width == 80) { /* AKM：保持护木基准位置，不套用手枪偏移 */ }
-        else if (baseSprite.texture.width >= 45f && baseSprite.texture.width < 90f) { scale = 1.1f; oy = -7f; } // 沙鹰等手枪：放大1.1倍，往下7px
-
-        list.Add(new OverlayLayer
-        {
-            Texture = tex,
-            CenterX = (int)(pivotX + HandguardOffsetPxX + ox),
-            CenterY = (int)(pivotY + HandguardOffsetPxY + oy),
-            Scale = scale,
-        });
-    }
-
-    // ===== OPFOR AA47 枪托（镂空，擦除范围向左延伸）=====
-    private static void AddOpforLayer(List<OverlayLayer> list, Sprite baseSprite)
-    {
-        var tex = OpforAak7ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddStockLayer(list, baseSprite, tex);
-    }
-
-    private static void AddKochergaLayer(List<OverlayLayer> list, Sprite baseSprite)
-    {
-        var tex = KochergaItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddStockLayer(list, baseSprite, tex);
-    }
-
-    private static void AddZhukovSLayer(List<OverlayLayer> list, Sprite baseSprite)
-    {
-        var tex = ZhukovSItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
-        AddStockLayer(list, baseSprite, tex);
     }
 
     /// <summary>
@@ -1503,10 +1119,8 @@ public static class GunVisualComposer
     /// 因为一体式设计同时替换两者。
     /// 位置：整体往右偏移（CqrStockOffsetPxX 相对普通枪托 +5px）。
     /// </summary>
-    private static void AddCqr47Layer(List<OverlayLayer> list, Sprite baseSprite)
+    private static void AddCqr47Layer(List<OverlayLayer> list, Sprite baseSprite, Texture2D tex)
     {
-        var tex = Cqr47ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
 
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;

@@ -14,6 +14,8 @@ DefinitionValueTests.Register(runner);
 WearableValueTests.Register(runner);
 AmmoValueTests.Register(runner);
 GunValueTests.Register(runner);
+AttachmentValueTests.Register(runner);
+RulesTests.Register(runner);
 SourceRules.Register(runner, index);
 
 return runner.RunAll();

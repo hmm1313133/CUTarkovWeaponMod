@@ -153,6 +153,11 @@ public static class WeaponAssets
         if (cached != null) return cached;
         try
         {
+            // 与旧 TryLoadSound 一致：文件不存在是设计好的回退（如 UMP45 的 ump_fire.wav
+            // 从来就不存在，回退到 prefab 的原版开火音效），静默返回 null，不刷警告。
+            var dir = Path.GetDirectoryName(typeof(WeaponAssets).Assembly.Location) ?? "";
+            if (!File.Exists(Path.Combine(dir, "Framework", "Assets", fileName))) return null;
+
             var clip = AssetLoader.LoadAudioFromPluginFolder(
                 _plugin, "Framework/Assets/" + fileName);
             if (clip != null) AssetLoader.CacheAudioClip(id, clip);

@@ -203,8 +203,8 @@ public static class ToolSystem
             return missing;
         }
         // TSM 338LM 需要先装 TMB 338LM（类似 SKS 转接器效果）
-        if (string.Equals(attachmentId, Tsm338lmItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
-            && (gun == null || !SuppressorSystem.IsAttachmentInstalled(gun, Tmb338lmItemSystem.ItemKey)))
+        if (string.Equals(attachmentId, "tsm338lm", StringComparison.OrdinalIgnoreCase)
+            && (gun == null || !SuppressorSystem.IsAttachmentInstalled(gun, "tmb338lm")))
         {
             missing.Add("tmb338lm_required");
             return missing;
@@ -216,7 +216,7 @@ public static class ToolSystem
             bool sksTapcoStock = gun != null
                 && SuppressorSystem.IsSksGun(gun)
                 && SuppressorSystem.IsStockItem(attachmentId)
-                && SuppressorSystem.IsAttachmentInstalled(gun, TapcoIntrafuseItemSystem.ItemKey);
+                && SuppressorSystem.IsAttachmentInstalled(gun, "tapco_intrafuse");
             if (!sksTapcoStock)
             {
                 missing.Add("m4_only");
@@ -231,7 +231,7 @@ public static class ToolSystem
             bool sksWt0032Muzzle = gun != null
                 && SuppressorSystem.IsSksGun(gun)
                 && SuppressorSystem.IsMuzzleDeviceRequiresWt0032(attachmentId)
-                && SuppressorSystem.IsAttachmentInstalled(gun, Wt0032_1ItemSystem.ItemKey);
+                && SuppressorSystem.IsAttachmentInstalled(gun, "wt0032_1");
             bool sksOnlyExempt = gun != null
                 && SuppressorSystem.IsSksGun(gun)
                 && SuppressorSystem.IsSksOnlyItem(attachmentId);
@@ -275,8 +275,8 @@ public static class ToolSystem
         // UMP 瞄准镜限制：Razor HD / PM II 不可安装
         if (SuppressorSystem.IsUmpGun(gun)
             && SuppressorSystem.IsSightItem(attachmentId)
-            && (string.Equals(attachmentId, RazorHdItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(attachmentId, Pm2ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase)))
+            && (string.Equals(attachmentId, "razorhd", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(attachmentId, "pm2", StringComparison.OrdinalIgnoreCase)))
         {
             missing.Add("ump_sight_restriction");
             return missing;
@@ -299,13 +299,13 @@ public static class ToolSystem
         {
             // 格洛克瞄准镜：优先提示需要 UM3 基座
             if (SuppressorSystem.IsSightItem(attachmentId)
-                && !SuppressorSystem.IsAttachmentInstalled(gun, GlockUm3ItemSystem.ItemKey))
+                && !SuppressorSystem.IsAttachmentInstalled(gun, "um3"))
             {
                 missing.Add("um3_required");
                 return missing;
             }
             bool muzzleNoAw = SuppressorSystem.IsMuzzleItem(attachmentId)
-                && !SuppressorSystem.IsAttachmentInstalled(gun, GlockAwlwItemSystem.ItemKey);
+                && !SuppressorSystem.IsAttachmentInstalled(gun, "awlw");
             if (!muzzleNoAw)
             {
                 missing.Add("glock_restriction");
@@ -317,7 +317,7 @@ public static class ToolSystem
             && SuppressorSystem.IsM4Gun(gun)
             && SuppressorSystem.IsHandguardItem(attachmentId)
             && !SuppressorSystem.IsLongBarrelHandguardItem(attachmentId)
-            && SuppressorSystem.IsAttachmentInstalled(gun, M4LongBarrelItemSystem.ItemKey))
+            && SuppressorSystem.IsAttachmentInstalled(gun, "m4longbarrel"))
         {
             missing.Add("long_barrel_conflict");
             return missing;
@@ -326,7 +326,7 @@ public static class ToolSystem
         if (gun != null
             && SuppressorSystem.IsM4Gun(gun)
             && SuppressorSystem.IsLongBarrelHandguardItem(attachmentId)
-            && !SuppressorSystem.IsAttachmentInstalled(gun, M4LongBarrelItemSystem.ItemKey))
+            && !SuppressorSystem.IsAttachmentInstalled(gun, "m4longbarrel"))
         {
             missing.Add("long_barrel_required");
             return missing;
@@ -342,13 +342,13 @@ public static class ToolSystem
             // 否则 SKS 永远无法装瞄准镜（PDC 是 AKM 专属，SKS 装不了）。
             bool sksUasSightExempt = gun != null
                 && SuppressorSystem.IsSksGun(gun)
-                && SuppressorSystem.IsAttachmentInstalled(gun, UasSksItemSystem.ItemKey)
+                && SuppressorSystem.IsAttachmentInstalled(gun, "uas_sks")
                 && SuppressorSystem.IsSightItem(attachmentId)
                 && SuppressorSystem.IsSightAllowedForUas(attachmentId);
             // SKS 装了 MTU017 机匣基座后：可安装所有瞄准镜（无需 PDC 前提）
             bool sksMtu017SightExempt = gun != null
                 && SuppressorSystem.IsSksGun(gun)
-                && SuppressorSystem.IsAttachmentInstalled(gun, Mtu017ItemSystem.ItemKey)
+                && SuppressorSystem.IsAttachmentInstalled(gun, "mtu017")
                 && SuppressorSystem.IsSightItem(attachmentId);
             if (gun == null) { missing.AddRange(prereqs); }
             else

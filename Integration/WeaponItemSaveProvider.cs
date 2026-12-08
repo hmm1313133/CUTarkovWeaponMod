@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using CUCoreLib.Saving;
 using CUTarkovWeaponMod.Framework;
+using CUTarkovWeaponMod.Runtime.Presentation;
 using Newtonsoft.Json.Linq;
 
 namespace CUTarkovWeaponMod.Integration;
@@ -221,7 +222,7 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
             if (holder == null) holder = item.gameObject.AddComponent<GunAttachmentHolder>();
             holder.lasTacCharge = lasTacToken.Value<float>();
             // 如果存档中有手电，恢复时确保 controller 挂载（但不强制激活灯）
-            if (holder.attachmentIds != null && holder.attachmentIds.Contains(LasTac2ItemSystem.ItemKey))
+            if (holder.attachmentIds != null && holder.attachmentIds.Contains("lastac2"))
                 LasTac2Controller.Attach(item, holder.lasTacCharge);
         }
         var kleschToken = obj["kleschCharge"];
@@ -230,7 +231,7 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
             var holder = item.GetComponent<GunAttachmentHolder>();
             if (holder == null) holder = item.gameObject.AddComponent<GunAttachmentHolder>();
             holder.kleschCharge = kleschToken.Value<float>();
-            if (holder.attachmentIds != null && holder.attachmentIds.Contains(Klesch2UItemSystem.ItemKey))
+            if (holder.attachmentIds != null && holder.attachmentIds.Contains("klesch2u"))
                 Klesch2UController.Attach(item);
         }
         var baldrToken = obj["baldrCharge"];
@@ -239,7 +240,7 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
             var holder = item.GetComponent<GunAttachmentHolder>();
             if (holder == null) holder = item.gameObject.AddComponent<GunAttachmentHolder>();
             holder.baldrCharge = baldrToken.Value<float>();
-            if (holder.attachmentIds != null && holder.attachmentIds.Contains(BaldrProItemSystem.ItemKey))
+            if (holder.attachmentIds != null && holder.attachmentIds.Contains("baldrpro"))
                 BaldrProController.Attach(item);
         }
         var tblToken = obj["tblCharge"];
@@ -248,16 +249,16 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
             var holder = item.GetComponent<GunAttachmentHolder>();
             if (holder == null) holder = item.gameObject.AddComponent<GunAttachmentHolder>();
             holder.tblCharge = tblToken.Value<float>();
-            if (holder.attachmentIds != null && holder.attachmentIds.Contains(TblItemSystem.ItemKey))
+            if (holder.attachmentIds != null && holder.attachmentIds.Contains("tbl"))
                 TblController.Attach(item);
         }
         // MRS / EOTech 553 / HHS-1 不消耗电量：无电量字段需要恢复。
         // 但 HHS-1 的倍率控制器（Hhs1Controller，负责按 O 切换 1x/3x）仍需在装有时挂上。
         if (item.GetComponent<GunAttachmentHolder>() is { } zoomHolderPre
             && zoomHolderPre.attachmentIds != null
-            && zoomHolderPre.attachmentIds.Contains(Hhs1ItemSystem.ItemKey))
+            && zoomHolderPre.attachmentIds.Contains("hhs1"))
         {
-            Hhs1Controller.Attach(item);
+            Runtime.Presentation.AttachmentOpticController.Attach(item, "hhs1");
         }
         // 无电池配件标记（战术灯卸下时不凭空补电池）
         var noBatteryToken = obj["noBattery"];
@@ -276,26 +277,17 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
         var zoomHolder = item.GetComponent<GunAttachmentHolder>();
         if (zoomHolder != null && zoomHolder.attachmentIds != null)
         {
-            if (zoomHolder.attachmentIds.Contains(LasTac2ItemSystem.ItemKey))
+            if (zoomHolder.attachmentIds.Contains("lastac2"))
                 LasTac2Controller.Attach(item, zoomHolder.lasTacCharge);
-            if (zoomHolder.attachmentIds.Contains(Klesch2UItemSystem.ItemKey))
+            if (zoomHolder.attachmentIds.Contains("klesch2u"))
                 Klesch2UController.Attach(item);
-            if (zoomHolder.attachmentIds.Contains(BaldrProItemSystem.ItemKey))
+            if (zoomHolder.attachmentIds.Contains("baldrpro"))
                 BaldrProController.Attach(item);
-            if (zoomHolder.attachmentIds.Contains(TblItemSystem.ItemKey))
+            if (zoomHolder.attachmentIds.Contains("tbl"))
                 TblController.Attach(item);
-            if (zoomHolder.attachmentIds.Contains(Hhs1ItemSystem.ItemKey))
-                Hhs1Controller.Attach(item);
-            if (zoomHolder.attachmentIds.Contains(SpecterDrItemSystem.ItemKey))
-                SpecterDrController.Attach(item);
-            if (zoomHolder.attachmentIds.Contains(Monstr2x32ItemSystem.ItemKey))
-                Monstr2x32Controller.Attach(item);
-            if (zoomHolder.attachmentIds.Contains(Ta01nsnItemSystem.ItemKey))
-                Ta01nsnController.Attach(item);
-            if (zoomHolder.attachmentIds.Contains(RazorHdItemSystem.ItemKey))
-                RazorHdController.Attach(item);
-            if (zoomHolder.attachmentIds.Contains(Pm2ItemSystem.ItemKey))
-                Pm2Controller.Attach(item);
+            foreach (var id in zoomHolder.attachmentIds)
+                if (Core.Defs.AttachmentDefs.HasZoom(id))
+                    Runtime.Presentation.AttachmentOpticController.Attach(item, id);
         }
 
         // 恢复配件后同步枪械视觉（消音器 / 护木 / 弹鼓都会影响同一张合成贴图）。

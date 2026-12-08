@@ -1,6 +1,7 @@
 using System;
 using HarmonyLib;
 using UnityEngine;
+using System.Linq;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -84,8 +85,12 @@ public static class Tep300Controller
     {
         var item = GetEquipped();
         if (item == null) return null;
-        if (item.id == ProFlexItemSystem.ItemKey) return ProFlexConfig;
-        return Tep300Config; // TEP-300 默认
+        var def = Core.Defs.PoweredWearableDefs.All.FirstOrDefault(d => d.Id == item.id);
+        if (def == null) return null;
+        return new HeadsetConfig(def.PoweredHearingProtection, def.UnpoweredHearingProtection,
+            def.PoweredVolume, def.UnpoweredVolume, def.PoweredDistance, def.UnpoweredDistance,
+            def.PoweredCutoffScale, def.LandBonusFloor, def.WaterBonusFloor,
+            def.LandMuteCap, def.WaterMuteCap, 0f);
     }
 
     /// <summary>
@@ -105,7 +110,7 @@ public static class Tep300Controller
 
             var item = body.GetWearableBySlotID("ear");
             if (item != null &&
-                (item.id == Tep300ItemSystem.ItemKey || item.id == ProFlexItemSystem.ItemKey))
+                (item.id == "tep300" || item.id == "proflextac"))
                 _cached = item;
         }
         catch (Exception ex)
@@ -150,9 +155,11 @@ public static class Tep300Controller
         }
 
         // --- 电池耗电 ---
+        // 旧实测共享值：两款耳机均为 20 分钟（非文件头注释中的 15 分钟）。
         if (powered)
         {
-            headset.condition -= DrainRate * Time.deltaTime;
+            var def = Core.Defs.PoweredWearableDefs.All.FirstOrDefault(d => d.Id == headset.id);
+            headset.condition -= (def?.DrainPerSecond ?? DrainRate) * Time.deltaTime;
             if (headset.condition < 0f) headset.condition = 0f;
         }
 

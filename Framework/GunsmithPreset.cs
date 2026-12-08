@@ -208,12 +208,12 @@ public static class GunsmithPreset
             bool gunSightExempt = SuppressorSystem.IsSightItem(id) && SuppressorSystem.IsGunSightExempt(gun);
             bool sksUasSightExempt = gun != null
                 && SuppressorSystem.IsSksGun(gun)
-                && SuppressorSystem.IsAttachmentInstalled(gun, UasSksItemSystem.ItemKey)
+                && SuppressorSystem.IsAttachmentInstalled(gun, "uas_sks")
                 && SuppressorSystem.IsSightItem(id)
                 && SuppressorSystem.IsSightAllowedForUas(id);
             bool sksMtu017SightExempt = gun != null
                 && SuppressorSystem.IsSksGun(gun)
-                && SuppressorSystem.IsAttachmentInstalled(gun, Mtu017ItemSystem.ItemKey)
+                && SuppressorSystem.IsAttachmentInstalled(gun, "mtu017")
                 && SuppressorSystem.IsSightItem(id);
 
             foreach (var prereq in prereqs)

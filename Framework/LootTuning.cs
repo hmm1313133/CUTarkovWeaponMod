@@ -163,15 +163,15 @@ public static class LootTuning
         // 夜视 / 面罩（原容器 2%，权重表 190）
         AddGroup(0.02f, new[]
         {
-            (Pvs14ItemSystem.ItemKey, 70f), ("fastvisor", 40f),
-            (Gpnvg18ItemSystem.ItemKey, 30f), ("fastvisor2", 30f),
-            (T7ThermalItemSystem.ItemKey, 20f),
+            ("pvs14", 70f), ("fastvisor", 40f),
+            ("gpnvg18", 30f), ("fastvisor2", 30f),
+            ("t7", 20f),
         });
 
         // 战术耳机（原崩溃舱 1% / 0.5%，量级很小）
         AddGroup(0.01f, new[]
         {
-            (Tep300ItemSystem.ItemKey, 2f), (ProFlexItemSystem.ItemKey, 1f),
+            ("tep300", 2f), ("proflextac", 1f),
         });
 
         // 食物：原版池内均匀；以 Excluded 为准，隐藏项（cookednoodles）权重置 0，

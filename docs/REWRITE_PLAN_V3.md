@@ -1,7 +1,7 @@
 # CUTarkovWeaponMod v3.0 重构方案
 
 **日期**：2026-12-01
-**状态**：已确认（2026-12-01，决定见第六节），待实施
+**状态**：实施中（2026-12-01 确认方案；W0–W2 已实施，W3 代码与自动检查完成，实机验收待做）
 **起点**：分支 `refactor/v2.1.0-cucorelib1.1` @ `759082e`，278 个生产 `.cs`、78,379 行；Release 构建 0 错误 284 警告（全部是可空性警告）；测试 39 条（静态）+ 16 条（加载真实 DLL 的集成测试）
 **依据**：本仓库源码、`docs/` 下四份审计、Together 5.5.5 / CUCoreLib 1.1 反编译源码，以及医疗 mod v0.6 的重写经验（`../docs/ARCHITECTURE_V2.md`、`../docs/REWRITE_PLAN_V0.6.md`）
 
@@ -352,11 +352,68 @@ W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是
 
 ### 下一步
 
-W3 配件规则（约 100 个配件 + M4 零件）：把 `SuppressorSystem` 的 14 个槽位集合、
-5 个按枪兼容函数、`FireEffectsPatch` 的 79 段 if、`GunVisualComposer` /
-`M4VisualComposer` 的物品 id 与贴图偏移收敛成配件定义表 + 规则表。
-迁完配件后，`WeaponItemRegistryPatch` 的删除重建与 `OnItemsSetup` 的反射拷贝就可以整体删除，
-只保留 Awake 一次注册（夜视 / 耳机 6 个物品也在 W3 一并处理）。
+完成下述 W3 双端实机验收后，再进入 W4 联机分层与装匣链路修复；W4 尚未实施完成。
+
+### W3 配件规则：代码与自动检查完成，实机验收待做（2026-12-08，未提交）
+
+- 以 `e84ffe6`（W2 第四批，累计 123 / 219）为基线继续实施。本轮共迁移 **88 个已有配件 / 带电可穿戴物 id**：
+  82 个旧配件（含 16 个 M4 多类文件里的物品）+ 4 个夜视 / 热成像 + 2 个耳机；
+  `AttachmentDefs` 另有 `sks_integral_mag` 内部供弹改件，合计 **89 条配件定义**。
+  `WeaponItemDefs` 现已覆盖全部 **219 / 219** 物品 id，保留既有 id 与公开入口。
+- `Core/Defs/AttachmentDefs.cs` 统一存放真实注册数值、槽位、适用枪、倍率、图标 PPU / pivot、
+  缩放档位与视觉类别。`Core/Rules/AttachmentRules.cs` 集中兼容、槽位互斥、拆卸依赖、瞄准与开火倍率；
+  `Runtime/Simulation/AttachmentConfiguration` 与 `AttachmentSimulation` 负责把这些定义应用到 Unity 实例。
+  删除已迁移配件 / 夜视 / 耳机的独立 `*ItemSystem.cs` 与 `Core/WeaponRegistrar.cs`。
+- `FireEffectsPatch` 的逐件倍率分支改由 `BuildFirePlan` 汇总，并按旧分支顺序处理
+  音效选择、弹道 / 枪口偏移和恢复边界；`AimSystem` 读同一组定义。
+  `GunVisualComposer` / `M4VisualComposer` 通过 `AttachmentVisualKind` 分派并统一读取贴图，
+  但**视觉类别和像素偏移仍在合成器中**：W3 没有把所有几何偏移搬入定义表，不能声称这一点已完成。
+- 六个变倍瞄具共用 `AttachmentOpticController`，四个战术设备由定义驱动安装 / 拆卸和电量恢复；
+  夜视 / 热成像 / 耳机的注册、续航、兼容头盔和表现参数迁入 `PoweredWearableDefs`。
+- `WeaponDefinitionRegistrar.RegisterAll()` 在 Awake 为全部 219 项注册完整 `CustomItemInfo`。
+  已删除旧 `GlobalItems` 删除重建与逐物品反射拷贝；`WeaponItemRegistryPatch` 仅保留
+  `OnItemsSetup` 模板字段补齐和模板初始化入口，`WeaponTemplateFactory` 仍按风险 3 保留。
+  客户端不写掉落频率；`SetupItems` 模板补齐不是第二次物品注册。
+- 保留旧行为：Tapco 拆卸会各卸一次已装 M4 后托和前握把；AXMC 握把垫只卸自身并正常生成掉落物，
+  不影响枪口配件。已核对迁移前 `DetachCascade` / `DetachSingle`，撤回审查中曾临时加入的
+  `NoDetachedDrop` 特殊行为（旧代码不存在该行为）。
+- 武器箱掉落池继续由全部 89 个配件 id（含无独立物品的 `sks_integral_mag`）、4 个扩容弹匣与
+  2 个工具派生，保留旧列表共 **95 项**；没有误缩成只含弹匣 / 工具的池。
+- `WeaponItemSaveProvider` 改为恢复通用瞄具 / 战术设备控制器，保存 key 与物品 id 未改；
+  地上 / 容器内武器的世界存档缺口仍属于 W5，未在本轮关闭。
+- 临时 `GunFireDiagnosticPatch`（每发子弹写一条日志）在 W4 复核后删除；`TogetherGunTracker` 保留为
+  正式适配层（`shotsPerFire` 交接 + 持枪 Body 读取）。
+  **没有把 Together 接管装匣、开火发起者、主机权威 / 表现分离或传输收敛宣称为 W4 已完成**。
+
+**验证证据（仅自动检查，不等同运行验收）**：
+1. `CU_GAME_DIR="M:/SteamLibrary/steamapps/common/Casualties Unknown" dotnet build CUTarkovWeaponMod/CUTarkovWeaponMod.csproj -c Release`：
+   Release **0 错误 / 0 警告**；构建目标会复制 DLL 到 M 盘游戏目录，但没有启动游戏。
+2. `dotnet run --project CUTarkovWeaponMod/tests/CUTarkovWeaponMod.Tests/CUTarkovWeaponMod.Tests.csproj -c Release --no-restore`：
+   **271 通过 / 0 失败**（含 89 条配件逐项数值、带电穿戴物、兼容 / 倍率 / 拆卸与注册结构断言）。
+3. `CU_GAME_DIR="M:/SteamLibrary/steamapps/common/Casualties Unknown" dotnet run --project CUTarkovWeaponMod/tests/CUTarkovWeaponMod.Integration/CUTarkovWeaponMod.Integration.csproj -c Release --no-restore`：
+   **16 通过 / 0 失败 / 1 按约定跳过**；56 / 56 个 Harmony 目标命中真实程序集。
+   跳过的项目是无法通过 CLR 类型枚举验证的数据驱动原版 prefab id，仍需实机检查。
+
+**实机验收清单（W3，尚未完成，需主机 + 客机日志）**：
+1. 两端进入同一世界后执行 `weapondiag all`：确认 219 项各只注册一次、无警告或图标失败；
+   再逐项生成 88 个已有配件 / 带电可穿戴物，检查世界图标、PPU、pivot 和碰撞体。
+   `weapontest spawnall` 每次最多 20 项，分批执行；不可只用启动日志的静态物品数代替。
+2. 每把枪用改枪面板测试合法 / 非法配件、槽位互斥和前提；重点检查 SKS 的 UAS / Tapco /
+   WT0032 / MTU017 / 弹仓转换、M4 长枪管与护木、AXMC 的 TMB + TSM。
+   卸 Tapco 应掉 M4 后托及前握把各一次；卸 AXMC 握把垫应生成握把垫且不影响枪口；
+   卸 TMB 应同时卸 TSM。检查配件不重复、不丢失、不重复掉落。
+3. 逐枪核对安装后合成图、无匣图和 PPU；逐个测试 6 个瞄具的倍率与切换、4 个战术设备的
+   灯 / 激光与电量、4 个夜视 / 热成像的头盔限制和效果、2 个耳机的有电 / 无电听觉效果。
+4. 单机及双端分别进行带配件开火：确认后坐、散布、伤害、火光 / 弹道偏移、消声音效与耐久变化，
+   发射后 GunScript 字段和偏移恢复。关注重复开火、`currentMagId` 和偏移记录
+   （W4 起 `GunFireDiagnosticPatch` 已删除，需用其它手段观察）。
+5. 在身上武器改装并存档 / 读档，检查配件、当前匣型、供弹方式、容量、弹药、灯电量与贴图；
+   同局断线重连也需检查。地上 / 容器武器与读档后容器重复掉落不属于本轮修复。
+6. 客机安装 / 卸下 / 切换设备后，两端检查配件状态、视觉、电量、掉落与表现；主机不应播放
+   只属于客机的提示 / 音效。检查两端 `BepInEx/LogOutput.log` 的补丁 / 反射 / 存档错误；
+   旧日志里的配方、存档目录与 Together 错误不能作为当前 DLL 已修复的证据。
+7. 若出现弹匣状态或双端重复执行等 W4 问题，记录现象与日志后进入 W4 修复，
+   不用调整本测试的预期来掩盖问题。
 
 **实机验证清单（W2 第二批，需双端日志）**：
 1. 单机：42 个物品全部能生成、能穿戴；图标与身上贴图尺寸与 v2.1.0 一致
@@ -375,6 +432,91 @@ W3 配件规则（约 100 个配件 + M4 零件）：把 `SuppressorSystem` 的 
 3. 战利池：食物与背包的世界掉落频率与 v2.1.0 一致（对比同种子容器产出）。
 4. 读档：背包内容物与耐久、钥匙卡耐久正确恢复。
 
+
+### W4 联机分层：代码与自动检查完成，实机验收待做（2026-12-08，未提交）
+
+**实施前先修正计划里的三处事实**（按「先改计划文件再改代码」）：
+
+1. 计划写「`Runtime/Compat/TogetherCompat` 收拢两处反射」。实际按职责拆成三个文件，没有单一
+   `TogetherCompat`：`TogetherTransport`（唯一传输）、`TogetherItems`（物品网络标识）、
+   `TogetherGunTracker`（tracker 交接与持枪 Body）。原 `Framework/TogetherMpTransport.cs` 已删除。
+2. 计划写「在 Together 的 `LoadMag` 之后挂补丁（或在 `Body.CombineItems` 层）」。Together 的
+   `LoadMag` 是 `Body_CombineItems_MultiplayerPatch` 的**私有方法**，无法直接挂；实际选
+   `Body.CombineItems` 层的 Prefix（`HarmonyPriority(Priority.High)`，先于 Together 拦非法合并）
+   + Postfix（Together 装上之后补状态）。
+3. 计划写「开火效果按持枪 Body 计算」。实际读 Together `TrackerGunScript.body` 属性
+   （`TogetherGunTracker.GetHolderBody`），读不到才回退 `PlayerCamera.main.body`。
+
+**已落地的代码**
+
+- 传输收敛：`Runtime/Compat/TogetherTransport` 是唯一传输；删除 CUCoreLib `MultiplayerApi`
+  备用通道（**R5**）。注册重试上限 120 次（3 秒一次，放弃时写 Error，**R23**）；每发送者会话上限
+  16，超出淘汰最旧并留日志（**R24**）。`WeaponMpSync` 的反射块改为转发 `TogetherItems`，
+  服务器端配件安装 / 拆卸统一走 `SuppressorSystem`（删除死代码 `ServerMagState`，**R1**）。
+- 回调角色：新增 `Core/Rules/InvocationRules`（纯逻辑）+ `Runtime/Invocation/Invocation`。
+  三种角色（本机 / 权威 / 重放）都落地状态；表现只在 `Role.Local` 播放；世界物品创建与物品镜像
+  销毁只在权威端；客户端发请求、权威端广播。
+- 装卸配件：`AttachToGun` / `DetachCascade` / `DetachSingle` 改为角色感知单一路径。
+  客户端不再提前 return（**R2**、**R7**：本地落地状态、上报真实电量与电池、级联不再跳过 M4）；
+  主机代客机执行不再播 `combine` / `drop`；客户端不再本地销毁配件镜像（等主机销毁经 Together 同步）。
+  `SuppressLocalInventoryDrop` 判定为死代码（Together 下恒为空操作）并删除。
+- 全量状态：`fs` 补 `hm` / `rm`，`ClientFullState` 缺字段时保持原值（**R6**）；
+  广播的 `mc` / `rm` 一律夹取。
+- 装匣链路：新增 `Core/Rules/MagazineRules`（白名单 / 弹药盒 / SKS 弹仓 / 已装弹匣），
+  `GunLoadMagPatch` / `GunUnloadMagPatch` / `WeaponMpSync` 与新补丁共用同一张表；
+  新增 `Runtime/Compat/MagazineCombinePatch` 处理 Together 接管 `CombineItems`：
+  非法装匣整个合并被拦，合法装匣在 Together 之后补 `magCapacity` / `currentMagId`、夹取弹量、
+  刷新贴图，自定义音效只在本机操作者机器上播放。主机代客机装 / 卸匣用 `MagazinePresentation.Muted` 静音。
+- 卸弹 / 退膛：退弹表现按「操作者是否本机」分离；拉栓退膛改为客户端上报 `re`、主机校验口径后
+  `Utils.Create`（旧实现每台机器本地 `Instantiate`）。
+- 地堡 / 守卫（**L9**）：读卡器在客户端改为 `ReportKeycardUse`（带门 id）请求主机；
+  医疗包 / 装备箱 / 子弹箱掉落改为权威端 `ExecuteAuthoritative`，客户端发 `bu` 请求、
+  收到 `bx` 广播后只标记并销毁建筑；`GuardLoadout` 掉落仅权威端。
+- 开火：`FireEffectsPatch` 按持枪 Body 计算；`M4LongBarrelTriggerBlockPatch` 只拦本机玩家手里的枪
+  （不再吞掉 Together 的重放、也不在重放机器上弹提示）。
+
+**复核 W3 时发现并已修的问题**
+
+- **B1（阻断）**：W3 抽取 `BuildFirePlan` 时漏掉「瞄准进度 → 散布倍率」，所有枪的开火散布回到基础值，
+  准星却仍按瞄准倍率显示。已在 `ApplyFirePlan` 内、配件倍率之前恢复 `AimSystem.GetEffectiveSpreadMult`。
+- **M2**：`GunFireDiagnosticPatch` 每发子弹写一条日志并做一次反射，已删除。
+- **M3**：`AttachmentVisuals.Texture` 每次重建都读 PNG 新建 `Texture2D` 且从不销毁，已按 itemId 缓存。
+- **m6**：`sks_a5_mag` 没有 `AttachmentDef`，`Occupies` 不认它占 Magazine 槽，弹匣槽互斥失效；已补。
+- **M4 / M5（图标 PPU 回归）**：约 38 个配件的背包图标 PPU 从固定值（11 / 13.2 / 20 / 22.5 / 14）
+  回落成 `WeaponIconSizing.ResolvePpu` 归一值，4 个 AKM 后托的世界图标从 11 变 14。
+  已从 HEAD 的 81 个 `*ItemSystem.cs` 逐项提取 `Sprite.Create` 的 pixelsPerUnit，
+  写进 `AttachmentDefs.LegacyIconPpu`（88 项）并在静态构造末尾统一写回注册图标与世界图标，
+  覆盖各 `Add*` 辅助方法里的临时取值；静态测试逐项锁定这 88 个值。
+
+**未关闭**
+
+- 计划原文的「`Runtime/Compat/TogetherCompat`」「在 Together 的 `LoadMag` 之后挂补丁」已按上面三处修正。
+
+**验证证据（仅自动检查，不等同运行验收）**
+
+1. `dotnet build CUTarkovWeaponMod.csproj -c Release`：**0 错误 / 0 警告**。
+2. 静态测试：**280 通过 / 0 失败**（新增 7 条角色 / 装匣规则用例、1 条 W4 架构断言、
+   1 条 88 项图标 PPI 逐项回归）。
+
+**实机验证清单（W4，尚未完成，需主机 + 客机日志）**
+
+1. 传输：两端 `weapondiag mp` 确认 `TogetherTransport` 已注册、无 `Giving up` / 签名不匹配警告；
+   Together 晚加载时是否在 6 分钟内注册成功。
+2. 配件：客机装 / 卸配件（含手电电量、级联、M4 与 DVL-10 的先卸后装），两端状态一致、
+   地上不多出配件、主机屏幕不出现客机的 `combine` / `drop` 音效；客机配件物品是否在主机销毁后
+   正确消失（客户端本轮不本地销毁）。
+3. 装匣 / 卸匣：客机装弹匣后两端 `magCapacity` / `currentMagId` / `roundsInMag` 一致；
+   错误口径弹匣、弹药盒、SKS 弹仓未卸时是否被拦；卸匣只生成一个正确弹匣；主机不播客机的装卸匣音效。
+4. 退弹 / 退膛：客机退弹与拉栓退膛，子弹只出现一次且口径正确；主机不替客机出声。
+5. 地堡：客机刷蓝 / 红卡、打开医疗包 / 装备箱 / 子弹箱，掉落只在主机生成一次、两端都能看到；
+   客机不会因本地建筑销毁而重复上报。
+6. 守卫：客机击杀守卫，掉落只在主机生成一次；若守卫 `Die()` 在客机执行并因不生成而空引用，
+   需要单独处理（本轮按「只在权威端掉落」实现，未验证客机是否空引用）。
+7. 开火：远端玩家的连发枪口抖动与加长枪管拦截按持枪 Body 生效；重放机器上不出现
+   「需先安装护木」提示；瞄准 / 腰射散布与准星一致。
+8. 全量状态：后加入 / 断线重连的客户端能拿到 `hasMag` / `roundsInMag` 与配件电量。
+
+**状态：W4 代码完成，自动检查通过；联机语义未实机验证，不宣称 W4 完成。**
 
 ## 七、风险
 

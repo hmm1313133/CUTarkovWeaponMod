@@ -66,6 +66,14 @@ internal static class GuardLoadout
     /// <summary>守卫死亡时替换 "pistol" 的生成。</summary>
     internal static GameObject? SpawnGun(Vector2 pos, float rot)
     {
+        // W4（审计 L9）：守卫掉落只由权威端执行。客户端本地 Utils.Create 没有网络对象，
+        // 会变成错误物品 / 重复掉落；这里直接不生成，由主机的掉落经 Together 同步回来。
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsAuthority)
+        {
+            Plugin.Log.LogWarning("[GuardDrop] Client skipped guard gun drop (server-authoritative).");
+            return null;
+        }
+
         string gunId = PickWeapon();
         _lastGunId = gunId;
 
@@ -111,6 +119,12 @@ internal static class GuardLoadout
     /// <summary>守卫死亡时替换 "smallmagazine" 的生成。</summary>
     internal static GameObject? SpawnMag(Vector2 pos, float rot)
     {
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsAuthority)
+        {
+            Plugin.Log.LogWarning("[GuardDrop] Client skipped guard magazine drop (server-authoritative).");
+            return null;
+        }
+
         string magId = (!string.IsNullOrEmpty(_lastGunId)
                             ? GunLoadMagPatch.GetDefaultMagId(_lastGunId!)
                             : null)

@@ -86,21 +86,8 @@ public sealed class Plugin : BaseUnityPlugin
         // 也必须继续挂载后面的 Harmony 补丁，否则整个模组会失效。
         Run("item registration", () => WeaponItemRegistration.Register());
 
-        // 方案 3：Awake 先用 owner scope 把 219 个 id 提前放进 RegisteredItems，
-        // 让 Item.SetupItems 期间的图标查询能命中（消除 "No item icon was found"）。
-        // 注意：CUCoreLib 的 ItemRegistryPatches.InjectItems 会把这些最小 CustomItemInfo
-        // 也写进 Item.GlobalItems；因此 WeaponItemRegistryPatch.Postfix 会先清掉武器 id
-        // 的旧条目再重建完整 ItemInfo —— 否则 219 个 EnsureRegisteredInItemTable() 的
-        // ContainsKey 守卫全部空转，枪会变成普通物品、不能装弹匣
-        // （2026-11-29 实机日志确认的回归）。OnItemsSetup() 随后用完整数值重新注册。
-        Run("official registration", () =>
-        {
-            var result = WeaponRegistrar.RegisterAll();
-            WeaponLog.Info($"[WeaponRegistrar] attempted={result.Attempted}, ok={result.Succeeded}, failed={result.Failed}");
-        });
-
-        // v3 W2 第一批（食物 11 / 背包 11 / 钥匙卡 3）：Awake 一次性官方注册完整 CustomItemInfo，
-        // 不再依赖 SetupItems Postfix 的删除重建与 OnItemsSetup 的反射拷贝。
+        // W3：219 个物品全部由确认过的定义在 Awake 一次注册完整 CustomItemInfo。
+        // 不再有最小 ID 空壳、GlobalItems 删除重建或 ItemSystem 反射拷贝。
         Run("definition registration", () =>
         {
             var defs = WeaponDefinitionRegistrar.RegisterAll();

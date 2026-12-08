@@ -199,13 +199,20 @@ public static class AmmoUnloadRoundPatch
 
         if (WeaponExecution.IsAvailable && WeaponExecution.IsMultiplayer)
         {
-            if (!WeaponExecution.IsHost && !WeaponExecution.IsServer) return false;
+            // 表现只在本机操作者机器上播放：远端玩家的退弹在主机上重放时不得出声。
+            bool localOperator = WeaponExecution.ShouldApplyUseEffect(PlayerCamera.main?.body!, magItem);
+            if (!WeaponExecution.IsHost && !WeaponExecution.IsServer)
+            {
+                // 客户端：不本地扣弹、不本地造物（主机权威），只在本机操作者机器上播表现。
+                if (localOperator) Sound.Play("gunloadshell", __instance.transform.position);
+                return false;
+            }
             if (__instance.rounds <= 0) return false;
             var dropped = Utils.Create(expectedAmmoId, __instance.transform.position, 0f);
             if (dropped == null) return false;
             __instance.rounds--;
             dropped.AddComponent<FreshItemDrop>();
-            Sound.Play("gunloadshell", __instance.transform.position);
+            if (localOperator) Sound.Play("gunloadshell", __instance.transform.position);
             return false;
         }
 
@@ -402,6 +409,22 @@ public static class GunRackEjectPatch
             }
         }
         if (customAmmoId == null) return;
+
+        // W4：联机下退膛子弹只由主机生成（客户端本地 Instantiate 没有网络对象）。
+        if (WeaponExecution.IsMultiplayer)
+        {
+            __instance.roundInChamber = (GunScript.RoundInChamber)2; // 让原版跳过退弹段
+            if (!WeaponExecution.IsAuthority)
+            {
+                if (!WeaponMpSync.ReportRackEject(item, customAmmoId, __instance.transform.position))
+                    Plugin.Log.LogWarning($"[CaliberPatch] Rack eject report failed for '{item.id}'.");
+                return;
+            }
+            var networkGo = Utils.Create(customAmmoId, __instance.transform.position, 0f);
+            if (networkGo != null) networkGo.AddComponent<FreshItemDrop>();
+            Plugin.Log.LogInfo($"[CaliberPatch] Server spawned rack-eject round '{customAmmoId}' for '{item.id}'.");
+            return;
+        }
 
         // v3 W2：prefab 由弹药定义表决定。
         var basePrefabId = Core.Defs.AmmoBoxLookup.RoundTemplateId(customAmmoId);

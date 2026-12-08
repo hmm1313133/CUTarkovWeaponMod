@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
+## [未发布] v3 W3 配件规则 + W4 联机分层（进行中，未实机验证）
+
+> 目标环境不变。**本节全部内容只经过 Release 构建（0 错误 / 0 警告）与静态回归（279 通过 / 0 失败），
+> 联机语义未做双端实机验证。**
+
+### W4 联机分层
+
+- 传输收敛：`Runtime/Compat/TogetherTransport` 成为唯一传输，删除 `Framework/TogetherMpTransport.cs`
+  与 CUCoreLib `MultiplayerApi` 备用通道；注册重试 120 次后写 Error，会话缓存上限 16 并淘汰最旧。
+- 回调角色：新增 `Core/Rules/InvocationRules` + `Runtime/Invocation/Invocation`。
+  三种角色（本机 / 权威 / 重放）都落地状态；音效 / 提示只在本机操作者机器上播放；
+  世界物品创建与物品镜像销毁只在权威端。
+- 配件装卸：`AttachToGun` / `DetachCascade` / `DetachSingle` 改为角色感知单一路径，
+  客户端不再提前 return、主机不再替客机出声；`SuppressLocalInventoryDrop` 删除。
+- 装匣链路：新增 `Core/Rules/MagazineRules` 与 `Runtime/Compat/MagazineCombinePatch`，
+  处理 Together 接管 `Body.CombineItems` 之后 `GunScript.LoadMag` 不执行的问题
+  （匣型白名单、弹药盒、SKS 弹仓守卫、`magCapacity` / `currentMagId` 补齐、夹取弹量）。
+- 卸弹 / 退膛：表现按操作者分离；拉栓退膛改为客户端上报、主机校验口径后生成。
+- 地堡 / 守卫：读卡器、医疗包、装备箱、子弹箱、守卫掉落只在权威端执行，客户端发请求。
+- 开火：效果按 Together tracker 的持枪 Body 计算；加长枪管扳机拦截只对本机玩家生效。
+
+### 复核 W3 时修掉的问题
+
+- 开火时漏掉「瞄准进度 → 散布倍率」（所有枪散布回到基础值，准星却仍显示瞄准后的锥角），已恢复。
+- 删除每发子弹写日志的临时 `GunFireDiagnosticPatch`。
+- `AttachmentVisuals.Texture` 改为按 itemId 缓存（此前每次装卸泄漏贴图）。
+- `sks_a5_mag` 重新占 Magazine 槽（弹匣槽互斥此前失效）。
+- 图标 PPU 回归：约 38 个配件的背包图标与 4 个 AKM 后托的世界图标与 v2.1.0 不一致。
+  已从 HEAD 的 81 个 `*ItemSystem.cs` 逐项提取旧 PPI，写进 `AttachmentDefs.LegacyIconPpu`（88 项）
+  并统一写回注册图标与世界图标；静态测试逐项锁定。
+
+> 本节验证：Release 构建 0 错误 / 0 警告；静态回归 **280 通过 / 0 失败**；
+> 集成测试 16 通过 / 0 失败 / 1 跳过。联机语义仍未实机验证。
+
 ## [2.1.0] - 2026-11-29（架构对齐，进行中）
 
 > 目标环境：Casualties: Unknown **v1.0.2** / Unity 2022.3.62 / BepInEx 5.4.23.5 /

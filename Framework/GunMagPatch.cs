@@ -1,4 +1,5 @@
 using CUTarkovWeaponMod.Core;
+using CUTarkovWeaponMod.Core.Rules;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,35 +16,18 @@ namespace CUTarkovWeaponMod.Framework;
 
 public static class GunLoadMagPatch
 {
-    /// <summary>枪ID → 允许的弹匣ID 列表（支持一把枪多个弹匣）；卸载补丁复用同一份，避免两处各自维护</summary>
-    internal static readonly Dictionary<string, string[]> GunToMagMap = new(StringComparer.OrdinalIgnoreCase)
-    {
-        { "axmc", new[] { "axmc_mag" } },
-        { "dvl10", new[] { "dvl10_mag" } },
-        { "akm", new[] { "akm_mag", "x47mag" } },
-        { "deagle", new[] { "deagle_mag" } },
-        { "glock17", new[] { "glock17_mag", "bigstick_mag", "g50_mag" } },
-        { "m4a1", new[] { "m4a1_mag", "mag560" } },
-        { "p90", new[] { "p90_mag" } },
-        { "ump45", new[] { "ump45_mag" } },
-        { "rpd", new[] { "rpd_mag" } },
-        { "usp", new[] { "usp_mag" } },
-        { "vss", new[] { "vss_mag" } },
-        { "aa12", new[] { "aa12_mag" } },
-        { "sks", new[] { "sks_a5_mag" } },
-    };
+    /// <summary>
+    /// W4：枪 → 允许的弹匣白名单统一读 Core/Rules/MagazineRules，
+    /// 装匣 / 卸匣 / Body.CombineItems 补丁共用一份，不再各自维护。
+    /// </summary>
+    internal static bool IsCustomGun(string gunId) => MagazineRules.IsKnownGun(gunId);
 
     /// <summary>
     /// 取该枪的默认弹匣 ID（GunToMagMap 列表第一项）；未登记返回 null。
     /// 世界生成的枪只设 hasMag 时用它补 currentMagId，
     /// 否则 GunMagPatch.GetMagCapacity 返回 0 → HHS-1 查弹匣显示"空"、弹匣瞄准惩罚不生效。
     /// </summary>
-    public static string? GetDefaultMagId(string gunId)
-        => !string.IsNullOrEmpty(gunId)
-           && GunToMagMap.TryGetValue(gunId, out var mags)
-           && mags.Length > 0
-            ? mags[0]
-            : null;
+    public static string? GetDefaultMagId(string gunId) => MagazineRules.DefaultMagazine(gunId);
 
     /// <summary>自定义枪ID → magin音效文件名的映射</summary>
     private static readonly Dictionary<string, (string fileName, string gunDir)> MagInSoundMap = new(StringComparer.OrdinalIgnoreCase)
@@ -87,30 +71,21 @@ public static class GunLoadMagPatch
         }
 
         // === 弹匣处理 (AXMC/DVL-10) ===
-        if (GunToMagMap.ContainsKey(gunId))
+        if (MagazineRules.IsKnownGun(gunId))
         {
 
-        // 如果弹匣物品是 Magazine 类型，检查是否匹配允许的弹匣ID列表
+        // 如果弹匣物品是 Magazine 类型，按规则表校验（白名单 / 弹药盒 / SKS 弹仓守卫）
         if (ammo.itemType == AmmoScript.AmmoItemType.Magazine)
         {
             var ammoItem = ammo.GetComponent<Item>();
-            var allowedMags = GunToMagMap[gunId];
-
-            // 只允许列表内的弹匣装入
-            if (ammoItem == null || Array.IndexOf(allowedMags, ammoItem.id) < 0)
+            var decision = MagazineRules.ValidateLoad(gunId, ammoItem?.id ?? "",
+                SuppressorSystem.IsAttachmentInstalled(item, "sks_integral_mag"), __instance.hasMag);
+            if (!decision.Allowed)
             {
-                Plugin.Log.LogInfo($"[GunMagPatch] Blocked wrong magazine '{ammoItem?.id ?? "null"}' for gun '{gunId}', allowed [{string.Join(",", allowedMags)}].");
+                Plugin.Log.LogInfo($"[GunMagPatch] Blocked magazine '{ammoItem?.id ?? "null"}' for gun '{gunId}': {decision.Reason}.");
                 return false;
             }
-
-            // SKS 特定守卫：SKS 仍装有 10 发弹仓改件时，禁止装入 SKS-A5 弹匣
-            // （必须先卸下弹仓改件，枪才会变 Mag 模式，才能装弹匣）
-            if (gunId == "sks"
-                && SuppressorSystem.IsAttachmentInstalled(item, "sks_integral_mag"))
-            {
-                Plugin.Log.LogInfo($"[GunMagPatch] Blocked loading mag into SKS: 10-round integral mag still installed.");
-                return false;
-            }
+            if (ammoItem == null) return false; // 规则已拦下空 id，这里只是给编译器一个显式守卫
 
             // 对应弹匣可以装 — 执行自定义装弹匣逻辑（替代原方法）
             // GunToMagMap 中的枪必然是弹匣供弹，不额外检查 feedType
@@ -138,18 +113,21 @@ public static class GunLoadMagPatch
                 if (gunId == "sks")
                     GunVisualComposer.Rebuild(item);
 
-                // 播放自定义 magin 音效
-                if (MagInSoundMap.TryGetValue(gunId, out var soundInfo))
+                // 播放自定义 magin 音效（主机代客机执行时静音，见 MagazinePresentation）
+                if (!MagazinePresentation.Muted)
                 {
-                    var clip = GunMagSoundHelper.TryLoadSound(soundInfo.fileName, soundInfo.gunDir);
-                    if (clip != null)
-                        Sound.Play(clip, __instance.transform.position, false);
+                    if (MagInSoundMap.TryGetValue(gunId, out var soundInfo))
+                    {
+                        var clip = GunMagSoundHelper.TryLoadSound(soundInfo.fileName, soundInfo.gunDir);
+                        if (clip != null)
+                            Sound.Play(clip, __instance.transform.position, false);
+                        else
+                            Sound.Play("gunloadmag", __instance.transform.position);
+                    }
                     else
+                    {
                         Sound.Play("gunloadmag", __instance.transform.position);
-                }
-                else
-                {
-                    Sound.Play("gunloadmag", __instance.transform.position);
+                    }
                 }
                 // 多人客户端：销毁弹匣前先清掉 KrokMP 的本地槽位快照。
                 // 否则"弹匣从槽位移出/被销毁"会被 KrokMP 误判为"丢到地上"，
@@ -193,12 +171,6 @@ public static class GunLoadMagPatch
 [HarmonyPatch(typeof(GunScript), nameof(GunScript.UnloadMag))]
 public static class GunUnloadMagPatch
 {
-    /// <summary>
-    /// 枪ID → 允许的弹匣ID 列表：直接复用 GunLoadMagPatch 的那一份，
-    /// 避免两份完全相同的表各自维护（新增弹匣时曾漏改其中一份 → 格洛克加长弹匣口径映射缺失）。
-    /// </summary>
-    private static Dictionary<string, string[]> GunToMagMap => GunLoadMagPatch.GunToMagMap;
-
     /// <summary>自定义枪ID → magout音效文件名的映射</summary>
     private static readonly Dictionary<string, (string fileName, string gunDir)> MagOutSoundMap = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -227,7 +199,7 @@ public static class GunUnloadMagPatch
         if (item == null) return true;
 
         // 如果不是自定义枪，让原方法处理
-        if (!GunToMagMap.ContainsKey(item.id))
+        if (!MagazineRules.IsKnownGun(item.id))
             return true;
 
         if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
@@ -237,18 +209,21 @@ public static class GunUnloadMagPatch
             return false;
         }
 
-        // 播放自定义 magout 音效
-        if (MagOutSoundMap.TryGetValue(item.id, out var soundInfo))
+        // 播放自定义 magout 音效（主机代客机执行时静音，见 MagazinePresentation）
+        if (!MagazinePresentation.Muted)
         {
-            var clip = GunMagSoundHelper.TryLoadSound(soundInfo.fileName, soundInfo.gunDir);
-            if (clip != null)
-                Sound.Play(clip, __instance.transform.position, true);
+            if (MagOutSoundMap.TryGetValue(item.id, out var soundInfo))
+            {
+                var clip = GunMagSoundHelper.TryLoadSound(soundInfo.fileName, soundInfo.gunDir);
+                if (clip != null)
+                    Sound.Play(clip, __instance.transform.position, true);
+                else
+                    Sound.Play("gununloadmag", __instance.transform.position);
+            }
             else
+            {
                 Sound.Play("gununloadmag", __instance.transform.position);
-        }
-        else
-        {
-            Sound.Play("gununloadmag", __instance.transform.position);
+            }
         }
 
         __instance.hasMag = false;
@@ -257,7 +232,7 @@ public static class GunUnloadMagPatch
         var holder = __instance.GetComponent<GunAttachmentHolder>();
         var magId = (holder != null && !string.IsNullOrEmpty(holder.currentMagId))
             ? holder.currentMagId
-            : GunToMagMap[item.id][0];
+            : MagazineRules.DefaultMagazine(item.id) ?? "";
         if (holder != null)
         {
             holder.currentMagId = "";
@@ -416,6 +391,15 @@ public static class GunUnloadMagPatch
 
 
 
+
+/// <summary>
+/// W4：装匣 / 卸匣的本机表现开关。主机代客机执行（ServerLoadMagazine / ServerEjectMagazine）时
+/// 临时置 true，音效不再出现在主机屏幕上；单机与本机操作者不受影响。
+/// </summary>
+internal static class MagazinePresentation
+{
+    internal static bool Muted;
+}
 
 /// <summary>
 /// 弹匣音效加载辅助类。

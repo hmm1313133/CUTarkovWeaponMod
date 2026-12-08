@@ -8,6 +8,7 @@ using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
 using Newtonsoft.Json;
 using HarmonyLib;
+using CUTarkovWeaponMod.Runtime.Invocation;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 namespace CUTarkovWeaponMod.Framework;
@@ -332,21 +333,38 @@ public class RedCardReaderDevice : MonoBehaviour
                 return;
             }
 
-            var hits = Physics2D.OverlapCircleAll(transform.position, OpenRadius);
-            foreach (var hit in hits)
+            BuildingEntity? door = null;
+            foreach (var hit in Physics2D.OverlapCircleAll(transform.position, OpenRadius))
             {
                 if (hit == null) continue;
                 if (!hit.TryGetComponent<BuildingEntity>(out var building)) continue;
                 if (building.id != RedAreaBunker.RedDoorId) continue;
+                door = building;
+                break;
+            }
 
-                building.Backgroundify();
-                cardItem.SetCondition(Mathf.Clamp(cardItem.condition - 0.1f, 0f, 1f));
-                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
-                Plugin.Log.LogInfo($"[RedAreaBunker] Red keycard condition: {cardItem.condition:P}.");
+            if (door == null)
+            {
+                Sound.Play("beep", transform.position, false, true, null, 1f, 1f, false, false);
                 return;
             }
 
-            Sound.Play("beep", transform.position, false, true, null, 1f, 1f, false, false);
+            var newCondition = Mathf.Clamp(cardItem.condition - 0.1f, 0f, 1f);
+            var ctx = Invocation.Local();
+            if (ctx.SendsRequest)
+            {
+                // W4：客户端把开门作为请求发给主机（主机执行后广播回来），本机只做预测与表现。
+                cardItem.SetCondition(newCondition);
+                WeaponMpSync.ReportKeycardUse(cardItem, newCondition, door.transform.position, RedAreaBunker.RedDoorId);
+                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+                return;
+            }
+
+            door.Backgroundify();
+            cardItem.SetCondition(newCondition);
+            if (ctx.PlaysPresentation)
+                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+            Plugin.Log.LogInfo($"[RedAreaBunker] Red keycard condition: {cardItem.condition:P}.");
         }
         catch (Exception ex)
         {
@@ -360,6 +378,7 @@ public class EquipmentCrateDrop : MonoBehaviour
 {
     private BuildingEntity _building = null!;
     private bool _isQuitting;
+    private bool _handled;
 
     private void Awake()
     {
@@ -368,10 +387,31 @@ public class EquipmentCrateDrop : MonoBehaviour
 
     private void OnApplicationQuit() { _isQuitting = true; }
 
+    /// <summary>广播回来时标记为已处理，避免本机再次上报或重复掉落。</summary>
+    internal void MarkHandled() => _handled = true;
+
     private void OnDestroy()
     {
         if (_isQuitting) return;
-        if (_building == null || _building.health >= 0.5f) return;
+        if (_building == null || _building.health >= 0.5f || _handled) return;
+
+        var ctx = Invocation.Local();
+        if (ctx.SendsRequest)
+        {
+            // W4：掉落只由主机执行；客户端在建筑销毁时把请求发给主机。
+            _handled = true;
+            WeaponMpSync.ReportBunkerUse(transform.position, "equipmentcrate");
+            return;
+        }
+        _handled = true;
+        ExecuteAuthoritative(ctx.PlaysPresentation);
+    }
+
+    /// <summary>主机权威执行：从 4 个物资池中随机选 2~4 个池子掉落。</summary>
+    internal void ExecuteAuthoritative(bool playSound)
+    {
+        if (_handled) return;
+        _handled = true;
 
         try
         {
@@ -401,11 +441,11 @@ public class EquipmentCrateDrop : MonoBehaviour
                 go.AddComponent<FreshItemDrop>();
             }
 
-            Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+            if (playSound) Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
         }
         catch (Exception ex)
         {
-            Plugin.Log.LogWarning($"[RedAreaBunker] EquipmentCrateDrop.OnDestroy failed: {ex.Message}");
+            Plugin.Log.LogWarning($"[RedAreaBunker] EquipmentCrateDrop.ExecuteAuthoritative failed: {ex.Message}");
         }
     }
 
@@ -435,10 +475,30 @@ public class AmmoCrateDrop : MonoBehaviour
         _building = GetComponent<BuildingEntity>();
     }
 
+    /// <summary>广播回来时标记为已处理，避免本机再次上报或重复掉落。</summary>
+    internal void MarkHandled() => _opened = true;
+
     // 注意：此箱子只有玩家主动交互（UsableObject.OnUse）才会掉落。
     // 旧实现在 OnDestroy 里自动调用 OnUse()，换层/退场销毁世界时
     // 会把未开启的箱子变成 2 个满弹弹药盒（审查报告 4.3）。
     public void OnUse()
+    {
+        if (_opened) return;
+
+        var ctx = Invocation.Local();
+        if (ctx.SendsRequest)
+        {
+            // W4：掉落只由主机执行，客户端作为请求发给主机。
+            _opened = true;
+            WeaponMpSync.ReportBunkerUse(transform.position, "ammocrate");
+            return;
+        }
+
+        ExecuteAuthoritative(ctx.PlaysPresentation);
+    }
+
+    /// <summary>主机权威执行：掉落两个不同口径的满弹弹药盒并销毁建筑。</summary>
+    internal void ExecuteAuthoritative(bool playSound)
     {
         if (_opened) return;
 
@@ -468,13 +528,13 @@ public class AmmoCrateDrop : MonoBehaviour
                 go.AddComponent<FreshItemDrop>();
             }
 
-            Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+            if (playSound) Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
             _opened = true;
             _building.health = 0f;
         }
         catch (Exception ex)
         {
-            Plugin.Log.LogWarning($"[RedAreaBunker] AmmoCrateDrop.OnUse failed: {ex.Message}");
+            Plugin.Log.LogWarning($"[RedAreaBunker] AmmoCrateDrop.ExecuteAuthoritative failed: {ex.Message}");
         }
     }
 }

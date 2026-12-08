@@ -4,6 +4,7 @@ using System.Reflection;
 using BepInEx;
 using HarmonyLib;
 using TMPro;
+using CUTarkovWeaponMod.Runtime.Presentation;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,10 +32,7 @@ public static class Hhs1ZoomUiPatch
 
     // 倍率显示控制器缓存（同一把枪不重复 GetComponent；改装面板装卸后失效）
     private static int _cachedZoomGunId = int.MinValue;
-    private static Hhs1Controller? _cachedZoomHhs;
-    private static SpecterDrController? _cachedZoomSpec;
-    private static RazorHdController? _cachedZoomRazor;
-    private static Pm2Controller? _cachedZoomPm2;
+    private static Runtime.Presentation.AttachmentOpticController? _cachedZoom;
 
     public static void InvalidateZoomLabelCache() => _cachedZoomGunId = int.MinValue;
 
@@ -126,12 +124,12 @@ public static class Hhs1ZoomUiPatch
             bool isGun = handGun != null;
             bool HasSightAttachment(string id)
                 => handHolder != null && handHolder.attachmentIds != null && handHolder.attachmentIds.Contains(id);
-            bool hasHhs1 = isGun && HasSightAttachment(Hhs1ItemSystem.ItemKey);
-            bool hasSpecterDr = isGun && HasSightAttachment(SpecterDrItemSystem.ItemKey);
-            bool hasRazorHd = isGun && HasSightAttachment(RazorHdItemSystem.ItemKey);
-            bool hasPm2 = isGun && HasSightAttachment(Pm2ItemSystem.ItemKey);
-            bool hasTa01 = isGun && HasSightAttachment(Ta01nsnItemSystem.ItemKey);
-            bool hasMonstr = isGun && HasSightAttachment(Monstr2x32ItemSystem.ItemKey);
+            bool hasHhs1 = isGun && HasSightAttachment("hhs1");
+            bool hasSpecterDr = isGun && HasSightAttachment("specterdr");
+            bool hasRazorHd = isGun && HasSightAttachment("razorhd");
+            bool hasPm2 = isGun && HasSightAttachment("pm2");
+            bool hasTa01 = isGun && HasSightAttachment("ta01nsn");
+            bool hasMonstr = isGun && HasSightAttachment("monstr2x32");
             bool hasZoomSight = hasHhs1 || hasSpecterDr || hasRazorHd || hasPm2 || hasTa01 || hasMonstr;
 
             if (!isGun)
@@ -151,41 +149,11 @@ public static class Hhs1ZoomUiPatch
                 if (_cachedZoomGunId != handItem!.GetInstanceID())
                 {
                     _cachedZoomGunId = handItem.GetInstanceID();
-                    _cachedZoomHhs = handItem.GetComponent<Hhs1Controller>();
-                    _cachedZoomSpec = handItem.GetComponent<SpecterDrController>();
-                    _cachedZoomRazor = handItem.GetComponent<RazorHdController>();
-                    _cachedZoomPm2 = handItem.GetComponent<Pm2Controller>();
+                    _cachedZoom = handItem.GetComponent<Runtime.Presentation.AttachmentOpticController>();
                 }
 
-                string zoomLabel;
-                if (hasHhs1)
-                {
-                    zoomLabel = _cachedZoomHhs != null && _cachedZoomHhs.IsZoomed ? "3x" : "1x";
-                }
-                else if (hasSpecterDr)
-                {
-                    zoomLabel = _cachedZoomSpec != null && _cachedZoomSpec.IsZoomed ? "4x" : "1x";
-                }
-                else if (hasRazorHd)
-                {
-                    // Razor HD 三模式：1x / 3x / 6x（GetModeLabel 直接返回当前模式）
-                    zoomLabel = _cachedZoomRazor != null ? _cachedZoomRazor.GetModeLabel() : "1x";
-                }
-                else if (hasPm2)
-                {
-                    // PM II 四模式：1x / 3x / 6x / 8x
-                    zoomLabel = _cachedZoomPm2 != null ? _cachedZoomPm2.GetModeLabel() : "1x";
-                }
-                else if (hasTa01)
-                {
-                    // TA01NSN 单模式缩放：固定 4x，只有放大，无 off
-                    zoomLabel = "4x";
-                }
-                else // hasMonstr
-                {
-                    // Monstr 2x32 单模式缩放：固定 2x，只有放大，无 off
-                    zoomLabel = "2x";
-                }
+                string zoomLabel = hasTa01 ? "4x" : hasMonstr ? "2x"
+                    : _cachedZoom != null ? _cachedZoom.GetModeLabel() : "1x";
 
                 var zoomRoot = EnsureRoot(__instance.gunMenu.transform, ZoomTextObjectName,
                     __instance.gunSafeImage, 250f, 56f, 40f);

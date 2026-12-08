@@ -21,6 +21,7 @@ using CUCoreLib.Registries;
 using HarmonyLib;
 using UnityEngine;
 using CUTarkovWeaponMod.Core;
+using CUTarkovWeaponMod.Runtime.Compat;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -362,7 +363,7 @@ public static class WeaponDiagCommand
         }
         // 通道注册状态（late-load / 重试次数等）由静态字段原样导出，不硬编码字段名。
         DumpStaticState(g, typeof(WeaponMpSync));
-        DumpStaticState(g, typeof(TogetherMpTransport));
+        DumpStaticState(g, typeof(TogetherTransport));
     }
 
     // ---------------------------------------------------------------- 分组 7：存档 provider
@@ -411,7 +412,7 @@ public static class WeaponDiagCommand
         Line(g, "diagnostics.issues", WeaponDiagnostics.Issues.Count);
         foreach (var i in WeaponDiagnostics.Issues) Line(g, "issue", i);
         if (WeaponDiagnostics.Issues.Count > 0) _failures++;
-        DumpStaticState(g, typeof(WeaponRegistrar));
+        DumpStaticState(g, typeof(Core.WeaponDefinitionRegistrar));
     }
 
     // ---------------------------------------------------------------- 报告输出
