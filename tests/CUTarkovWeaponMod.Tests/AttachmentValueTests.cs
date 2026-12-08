@@ -333,7 +333,7 @@ internal static class AttachmentValueTests
         {
             Check.True(AttachmentRules.CanAttach("m4a1", "hexagonakm", Array.Empty<string>(), false).Allowed);
             Check.True(AttachmentRules.CanAttach("m4a1", "rotor43762", Array.Empty<string>(), false).Allowed);
-            Check.False(AttachmentRules.CanAttach("akm", "hexagonakm", Array.Empty<string>(), false).Allowed == false, "generic hexagon fits AKM");
+            Check.True(AttachmentRules.CanAttach("akm", "hexagonakm", Array.Empty<string>(), false).Allowed, "generic hexagon fits AKM");
             Check.True(AttachmentRules.CanAttach("sks", "dtk1", new[] { "wt0032_1" }, false).Allowed);
             Check.False(AttachmentRules.CanAttach("sks", "wt0032_1", new[] { "dtk1" }, false).Allowed);
             Check.True(AttachmentRules.CanAttach("axmc", "tsm338lm", new[] { "tmb338lm" }, false).Allowed);

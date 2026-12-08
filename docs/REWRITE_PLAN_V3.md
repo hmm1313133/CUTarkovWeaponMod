@@ -365,7 +365,10 @@ W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是
   `Runtime/Simulation/AttachmentConfiguration` 与 `AttachmentSimulation` 负责把这些定义应用到 Unity 实例。
   删除已迁移配件 / 夜视 / 耳机的独立 `*ItemSystem.cs` 与 `Core/WeaponRegistrar.cs`。
 - `FireEffectsPatch` 的逐件倍率分支改由 `BuildFirePlan` 汇总，并按旧分支顺序处理
-  音效选择、弹道 / 枪口偏移和恢复边界；`AimSystem` 读同一组定义。
+  音效选择与弹道 / 枪口偏移；`AimSystem` 读同一组定义。
+  **恢复边界与旧实现有一处有意差异**：旧代码的「加长枪管」分支无条件覆写 `barrelOriginal`，
+  加长枪管与任一其它消音器同装时会把已偏移的位置当成原位置保存，开火后弹道起点残留偏移；
+  现在只有 `hexagonakm` 保留该覆写怪癖（`LegacyBarrelRestoreOverwrite`），其余组合恢复到开火前位置。
   `GunVisualComposer` / `M4VisualComposer` 通过 `AttachmentVisualKind` 分派并统一读取贴图，
   但**视觉类别和像素偏移仍在合成器中**：W3 没有把所有几何偏移搬入定义表，不能声称这一点已完成。
 - 六个变倍瞄具共用 `AttachmentOpticController`，四个战术设备由定义驱动安装 / 拆卸和电量恢复；
@@ -518,6 +521,22 @@ W1 可以先做，与医疗 mod 等日志的时间并行，风险最低。W2 是
 
 **状态：W4 代码完成，自动检查通过；联机语义未实机验证，不宣称 W4 完成。**
 
+**W4 收尾：审计剩余小项（2026-12-08）**
+
+- m7：删除 `SuppressorSystem` 里 6 个已无引用的效果常量（真实值在 `AttachmentDefs`）与
+  `AttachmentVisuals.Sound`（无调用者）；`docs/GAMEPLAY_AUDIT.md` 的 G9 随之关闭。
+- m8：`GetBurstGunAngleDelta` 只是 `CalculateBurstGunAngleDelta` 的单行包装，已合并。
+- m9：`AttachmentOpticController.IsZoomed` 补括号（`_definition != null && (… || _mode > 0)`）；
+  `_mode > 0` 只在 `Attach` 成功后出现，可达状态下行为不变。
+- m10：`WeaponDefinitionRegistrar.ResolveFrequency` 的启动期 O(n²)（219 × 219 次分类比较）
+  改为注册前一次快照；分类权重只依赖静态表，与注册顺序无关。
+- m11：`WeaponItemSaveProvider` 的 hhs1 专用控制器恢复块删除，改由「变倍瞄具」通用循环覆盖；
+  `AttachmentValueTests` 一处双重否定断言改为 `Check.True`。
+- 头盔兼容：`gpnvg18` / `pvs31a` 的 `CompatibleHelmets` 不含 `6b47` **与 v2 的有效门控一致，不改**。
+  v2 里 `NightVisionController.IsCompatibleHelmetId` 用 `HighEndNvgHelmetIds`（不含 `6b47`）拦
+  `Body.WearWearable`；各 `*ItemSystem` 内含 `6b47` 的 `IsCompatibleHelmet` 是同一方法的另一个
+  Prefix，两个 Prefix 必须同时放行，因此 v2 实际同样不兼容。
+
 ## 七、风险
 
 | 风险 | 应对 |
@@ -558,3 +577,5 @@ W2 第一批提取时确认的注释 / 文案与代码不一致（**未修正行
 | box_55645fmj 图标文件名 | id 是 55645fmj | 文件名是 `boxof54539fmj.png`（旧代码与物品表一致的拼写，保留） |
 | 图标 PPU | 各 ItemSystem 手写 `Sprite.Create(..., 6f/7f/14f/16f/18f)` | 实际生效的是 `WeaponAssets.GetIcon` 的归一化 PPU（`WeaponCUCoreLibMode.ResolveIcon` 优先），只有背包穿戴图用 7 PPU |
 
+| gpnvg18 / pvs31a 头盔兼容 | 各 `*ItemSystem` 的 `CompatibleHelmets` 含 `6b47` | 有效门控是 `NightVisionController` 的 `HighEndNvgHelmetIds`（不含 `6b47`）；两个 Prefix 必须同时放行，以代码为准 |
+| 变倍瞄具档位文案 | `AttachmentOpticController.GetModeLabel()` 按 id 硬编码 1x / 3x / 4x / 6x / 8x | `pm2` 的 `ZoomFactors` 是 `{1, 4.5, 9, 12}`（FOV 系数，不是倍率），与文案不对应；v2 同样如此，本轮只记录、不改表现 |

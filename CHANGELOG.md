@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [未发布] v3 W3 配件规则 + W4 联机分层（进行中，未实机验证）
 
-> 目标环境不变。**本节全部内容只经过 Release 构建（0 错误 / 0 警告）与静态回归（279 通过 / 0 失败），
+> 目标环境不变。**本节全部内容只经过 Release 构建（0 错误 / 0 警告）与静态回归（280 通过 / 0 失败），
 > 联机语义未做双端实机验证。**
 
 ### W4 联机分层
@@ -32,6 +32,16 @@ All notable changes to this project will be documented in this file.
 - 图标 PPU 回归：约 38 个配件的背包图标与 4 个 AKM 后托的世界图标与 v2.1.0 不一致。
   已从 HEAD 的 81 个 `*ItemSystem.cs` 逐项提取旧 PPI，写进 `AttachmentDefs.LegacyIconPpu`（88 项）
   并统一写回注册图标与世界图标；静态测试逐项锁定。
+
+### W4 收尾（审计剩余小项）
+
+- 删除 `SuppressorSystem` 里 6 个已无引用的效果常量与 `AttachmentVisuals.Sound`（无调用者）。
+- `GetBurstGunAngleDelta` 单行包装合并进 `CalculateBurstGunAngleDelta`。
+- `AttachmentOpticController.IsZoomed` 补括号（可达状态下行为不变）。
+- `WeaponDefinitionRegistrar.ResolveFrequency` 启动期 O(n²) 改为注册前一次分类权重快照。
+- `WeaponItemSaveProvider` 删除 hhs1 专用控制器恢复块（已由「变倍瞄具」通用循环覆盖）。
+- 头盔兼容维持现状：`gpnvg18` / `pvs31a` 不兼容 `6b47`，与 v2 的有效门控一致。
+- 文档：计划文档补记加长枪管恢复边界的有意差异，附录 A 补两条「注释 / 文案与代码不一致」。
 
 > 本节验证：Release 构建 0 错误 / 0 警告；静态回归 **280 通过 / 0 失败**；
 > 集成测试 16 通过 / 0 失败 / 1 跳过。联机语义仍未实机验证。

@@ -30,13 +30,8 @@ namespace CUTarkovWeaponMod.Framework;
 /// </summary>
 public static class SuppressorSystem
 {
-    // ===== 效果参数（用户指定）=====
-    private const float LoudnessMult = 0.35f;          // -65%
-    private const float KnockBackMult = 0.985f;        // -1.5%
-    private const float ConditionLossMult = 1.10f;     // +10%
-    private const float SuppressorSpreadMult = 1.00f;   // 2026-11 重平衡：消音器不再降低精度（原 1.05）
-    private const float SuppressorBarrelRetreat = 0.35f; // 装消音器时弹道起点往后挪（单位，≈5px PPI14）
-    private const float LongBarrelMuzzleOffset = 1.14f; // 加长枪管时火光/弹道起点往右挪（单位，≈16px PPI14）
+    // 效果参数（倍率 / 枪口与弹道偏移 / 消音音效）已全部迁到 Core/Defs/AttachmentDefs，
+    // 本文件不再保留手写常量。
 
     private static AudioClip? _cachedSilencedSound;
 
@@ -1409,8 +1404,6 @@ public static class SuppressorSystem
         /// 并更新连发计数。前 6 发正常，第 7 发起偶尔向下。
         /// 返回偏移量供 Prefix 存到 State。
         /// </summary>
-        private static float GetBurstGunAngleDelta(Item gunItem, GunScript gun) => CalculateBurstGunAngleDelta(gunItem, gun);
-
         private static float CalculateBurstGunAngleDelta(Item gunItem, GunScript gun)
         {
             if (gunItem == null) return 0f;
@@ -1507,7 +1500,7 @@ public static class SuppressorSystem
                 // 只计算偏移量存到 __state，由 Postfix 在 Fire 之后覆盖 gunangle，
                 // 避免被原版 Fire 的 gunangle += knockBack*8 抵消。
                 // 必须设置 active=true，否则 Postfix 会因 !active 提前返回，连发偏移不生效。
-                __state.burstGunAngleDelta = GetBurstGunAngleDelta(gunItem, __instance);
+                __state.burstGunAngleDelta = CalculateBurstGunAngleDelta(gunItem, __instance);
                 if (__state.burstGunAngleDelta != 0f)
                     __state.active = true;
             }

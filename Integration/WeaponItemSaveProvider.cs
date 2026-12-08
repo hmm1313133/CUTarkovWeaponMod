@@ -252,14 +252,8 @@ public sealed class WeaponItemSaveProvider : IItemSaveProvider
             if (holder.attachmentIds != null && holder.attachmentIds.Contains("tbl"))
                 TblController.Attach(item);
         }
-        // MRS / EOTech 553 / HHS-1 不消耗电量：无电量字段需要恢复。
-        // 但 HHS-1 的倍率控制器（Hhs1Controller，负责按 O 切换 1x/3x）仍需在装有时挂上。
-        if (item.GetComponent<GunAttachmentHolder>() is { } zoomHolderPre
-            && zoomHolderPre.attachmentIds != null
-            && zoomHolderPre.attachmentIds.Contains("hhs1"))
-        {
-            Runtime.Presentation.AttachmentOpticController.Attach(item, "hhs1");
-        }
+        // MRS / EOTech 553 / HHS-1 不消耗电量：无电量字段需要恢复；倍率控制器由下面的
+        // 「变倍瞄具」通用循环统一挂载（hhs1 也在 AttachmentDefs.HasZoom 里），不再单独处理。
         // 无电池配件标记（战术灯卸下时不凭空补电池）
         var noBatteryToken = obj["noBattery"];
         if (noBatteryToken is JArray noBatteryArr)

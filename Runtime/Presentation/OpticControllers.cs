@@ -13,7 +13,9 @@ public sealed class AttachmentOpticController : MonoBehaviour
     private int _mode;
     private float _lastAppliedZoom;
 
-    public bool IsZoomed => _definition != null && _definition.ZoomFactors.Length == 1 || _mode > 0;
+    // 定义缺失时恒为 false。_mode > 0 只可能出现在 Attach 成功之后（此时 _definition 非空），
+    // 两种结合顺序在可达状态下等价，这里按意图补括号。
+    public bool IsZoomed => _definition != null && (_definition.ZoomFactors.Length == 1 || _mode > 0);
     public int Mode => _mode;
     public string ItemId => _definition?.Id ?? "";
     public float ZoomFactor => _definition == null ? 1f : _definition.ZoomFactors[Math.Min(_mode, _definition.ZoomFactors.Length - 1)];

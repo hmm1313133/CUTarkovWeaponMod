@@ -9,13 +9,6 @@ namespace CUTarkovWeaponMod.Runtime.Presentation;
 /// <summary>配件贴图的统一读取；定义层不引用 Unity。</summary>
 public static class AttachmentVisuals
 {
-    public static AudioClip? Sound(string relativePath)
-    {
-        var dir = Path.GetDirectoryName(typeof(AttachmentVisuals).Assembly.Location) ?? Paths.PluginPath;
-        return Framework.AudioClipCache.Get(Path.Combine(dir, "Framework", "Assets",
-            relativePath.Replace('/', Path.DirectorySeparatorChar)));
-    }
-
     public static Sprite? DvlSilencedGun(bool noMagazine) =>
         Core.WeaponAssets.GetIconAtPpuAndPivot(noMagazine ? "guns/dvl10/dvl10silenced_magout.png" : "guns/dvl10/dvl10silenced.png",
             "gun", 13.2f, new Vector2(0.30f, 0.5f));

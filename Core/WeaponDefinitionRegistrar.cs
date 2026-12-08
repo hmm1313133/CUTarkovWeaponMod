@@ -41,6 +41,7 @@ public static class WeaponDefinitionRegistrar
     public static Result RegisterAll()
     {
         var result = new Result();
+        _categoryWeightSums = null; // 每轮注册重新取一次分类权重快照
         using (ItemRegistry.BeginOwnerRegistration(WeaponIds.OwnerGuid))
         {
             foreach (var entry in WeaponItemDefs.All)
@@ -539,6 +540,29 @@ public static class WeaponDefinitionRegistrar
     private static string LootTuningCategory(string id, string registeredCategory) =>
         Framework.LootTuning.ResolveCategory(id, registeredCategory);
 
+    /// <summary>
+    /// 各分类的权重汇总。旧实现每注册一项就把 219 条 spec 遍历一遍（启动期 O(n²)，
+    /// 约 4.8 万次分类比较）；汇总只依赖 LootTuning 的静态表与 WeaponItemDefs 的静态定义，
+    /// 与注册顺序无关，因此在 RegisterAll 开头一次算好、整轮复用。
+    /// </summary>
+    private static Dictionary<string, float>? _categoryWeightSums;
+
+    private static Dictionary<string, float> CategoryWeightSums()
+    {
+        if (_categoryWeightSums != null) return _categoryWeightSums;
+        var sums = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        foreach (var spec in WeaponItems.All)
+        {
+            if (Framework.LootTuning.IsExcluded(spec.Id)) continue;
+            float weight = Framework.LootTuning.GetWeight(spec.Id);
+            if (weight <= 0f) continue;
+            string specCategory = Framework.LootTuning.ResolveCategory(spec.Id, RegisteredCategoryOf(spec.Id));
+            sums[specCategory] = sums.TryGetValue(specCategory, out var old) ? old + weight : weight;
+        }
+        _categoryWeightSums = sums;
+        return sums;
+    }
+
     private static float ResolveFrequency(string id, string category)
     {
         if (Framework.LootTuning.IsExcluded(id)) return 0f;
@@ -546,15 +570,7 @@ public static class WeaponDefinitionRegistrar
         if (weight <= 0f) return 0f;
 
         // 与旧 OnItemsSetup 相同：按分类汇总权重，把目标份额摊到每个物品。
-        float sum = 0f;
-        foreach (var spec in WeaponItems.All)
-        {
-            if (Framework.LootTuning.IsExcluded(spec.Id)) continue;
-            if (!string.Equals(Framework.LootTuning.ResolveCategory(spec.Id, RegisteredCategoryOf(spec.Id)),
-                    category, StringComparison.OrdinalIgnoreCase)) continue;
-            sum += Framework.LootTuning.GetWeight(spec.Id);
-        }
-
+        float sum = CategoryWeightSums().TryGetValue(category, out var cached) ? cached : 0f;
         return Framework.LootTuning.ResolveFrequency(id, category, sum);
     }
 

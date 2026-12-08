@@ -103,7 +103,7 @@
 | G5 | `Framework/SuppressorSystem.cs:2359` | 注释「未瞄准×2.5 / 瞄准满×1.0」与 `AimSystem` 实际 2.0~5.5 / 0.50~0.70 不符 | **A：fix-a**（仅注释） |
 | G6 | `Framework/Hhs1ZoomUiPatch.cs:17,60,266,334,429-434` | 渐隐硬编码 1 秒，`ShowHint(seconds)` 参数形同虚设 | **A：fix-a** |
 | G8 | `Framework/SuppressorSystem.cs:1132-1147` + `WeaponItemRegistration.cs:149-161` | 护木前提提示只列 3 个，实际 `HandguardSlotIds` 放行 12 个 | **A：fix-a**（改文案） |
-| G9 | `Framework/SuppressorSystem.cs:33,3342` | `SuppressorSpreadMult=1.00f` no-op 但注释仍写「精准度 -5%」 | **A：fix-a**（仅注释） |
+| G9 | `Framework/SuppressorSystem.cs`（旧 :33） | `SuppressorSpreadMult=1.00f` no-op 但注释仍写「精准度 -5%」 | **已关闭**：常量与注释已随 W3 数据化删除，真实值在 `Core/Defs/AttachmentDefs` |
 | G10 | `Framework/Hhs1ZoomUiPatch.cs:296` | `ShowHint` 占用 `_ammoShowUntil`，拦截提示期间「检查弹匣」按钮被误锁 | **A：fix-a** |
 | G11 | `Framework/AimSystem.cs:212-213,304-305` | 缓存满 256 整体 `Clear()` 清空正在瞄准的枪进度 | **A：fix-a** |
 | G12 | `Framework/GunMagPatch.cs:2617-2618,2724` + `AA12ItemSystem.cs:22,71` | 装/卸弹匣补丁对 `feedType` 守卫口径相反，注释与实现矛盾 | **B：需实机**（供弹方式判定） |
