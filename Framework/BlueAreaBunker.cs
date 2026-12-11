@@ -8,10 +8,9 @@ using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
 using Newtonsoft.Json;
 using HarmonyLib;
+using CUTarkovWeaponMod.Runtime.Invocation;
 using UnityEngine;
 using UnityEngine.Tilemaps;
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -29,8 +28,11 @@ public static class BlueAreaBunker
     public static float Snu06BagFloorOffset = 0f;
     public static float AutoMedFloorOffset = 1.5f;
 
-    public static Sprite AutoMedNormalSprite;
-    public static Sprite AutoMedCoolingSprite;
+    public static Sprite? AutoMedNormalSprite;
+    public static Sprite? AutoMedCoolingSprite;
+
+    /// <summary>医疗 mod 的插件 GUID：SMU06 包里的掉落只有装了医疗 mod 才生成。</summary>
+    public const string MedicalModGuid = "com.yourname.cu.tarkovmedicalmod";
 
     public static readonly string[] MedicalItemIds =
     {
@@ -42,12 +44,44 @@ public static class BlueAreaBunker
         "cu_morphine", "adrenaline", "zagustin", "propital", "sj12", "sj6", "mule", "etg_c", "blueblood",
     };
 
+    // 新版事实：StructureRegistry.RegisterFromJson 首行有 ContentReloadSession.AssertNotActive，
+    // 重复调用会重复注册；幂等守卫（对应医疗 v0.5.0 注册隔离）。
+    private static bool _registered;
+
+    // 按子项幂等：每个 RegisterXxx() 各自的成功标志，失败只影响未完成子项，不整体复位重跑（High）。
+    private static bool _doorAndReaderRegistered;
+    private static bool _smu06BagsRegistered;
+    private static bool _autoMedRegistered;
+    private static bool _structureRegistered;
+
     public static void Register()
     {
-        RegisterBlueDoorAndReader();
-        RegisterSmu06Bags();
-        RegisterAutoMedSystem();
-        RegisterBlueAreaStructure();
+        if (_registered) return;
+
+        // 依次调用；每个子项成功后才置位，失败只留该子项未完成，下次 Register() 只补未完成的。
+        if (!_doorAndReaderRegistered) _doorAndReaderRegistered = TryRegisterStep("door & reader", RegisterBlueDoorAndReader);
+        if (!_smu06BagsRegistered) _smu06BagsRegistered = TryRegisterStep("SMU06 bags", RegisterSmu06Bags);
+        if (!_autoMedRegistered) _autoMedRegistered = TryRegisterStep("auto med system", RegisterAutoMedSystem);
+        if (!_structureRegistered) _structureRegistered = TryRegisterStep("structure", RegisterBlueAreaStructure);
+
+        // 全部子项完成才置「全部完成」快捷标志，后续 Register() 直接返回。
+        if (_doorAndReaderRegistered && _smu06BagsRegistered && _autoMedRegistered && _structureRegistered)
+            _registered = true;
+    }
+
+    /// <summary>单个注册子项：成功返回 true 并置位，失败仅记日志、不复位其它子项。</summary>
+    private static bool TryRegisterStep(string label, Action step)
+    {
+        try
+        {
+            step();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[BlueAreaBunker] Register step '{label}' failed (target '{BunkerId}'): {ex}");
+            return false;
+        }
     }
 
     private static void RegisterBlueDoorAndReader()
@@ -272,12 +306,12 @@ public static class BlueAreaBunker
         Plugin.Log.LogInfo($"[BlueAreaBunker] Registered structure '{BunkerId}': {ok}");
     }
 
-    private static Sprite LoadSprite(string name)
+    private static Sprite? LoadSprite(string name)
     {
         return LoadSpriteWithPpu(name, 0f);
     }
 
-    private static Sprite LoadSpriteWithPpu(string name, float ppuOverride)
+    private static Sprite? LoadSpriteWithPpu(string name, float ppuOverride)
     {
         try
         {
@@ -320,21 +354,40 @@ public class BlueCardReaderDevice : MonoBehaviour
                 return;
             }
 
-            var hits = Physics2D.OverlapCircleAll(transform.position, OpenRadius);
-            foreach (var hit in hits)
+            BuildingEntity? door = null;
+            foreach (var hit in Physics2D.OverlapCircleAll(transform.position, OpenRadius))
             {
                 if (hit == null) continue;
                 if (!hit.TryGetComponent<BuildingEntity>(out var building)) continue;
                 if (building.id != BlueAreaBunker.BlueDoorId) continue;
+                door = building;
+                break;
+            }
 
-                building.Backgroundify();
-                cardItem.SetCondition(Mathf.Clamp(cardItem.condition - 0.05f, 0f, 1f));
-                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
-                Plugin.Log.LogInfo($"[BlueAreaBunker] Blue area keycard condition: {cardItem.condition:P}.");
+            if (door == null)
+            {
+                Sound.Play("beep", transform.position, false, true, null, 1f, 1f, false, false);
                 return;
             }
 
-            Sound.Play("beep", transform.position, false, true, null, 1f, 1f, false, false);
+            // 与 BlueAreaKeycardItemSystem.cs:17 描述「每次使用损耗 2%（50 次）」及武器室/红卡一致：
+            // 旧值 0.05f(5%/20 次) 与描述矛盾，改为 0.02f（Medium）。
+            var newCondition = Mathf.Clamp(cardItem.condition - 0.02f, 0f, 1f);
+            var ctx = Invocation.Local();
+            if (ctx.SendsRequest)
+            {
+                // W4：客户端把开门作为请求发给主机（主机执行后广播回来），本机只做预测与表现。
+                cardItem.SetCondition(newCondition);
+                WeaponMpSync.ReportKeycardUse(cardItem, newCondition, door.transform.position, BlueAreaBunker.BlueDoorId);
+                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+                return;
+            }
+
+            door.Backgroundify();
+            cardItem.SetCondition(newCondition);
+            if (ctx.PlaysPresentation)
+                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+            Plugin.Log.LogInfo($"[BlueAreaBunker] Blue area keycard condition: {cardItem.condition:P}.");
         }
         catch (Exception ex)
         {
@@ -346,18 +399,55 @@ public class BlueCardReaderDevice : MonoBehaviour
 /// <summary>SMU06 医疗包：右键开启，掉落 2~3 药品和 2~4 针剂。</summary>
 public class SMU06BagDrop : MonoBehaviour
 {
-    private BuildingEntity _building;
+    private BuildingEntity _building = null!;
+    private bool _handled;
 
     private void Awake()
     {
         _building = GetComponent<BuildingEntity>();
     }
 
+    /// <summary>广播回来时标记为已处理，避免本机再次上报或重复掉落。</summary>
+    internal void MarkHandled() => _handled = true;
+
     public void OnUse()
     {
         try
         {
-            if (_building == null) return;
+            if (_building == null || _handled) return;
+            var ctx = Invocation.Local();
+            if (ctx.SendsRequest)
+            {
+                // W4：掉落只由主机执行，客户端作为请求发给主机。
+                _handled = true;
+                WeaponMpSync.ReportBunkerUse(transform.position, "smu06");
+                return;
+            }
+            _handled = true;
+            ExecuteAuthoritative(ctx.PlaysPresentation);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[BlueAreaBunker] SMU06BagDrop.OnUse failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>主机权威执行：生成掉落并销毁建筑。表现按 playSound 决定。</summary>
+    internal void ExecuteAuthoritative(bool playSound)
+    {
+        try
+        {
+            if (_building == null || _handled) return;
+            _handled = true;
+
+            // v3 W1：这个包只掉医疗 mod 的物品。武器 mod 可以单独安装，没装医疗 mod 时不生成
+            // （原版 Utils.Create 对未知 id 会实例化空对象并报错）。
+            if (!BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(BlueAreaBunker.MedicalModGuid))
+            {
+                _building.health = 0f;
+                Plugin.Log.LogInfo("[BlueAreaBunker] SMU06 bag opened: medical mod not installed, no drops.");
+                return;
+            }
 
             int medCount = UnityEngine.Random.Range(2, 4);
             int injectorCount = UnityEngine.Random.Range(2, 5);
@@ -367,11 +457,12 @@ public class SMU06BagDrop : MonoBehaviour
                 SpawnDrop(BlueAreaBunker.InjectorItemIds[UnityEngine.Random.Range(0, BlueAreaBunker.InjectorItemIds.Length)]);
 
             _building.health = 0f;
+            if (playSound) Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
             Plugin.Log.LogInfo($"[BlueAreaBunker] SMU06 bag opened: {medCount} meds, {injectorCount} injectors.");
         }
         catch (Exception ex)
         {
-            Plugin.Log.LogWarning($"[BlueAreaBunker] SMU06BagDrop.OnUse failed: {ex.Message}");
+            Plugin.Log.LogWarning($"[BlueAreaBunker] SMU06BagDrop.ExecuteAuthoritative failed: {ex.Message}");
         }
     }
 
@@ -412,7 +503,7 @@ public class BlueBagOptionalCuller : MonoBehaviour
 public class AutoMedSystemDevice : MonoBehaviour
 {
     private float _nextUseTime = -1f;
-    private SpriteRenderer _spriteRenderer;
+    private SpriteRenderer _spriteRenderer = null!;
 
     private void Awake()
     {
@@ -483,12 +574,12 @@ public static class BlueAreaBackgroundPatch
 {
     public const int LimestoneBlockId = 19;
 
-    private static GameObject _template;
-    private static Sprite _customBackground;
+    private static GameObject? _template;
+    private static Sprite? _customBackground;
     private static bool _customBackgroundLoaded;
-    private static Sprite _customBackgroundDirty;
+    private static Sprite? _customBackgroundDirty;
     private static bool _customBackgroundDirtyLoaded;
-    private static Sprite _stripSprite;
+    private static Sprite? _stripSprite;
     private static bool _stripSpriteLoaded;
     private static int _backgroundTileCount;
 
@@ -525,7 +616,7 @@ public static class BlueAreaBackgroundPatch
         return false;
     }
 
-    private static void SpawnBlueStrip(Vector2 position, Transform parent)
+    private static void SpawnBlueStrip(Vector2 position, Transform? parent)
     {
         try
         {
@@ -548,7 +639,7 @@ public static class BlueAreaBackgroundPatch
         }
     }
 
-    private static Sprite GetStripSprite()
+    private static Sprite? GetStripSprite()
     {
         if (!_stripSpriteLoaded)
         {
@@ -578,7 +669,7 @@ public static class BlueAreaBackgroundPatch
         return h % 10 < 3 ? dirty : clean;
     }
 
-    private static Sprite LoadCustomSprite(string folder, string name)
+    private static Sprite? LoadCustomSprite(string folder, string name)
     {
         try
         {

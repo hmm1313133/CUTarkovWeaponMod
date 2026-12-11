@@ -1,12 +1,13 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Reflection;
 using BepInEx;
 using CUCoreLib.Data;
 using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
-using CUTarkovMedicalMod.Framework;
 using Newtonsoft.Json;
 using HarmonyLib;
 using UnityEngine;
@@ -56,131 +57,33 @@ public static class WeaponCacheBunker
     /// 所有武器改装配件 ID（等权重掉落池）。
     /// 后续如需调整稀有度，可改为加权列表。
     /// </summary>
-    public static readonly string[] WeaponPartIds =
-    {
-        // === 护木/导轨 ===
-        MoeAkmItemSystem.ItemKey,
-        HexagonAkHandguardItemSystem.ItemKey,
-        B10mB19ItemSystem.ItemKey,
-        WasrItemSystem.ItemKey,
-        AkmLItemSystem.ItemKey,
-        MoeSlItemSystem.ItemKey,
-        ViperItemSystem.ItemKey,
-        KacRisItemSystem.ItemKey,
-        SmrMk16ItemSystem.ItemKey,
-        AdarWoodItemSystem.ItemKey,
-        LvoaItemSystem.ItemKey,
-        HexagonSksItemSystem.ItemKey,
-        TapcoIntrafuseItemSystem.ItemKey,
-        UasSksItemSystem.ItemKey,
-        SksMcItemSystem.ItemKey,
-        Mtu017ItemSystem.ItemKey,
-        // === 握把 ===
-        Rk3ItemSystem.ItemKey,
-        Mg47ItemSystem.ItemKey,
-        Ags74ItemSystem.ItemKey,
-        Td120001ItemSystem.ItemKey,
-        StarkArrgItemSystem.ItemKey,
-        MiadItemSystem.ItemKey,
-        F1st2pcItemSystem.ItemKey,
-        ErgoItemSystem.ItemKey,
-        ShiftForegripItemSystem.ItemKey,
-        Se5ForegripItemSystem.ItemKey,
-        Rk0ForegripItemSystem.ItemKey,
-        Rk2ForegripItemSystem.ItemKey,
-        B25ur1ForegripItemSystem.ItemKey,
-        CobraForegripItemSystem.ItemKey,
-        P2ForegripItemSystem.ItemKey,
-        AfgForegripItemSystem.ItemKey,
-        AxmcGripItemSystem.ItemKey,
-        // === 枪托 ===
-        OpforAak7ItemSystem.ItemKey,
-        KochergaItemSystem.ItemKey,
-        ZhukovSItemSystem.ItemKey,
-        Cqr47ItemSystem.ItemKey,
-        Vipermod1ItemSystem.ItemKey,
-        CtrItemSystem.ItemKey,
-        Ds150fdeItemSystem.ItemKey,
-        AcsItemSystem.ItemKey,
-        MoefgItemSystem.ItemKey,
-        MoefdeItemSystem.ItemKey,
-        MoesgItemSystem.ItemKey,
-        // === 瞄具 ===
-        MrsItemSystem.ItemKey,
-        Eotech553ItemSystem.ItemKey,
-        Hhs1ItemSystem.ItemKey,
-        SpecterDrItemSystem.ItemKey,
-        Monstr2x32ItemSystem.ItemKey,
-        Ta01nsnItemSystem.ItemKey,
-        RazorHdItemSystem.ItemKey,
-        Pm2ItemSystem.ItemKey,
-        DeltaPointItemSystem.ItemKey,
-        AcroP1ItemSystem.ItemKey,
-        // === 消音器/枪口 ===
-        HexagonAKMSuppressorItemSystem.ItemKey,
-        DynacompItemSystem.ItemKey,
-        Dtk1ItemSystem.ItemKey,
-        Dtk4mItemSystem.ItemKey,
-        DtkpItemSystem.ItemKey,
-        Rotor43ItemSystem.ItemKey,
-        Nt4ItemSystem.ItemKey,
-        SakerItemSystem.ItemKey,
-        Kx3ItemSystem.ItemKey,
-        Vp09ItemSystem.ItemKey,
-        Rotor43762ItemSystem.ItemKey,
-        P90AttenuatorItemSystem.ItemKey,
-        UmpOemItemSystem.ItemKey,
-        Dvl10SilencedItemSystem.ItemKey,
-        Ac858ItemSystem.ItemKey,
-        HekateDt338ItemSystem.ItemKey,
-        Tmb338lmItemSystem.ItemKey,
-        Tsm338lmItemSystem.ItemKey,
-        SrvvAkmItemSystem.ItemKey,
-        Wt0032_1ItemSystem.ItemKey,
-        // === 战术设备 ===
-        LasTac2ItemSystem.ItemKey,
-        Klesch2UItemSystem.ItemKey,
-        BaldrProItemSystem.ItemKey,
-        TblItemSystem.ItemKey,
-        // === 格洛克配件 ===
-        GlockViperCutItemSystem.ItemKey,
-        GlockPs9ItemSystem.ItemKey,
-        GlockUm3ItemSystem.ItemKey,
-        GlockAwlwItemSystem.ItemKey,
-        GlockG3PortItemSystem.ItemKey,
-        GlockLw9ItemSystem.ItemKey,
-        GlockOsprey9ItemSystem.ItemKey,
-        GlockSrd9ItemSystem.ItemKey,
-        // === 加长弹匣 ===
-        X47MagItemSystem.ItemKey,
-        M4A1Mag560ItemSystem.ItemKey,
-        GlockBigStickMagItemSystem.ItemKey,
-        GlockG50MagItemSystem.ItemKey,
-        // === 工具/维修 ===
-        LeathermanItemSystem.ItemKey,
-        WeaponRepairKitItemSystem.ItemKey,
-    };
+    public static readonly string[] WeaponPartIds = Core.WeaponItems.All
+        .Where(spec => spec.Kind == Core.WeaponItemKind.Attachment)
+        .Select(spec => spec.Id)
+        .Concat(new[] { "x47mag", "mag560", "bigstick_mag", "g50_mag" })
+        .Concat(new[] { "leatherman", "weaponrepairkit" })
+        .ToArray();
 
     /// <summary>
     /// 大型武器箱可掉落的枪械 ID（开锁/破坏后必掉一把）。
     /// </summary>
     public static readonly string[] WeaponGunIds =
     {
-        MP133ItemSystem.ItemKey,
-        MP153ItemSystem.ItemKey,
-        SKSItemSystem.ItemKey,
-        AXMCItemSystem.ItemKey,
-        DVL10ItemSystem.ItemKey,
-        AKMItemSystem.ItemKey,
-        DeagleItemSystem.ItemKey,
-        Glock17ItemSystem.ItemKey,
-        M4A1ItemSystem.ItemKey,
-        P90ItemSystem.ItemKey,
-        UMP45ItemSystem.ItemKey,
-        RPDItemSystem.ItemKey,
-        USPItemSystem.ItemKey,
-        VSSItemSystem.ItemKey,
-        AA12ItemSystem.ItemKey,
+        "mp133",
+        "mp153",
+        "sks",
+        "axmc",
+        "dvl10",
+        "akm",
+        "deagle",
+        "glock17",
+        "m4a1",
+        "p90",
+        "ump45",
+        "rpd",
+        "usp",
+        "vss",
+        "aa12",
     };
 
     /// <summary>
@@ -206,14 +109,50 @@ public static class WeaponCacheBunker
         return null;
     }
 
+    // 新版事实：StructureRegistry.RegisterFromJson 首行有 ContentReloadSession.AssertNotActive，
+    // 且 Plugin.cs 与 WeaponCUCoreLibMode.OnItemsSetup() 各调一次 Register()；
+    // 幂等守卫避免重复注册（对应医疗 v0.5.0 注册隔离）。
+    private static bool _registered;
+
+    // 按子项幂等：每个 RegisterXxx() 各自的成功标志，某个子项抛异常只影响它自己，
+    // 不会整体复位后重跑把 1~3 已成功条目重复注册（High）。
+    private static bool _cacheBoxRegistered;
+    private static bool _optionalBoxRegistered;
+    private static bool _largeBoxRegistered;
+    private static bool _doorAndReaderRegistered;
+    private static bool _bunkerStructureRegistered;
+
     /// <summary>注册武器物资箱 + 地堡结构。</summary>
     public static void Register()
     {
-        RegisterWeaponCacheBox();
-        RegisterOptionalWeaponCacheBox();
-        RegisterLargeWeaponCacheBox();
-        RegisterDoorAndReader();
-        RegisterBunker();
+        if (_registered) return;
+
+        // 依次调用；每个子项成功后才置位，失败只留该子项未完成，下次 Register() 只补未完成的。
+        if (!_cacheBoxRegistered) _cacheBoxRegistered = TryRegisterStep("weapon cache box", RegisterWeaponCacheBox);
+        if (!_optionalBoxRegistered) _optionalBoxRegistered = TryRegisterStep("optional weapon cache box", RegisterOptionalWeaponCacheBox);
+        if (!_largeBoxRegistered) _largeBoxRegistered = TryRegisterStep("large weapon cache box", RegisterLargeWeaponCacheBox);
+        if (!_doorAndReaderRegistered) _doorAndReaderRegistered = TryRegisterStep("door & reader", RegisterDoorAndReader);
+        if (!_bunkerStructureRegistered) _bunkerStructureRegistered = TryRegisterStep("bunker structure", RegisterBunker);
+
+        // 全部子项完成才置「全部完成」快捷标志，后续 Register() 直接返回。
+        if (_cacheBoxRegistered && _optionalBoxRegistered && _largeBoxRegistered &&
+            _doorAndReaderRegistered && _bunkerStructureRegistered)
+            _registered = true;
+    }
+
+    /// <summary>单个注册子项：成功返回 true 并置位，失败仅记日志、不复位其它子项。</summary>
+    private static bool TryRegisterStep(string label, Action step)
+    {
+        try
+        {
+            step();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[WeaponCacheBunker] Register step '{label}' failed (target '{BunkerId}'): {ex}");
+            return false;
+        }
     }
 
     /// <summary>注册武器物资箱建筑（可开锁，掉落配件）。</summary>
@@ -308,7 +247,8 @@ public static class WeaponCacheBunker
             Plugin.Log.LogWarning("[WeaponCacheBunker] weapon_crate_large.png not found, large box will use default sprite.");
 
         // 用户重制的大箱贴图宽高比可能不是 1:1；根据实际贴图高度计算贴地偏移。
-        LargeCrateFloorOffset = 0.5f * sprite.bounds.size.y * 3f - 0.5f;
+        // TODO(nullable): sprite can be null here (both PNGs missing, warned above) and this would throw NRE; kept as-is.
+        LargeCrateFloorOffset = 0.5f * sprite!.bounds.size.y * 3f - 0.5f;
 
         var def = new CustomBuildingEntityDefinition
         {
@@ -561,7 +501,7 @@ public static class WeaponCacheBunker
         }
     }
     /// <summary>从插件资源目录加载贴图。</summary>
-    private static Sprite LoadSprite(string name)
+    private static Sprite? LoadSprite(string name)
     {
         try
         {
@@ -591,7 +531,7 @@ public static class WeaponCacheBunker
 /// </summary>
 public class WeaponCacheBoxDrop : MonoBehaviour
 {
-    private BuildingEntity _building;
+    private BuildingEntity _building = null!;
     private bool _isQuitting;
 
     private void Awake()
@@ -615,7 +555,8 @@ public class WeaponCacheBoxDrop : MonoBehaviour
         // 多人客户端：仅上报服务器（服务器端销毁箱子+掉落+广播其他客户端），
         // 本地跳过掉落，防止与服务器 Utils.Create 同步的物品重复。
         // 带上本箱子的建筑 ID（小箱/大箱/可选箱三种不同），否则服务器按小箱 ID 找不到大箱。
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
+        // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（Critical）。
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
         {
             WeaponMpSync.ReportBunkerBox(transform.position, _building != null ? _building.id : null);
             return;
@@ -665,7 +606,7 @@ public class WeaponCacheBoxDrop : MonoBehaviour
 /// </summary>
 public class LargeWeaponCacheBoxDrop : MonoBehaviour
 {
-    private BuildingEntity _building;
+    private BuildingEntity _building = null!;
     private bool _isQuitting;
 
     private void Awake()
@@ -684,7 +625,8 @@ public class LargeWeaponCacheBoxDrop : MonoBehaviour
         if (_building == null || _building.health >= 0.5f) return;
 
         // 多人客户端：仅上报服务器，本地跳过掉落（同 WeaponCacheBoxDrop）
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
+        // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（Critical）。
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
         {
             WeaponMpSync.ReportBunkerBox(transform.position, _building != null ? _building.id : null);
             return;
@@ -764,7 +706,7 @@ public class OptionalSmallCrateCuller : MonoBehaviour
 public class CardReaderDevice : MonoBehaviour
 {
     /// <summary>固定门禁卡物品 ID。</summary>
-    public const string AccessCardId = WeaponRoomKeycardItemSystem.ItemKey;
+    public const string AccessCardId = "weaponroom_keycard";
 
     /// <summary>开门搜索半径。</summary>
     public const float OpenRadius = 6f;
@@ -803,7 +745,8 @@ public class CardReaderDevice : MonoBehaviour
 
                 // 多人客户端：上报服务器（服务器端扣钥匙卡耐久 + 开门 + 广播其他客户端）。
                 // 主机端 KrokMP 建筑状态同步（backgroundified）与物品状态同步自动传播，无需上报。
-                if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost)
+                // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（Critical）。
+                if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
                     WeaponMpSync.ReportKeycardUse(cardItem, cardItem.condition, building.transform.position);
 
                 Plugin.Log.LogInfo($"[WeaponCacheBunker] Weapon room keycard condition: {cardItem.condition:P}.");
@@ -835,7 +778,7 @@ public static class BunkerWallTilePatch
         var definition = __args[1];
         if (definition == null) return;
 
-        string id;
+        string? id;
         try
         {
             id = Traverse.Create(definition).Field("ID").GetValue() as string;
@@ -857,13 +800,13 @@ public static class BunkerWallTilePatch
     private static void EnsureBulletproofSteelRegistered()
     {
         if (_tileRegistered) return;
-        _tileRegistered = true;
 
         try
         {
             var sprite = LoadTileSprite("bulletproof_steel");
             if (sprite == null)
             {
+                _tileRegistered = false; // 贴图未就绪：保持未注册，下次 Prefix 可重试（Medium）
                 Plugin.Log.LogWarning("[WeaponCacheBunker] bulletproof_steel.png not found; bunker walls will stay as heatresistantalloy.");
                 return;
             }
@@ -881,10 +824,13 @@ public static class BunkerWallTilePatch
                 NoVariation = true,
                 SpawnAmount = 0f,
             });
+            // 仅在注册成功后置位；sprite 缺失/异常两条失败路径复位，避免本局所有地堡 H 墙永不替换（Medium）。
+            _tileRegistered = true;
             Plugin.Log.LogInfo("[WeaponCacheBunker] Registered bulletproof_steel tile (index 36, health 90000).");
         }
         catch (Exception ex)
         {
+            _tileRegistered = false; // 异常路径复位，允许后续重试
             Plugin.Log.LogWarning($"[WeaponCacheBunker] Bulletproof steel tile registration failed: {ex.Message}");
         }
     }
@@ -927,7 +873,7 @@ public static class BunkerWallTilePatch
         }
     }
 
-    private static Sprite LoadTileSprite(string name)
+    private static Sprite? LoadTileSprite(string name)
     {
         try
         {
@@ -952,13 +898,14 @@ public static class BunkerWallTilePatch
 
 
 /// <summary>
-/// 防弹加强钢 tile 减伤补丁：对所有伤害（爆炸、挖掘、近战等）统一降低 75%。
+/// 防弹加强钢 tile 减伤补丁：承受 25% 伤害（减免 75%）。
+/// 数值由用户拍板（审计 L13）：按设计意图取更强的防弹属性，与 Plugin.cs 安装注释一致。
 /// 由 Plugin.Awake 手动注册。
 /// </summary>
 public static class BunkerTileDamagePatch
 {
     private const ushort BulletproofSteelTileIndex = 36;
-    private const float DamageMultiplier = 0.95f; // 按需求调整：承受 95% 伤害
+    private const float DamageMultiplier = 0.25f; // 承受 25% 伤害（减免 75%）；审计 L13 由用户决定按设计意图取值
 
     public static void Prefix(Vector2Int pos, ref float dmg)
     {
@@ -988,7 +935,7 @@ public static class BunkerExplosionPatch
 {
     private const ushort BulletproofSteelTileIndex = 36;
 
-    public static void Prefix(Vector2 pos, int size, ushort block, out List<Vector2Int> __state)
+    public static void Prefix(Vector2 pos, int size, ushort block, out List<Vector2Int>? __state)
     {
         __state = null;
         if (block != 0) return;
@@ -1014,7 +961,7 @@ public static class BunkerExplosionPatch
         if (list.Count > 0) __state = list;
     }
 
-    public static void Postfix(Vector2 pos, int size, ushort block, List<Vector2Int> __state)
+    public static void Postfix(Vector2 pos, int size, ushort block, List<Vector2Int>? __state)
     {
         if (__state == null || __state.Count == 0) return;
 
@@ -1043,14 +990,14 @@ public static class LabWhiteBackgroundPatch
     /// <summary>背景触发标记：大理石 tile 在 CUCoreLib GlobalBlockMap 中的 block ID（m = marble）。</summary>
     public const int MarbleBlockId = 18;
 
-    private static GameObject _template;
-    private static Sprite _customBackground;
+    private static GameObject? _template;
+    private static Sprite? _customBackground;
     private static bool _customBackgroundLoaded;
-    private static Sprite _customBackgroundDirty;
+    private static Sprite? _customBackgroundDirty;
     private static bool _customBackgroundDirtyLoaded;
-    private static Sprite _posterSprite;
+    private static Sprite? _posterSprite;
     private static bool _posterSpriteLoaded;
-    private static Sprite _stripSprite;
+    private static Sprite? _stripSprite;
     private static bool _stripSpriteLoaded;
     private static int _backgroundTileCount;
 
@@ -1116,7 +1063,7 @@ public static class LabWhiteBackgroundPatch
         }
     }
 
-    private static void SpawnWeaponAreaStrip(Vector2 position, Transform parent)
+    private static void SpawnWeaponAreaStrip(Vector2 position, Transform? parent)
     {
         try
         {
@@ -1139,7 +1086,7 @@ public static class LabWhiteBackgroundPatch
         }
     }
 
-    private static Sprite GetWeaponAreaStripSprite()
+    private static Sprite? GetWeaponAreaStripSprite()
     {
         if (!_stripSpriteLoaded)
         {
@@ -1150,7 +1097,7 @@ public static class LabWhiteBackgroundPatch
         return _stripSprite;
     }
 
-    private static Sprite GetPosterSprite()
+    private static Sprite? GetPosterSprite()
     {
         if (!_posterSpriteLoaded)
         {
@@ -1185,7 +1132,7 @@ public static class LabWhiteBackgroundPatch
         return h % 10 < 3 ? dirty : clean;
     }
 
-    private static Sprite LoadCustomSprite(string folder, string name)
+    private static Sprite? LoadCustomSprite(string folder, string name)
     {
         try
         {

@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using CUTarkovWeaponMod.Core;
 using HarmonyLib;
 using UnityEngine;
 
@@ -71,16 +72,16 @@ public static class VanillaBlockPatch
     /// </summary>
     internal static readonly HashSet<string> HiddenFromLootPoolIds = new(StringComparer.OrdinalIgnoreCase)
     {
-        Pvs31aItemSystem.ItemKey,
-        VSSItemSystem.ItemKey,
-        CookedNoodlesItemSystem.ItemKey, // 仅合成获取
+        "pvs31a",
+        "vss",
+        "cookednoodles", // 仅合成获取
         // 弹药盒：仅合成/控制台获取，不在世界刷新
         "box_338ucw", "box_76251bpz", "box_50copper", "box_12g85",
         "box_76239sp", "box_55645fmj", "box_939sp5", "box_45fmj",
         "box_919pso", "box_5728sb193",
         // 加长弹匣：仅制作/配件刷新池，不进入常规弹匣刷新池
-        X47MagItemSystem.ItemKey, M4A1Mag560ItemSystem.ItemKey,
-        GlockBigStickMagItemSystem.ItemKey, GlockG50MagItemSystem.ItemKey,
+        "x47mag", "mag560",
+        "bigstick_mag", "g50_mag",
         "duffelbag",
         "smallpack",
         "bigpack",
@@ -89,16 +90,16 @@ public static class VanillaBlockPatch
     /// <summary>食物物品ID集合：使用原版战利池生成，不隐藏</summary>
     internal static readonly HashSet<string> FoodItemIds = new(StringComparer.OrdinalIgnoreCase)
     {
-        CrackersItemSystem.ItemKey,
-        CroutonsItemSystem.ItemKey,
-        SlickersItemSystem.ItemKey,
-        TarkerItemSystem.ItemKey,
-        AlyonkaItemSystem.ItemKey,
-        SugarItemSystem.ItemKey,
-        IskraItemSystem.ItemKey,
-        MreItemSystem.ItemKey,
-        PeasItemSystem.ItemKey,
-        NoodlesItemSystem.ItemKey,
+        "crackers",
+        "croutons",
+        "slickers",
+        "tarker",
+        "alyonka",
+        "sugar",
+        "iskra",
+        "mre",
+        "peas",
+        "noodles",
     };
 
     /// <summary>
@@ -146,7 +147,7 @@ public static class VanillaBlockPatch
     [HarmonyPatch(typeof(ItemLootPool), nameof(ItemLootPool.InitializePool))]
     public static class ItemLootPoolPatch
     {
-        private static System.Reflection.FieldInfo _cachedPoolField;
+        private static System.Reflection.FieldInfo? _cachedPoolField;
         private static bool _fieldSearchDone;
 
         [HarmonyPostfix]
@@ -182,7 +183,7 @@ public static class VanillaBlockPatch
         /// 获取 ItemLootPool 的战利池字典。
         /// 先尝试 "pool" 字段名，失败则按类型搜索所有静态字段。
         /// </summary>
-        private static Dictionary<string, List<string>> GetPoolDictionary()
+        private static Dictionary<string, List<string>>? GetPoolDictionary()
         {
             if (_cachedPoolField != null)
                 return _cachedPoolField.GetValue(null) as Dictionary<string, List<string>>;
@@ -283,7 +284,11 @@ public static class VanillaBlockPatch
             {
                 __result.RemoveAll(entry => IsHiddenFromLoot(entry.Item1));
             }
-            catch { }
+            catch (Exception ex)
+            {
+                // 禁止空 catch，失败必须留痕。
+                Plugin.Log?.LogDebug($"[VanillaBlockPatch.ItemLootPoolAllPatch] Postfix ignored: {ex.Message}");
+            }
         }
     }
 
@@ -403,12 +408,12 @@ public static class VanillaBlockPatch
                 {
                     if (id == "pistol")
                     {
-                        __result = GuardLoadout.SpawnGun(pos, rot);
+                        __result = GuardLoadout.SpawnGun(pos, rot)!;
                         return false;
                     }
                     if (id == "smallmagazine")
                     {
-                        __result = GuardLoadout.SpawnMag(pos, rot);
+                        __result = GuardLoadout.SpawnMag(pos, rot)!;
                         return false;
                     }
                 }
@@ -439,6 +444,10 @@ public static class VanillaBlockPatch
         [HarmonyPostfix]
         public static void Postfix(Item __instance)
         {
+            // 多人纯客户端：世界物品的清理由 Together 的 [join] world clear 按服务器
+            // 基线统一处理；客户端先删一遍会让 kept/destroyed 与主机不一致，破坏 seed 重放
+            // （2026-11-29 双端日志：客机销毁 32 次 vs 主机 13 次）。
+            if (WeaponExecution.IsClientOnly) return;
             try
             {
                 if (string.IsNullOrEmpty(__instance.id)) return;

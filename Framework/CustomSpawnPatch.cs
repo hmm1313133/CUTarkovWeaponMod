@@ -1,9 +1,10 @@
+using CUTarkovWeaponMod.Core;
+using CUTarkovWeaponMod.Runtime.Simulation;
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
-using CUTarkovMedicalMod.Framework;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -33,31 +34,31 @@ namespace CUTarkovWeaponMod.Framework;
 /// 每件内按价值反比加权（低价值=高权重，权重 = sqrt(max+1-value) 取整）。
 ///
 /// KrokMP 多人联机兼容：
-/// 使用 KrokMpHelper.ShouldSpawnLoot 门控，多人模式仅主机执行世界生成，
+/// 使用 WeaponExecution.ShouldSpawnLoot 门控，多人模式仅主机执行世界生成，
 /// 客户端通过 KrokMP 同步接收物品（与医疗模组 MedicalWorldLootHooks 对齐）。
 /// </summary>
 public static class CustomSpawnPatch
 {
     // === 枪械分类列表（用于加权随机） ===
-    private static readonly string[] PistolIds  = { DeagleItemSystem.ItemKey, Glock17ItemSystem.ItemKey, USPItemSystem.ItemKey };
-    private static readonly string[] SksShotgunIds = { SKSItemSystem.ItemKey, MP133ItemSystem.ItemKey, MP153ItemSystem.ItemKey, AA12ItemSystem.ItemKey };
-    private static readonly string[] SmgIds     = { P90ItemSystem.ItemKey, UMP45ItemSystem.ItemKey };
-    private static readonly string[] RifleIds   = { AKMItemSystem.ItemKey, M4A1ItemSystem.ItemKey };
-    private static readonly string[] SniperIds  = { AXMCItemSystem.ItemKey, DVL10ItemSystem.ItemKey };
-    private static readonly string[] LmgIds     = { RPDItemSystem.ItemKey };
+    private static readonly string[] PistolIds  = { "deagle", "glock17", "usp" };
+    private static readonly string[] SksShotgunIds = { "sks", "mp133", "mp153", "aa12" };
+    private static readonly string[] SmgIds     = { "p90", "ump45" };
+    private static readonly string[] RifleIds   = { "akm", "m4a1" };
+    private static readonly string[] SniperIds  = { "axmc", "dvl10" };
+    private static readonly string[] LmgIds     = { "rpd" };
 
     // === 使用可拆卸弹匣的枪械（世界生成时自动插入弹匣） ===
     private static readonly HashSet<string> MagazineFedGuns = new(StringComparer.OrdinalIgnoreCase)
     {
-        AXMCItemSystem.ItemKey, DVL10ItemSystem.ItemKey, AKMItemSystem.ItemKey,
-        DeagleItemSystem.ItemKey, Glock17ItemSystem.ItemKey, M4A1ItemSystem.ItemKey,
-        P90ItemSystem.ItemKey, UMP45ItemSystem.ItemKey, RPDItemSystem.ItemKey,
-        USPItemSystem.ItemKey, VSSItemSystem.ItemKey,
-        AA12ItemSystem.ItemKey,
+        "axmc", "dvl10", "akm",
+        "deagle", "glock17", "m4a1",
+        "p90", "ump45", "rpd",
+        "usp", "vss",
+        "aa12",
     };
 
     // === 近战武器列表（物资箱专属） ===
-    private static readonly string[] MeleeIds = { RedRebelItemSystem.ItemKey, M2SwordItemSystem.ItemKey };
+    private static readonly string[] MeleeIds = { "redrebel", "m2sword" };
 
     /// <summary>
     /// 尸体旁每种钥匙卡的刷新概率（武器室 / Blue Area / Red Area 各自独立判定）。
@@ -68,20 +69,20 @@ public static class CustomSpawnPatch
     /// <summary>加权随机选一把枪械 ID（用户指定权重）</summary>
     private static readonly (string id, int weight)[] GunSpawnTable =
     {
-        (Glock17ItemSystem.ItemKey, 10),
-        (USPItemSystem.ItemKey, 10),
-        (MP133ItemSystem.ItemKey, 8),
-        (SKSItemSystem.ItemKey, 7),
-        (UMP45ItemSystem.ItemKey, 7),
-        (DeagleItemSystem.ItemKey, 7),
-        (MP153ItemSystem.ItemKey, 6),
-        (DVL10ItemSystem.ItemKey, 5),
-        (P90ItemSystem.ItemKey, 4),
-        (AKMItemSystem.ItemKey, 3),
-        (M4A1ItemSystem.ItemKey, 3),
-        (RPDItemSystem.ItemKey, 2),
-        (AXMCItemSystem.ItemKey, 1),
-        (AA12ItemSystem.ItemKey, 1),
+        ("glock17", 10),
+        ("usp", 10),
+        ("mp133", 8),
+        ("sks", 7),
+        ("ump45", 7),
+        ("deagle", 7),
+        ("mp153", 6),
+        ("dvl10", 5),
+        ("p90", 4),
+        ("akm", 3),
+        ("m4a1", 3),
+        ("rpd", 2),
+        ("axmc", 1),
+        ("aa12", 1),
     };
     private static readonly int GunTotalWeight = 74;
 
@@ -106,17 +107,17 @@ public static class CustomSpawnPatch
     // === 背包分类列表（价值反比加权，低价值=高权重） ===
     private static readonly (string id, int weight)[] BackpackIds =
     {
-        (LK3FItemSystem.ItemKey,                5), // val=15, cap=4.4
-        (ReadyPackItemSystem.ItemKey,           4), // val=20, cap=4.8
-        (ScavPackItemSystem.ItemKey,            4), // val=25, cap=4.8
-        (DayPackItemSystem.ItemKey,             3), // val=30, cap=5.5
-        (BerkutItemSystem.ItemKey,              3), // val=30, cap=5.0
-        (MysteryRanch2DayItemSystem.ItemKey,    3), // val=35, cap=5.0
-        (PartizanItemSystem.ItemKey,            2), // val=35, cap=5.5
-        (PilgrimItemSystem.ItemKey,             2), // val=40, cap=7.0
-        (SsoAttack2ItemSystem.ItemKey,          2), // val=42, cap=7.2
-        (LBT2670ItemSystem.ItemKey,             1), // val=45, cap=14.0 (医疗专用)
-        (SH118ItemSystem.ItemKey,               1), // val=50, cap=14.2
+        ("lk3f",                5), // val=15, cap=4.4
+        ("readypack",           4), // val=20, cap=4.8
+        ("scavpack",            4), // val=25, cap=4.8
+        ("daypack",             3), // val=30, cap=5.5
+        ("berkut",              3), // val=30, cap=5.0
+        ("mysteryranch2day",    3), // val=35, cap=5.0
+        ("partizan",            2), // val=35, cap=5.5
+        ("pilgrim",             2), // val=40, cap=7.0
+        ("ssoattack2",          2), // val=42, cap=7.2
+        ("6lbt2670",             1), // val=45, cap=14.0 (医疗专用)
+        ("6sh118",               1), // val=50, cap=14.2
     };
     private static readonly int BackpackTotalWeight = SumWeights(BackpackIds);
 
@@ -160,16 +161,21 @@ public static class CustomSpawnPatch
     // === 自定义弹匣 ID 列表 ===
     internal static readonly string[] CustomMagIds =
     {
-        AXMCMagItemSystem.ItemKey,    // axmc_mag
-        DVL10MagItemSystem.ItemKey,   // dvl10_mag
-        AKMMagItemSystem.ItemKey,     // akm_mag
-        DeagleMagItemSystem.ItemKey,  // deagle_mag
-        Glock17MagItemSystem.ItemKey, // glock17_mag
-        M4A1MagItemSystem.ItemKey,    // m4a1_mag
-        P90MagItemSystem.ItemKey,     // p90_mag
-        UMP45MagItemSystem.ItemKey,   // ump45_mag
-        RPDMagItemSystem.ItemKey,     // rpd_mag
-        USPMagItemSystem.ItemKey,     // usp_mag
+        "axmc_mag",    // axmc_mag
+        "dvl10_mag",   // dvl10_mag
+        "akm_mag",     // akm_mag
+        "deagle_mag",  // deagle_mag
+        "glock17_mag", // glock17_mag
+        "m4a1_mag",    // m4a1_mag
+        "p90_mag",     // p90_mag
+        "ump45_mag",   // ump45_mag
+        "rpd_mag",     // rpd_mag
+        "usp_mag",     // usp_mag
+        // 补齐非隐藏弹匣：TrySpawnRandomMag 是唯一活着的弹匣世界来源，缺这 3 个会永远刷不出。
+        // x47mag/mag560/bigstick_mag/g50_mag 属仅制作/配件刷新池（VanillaBlockPatch），继续排除。
+        "sks_a5_mag",   // sks_a5_mag
+        "vss_mag",     // vss_mag
+        "aa12_mag",    // aa12_mag
     };
 
     // === 护甲/胸挂分类列表（价值加权随机） ===
@@ -177,62 +183,62 @@ public static class CustomSpawnPatch
     // 权重 = sqrt(max+1-value) 取整，低价值略多但不极端
     private static readonly (string id, int weight)[] RigIds =
     {
-        (IDEAItemSystem.ItemKey,       5), // val=16
-        (BankRobberItemSystem.ItemKey, 4), // val=24
-        (Type56ItemSystem.ItemKey,     4), // val=27
-        (WTChestRigItemSystem.ItemKey, 4), // val=27
-        (UmkaItemSystem.ItemKey,       3), // val=31
-        (CommandoItemSystem.ItemKey,   3), // val=34
-        (LBCRItemSystem.ItemKey,       2), // val=36
-        (BlackRockItemSystem.ItemKey,  1), // val=41
+        ("idea",       5), // val=16
+        ("bankrobber", 4), // val=24
+        ("type56",     4), // val=27
+        ("wtchestrig", 4), // val=27
+        ("umka",       3), // val=31
+        ("commando",   3), // val=34
+        ("lbcr",       2), // val=36
+        ("blackrock",  1), // val=41
     };
 
     // 防弹衣类（outertorso 槽位，有防护无容器）: 35%
     // 权重 = sqrt(max+1-value) 取整，低价值略多但不极端
     private static readonly (string id, int weight)[] ArmorIds =
     {
-        (PACAItemSystem.ItemKey,       8), // val=17
-        (MFUNItemSystem.ItemKey,       7), // val=24
-        (DRDItemSystem.ItemKey,        7), // val=24
-        (ThorItemSystem.ItemKey,       6), // val=36
-        (TrooperItemSystem.ItemKey,    6), // val=37
-        (SixB13ItemSystem.ItemKey,     6), // val=44
-        (HPCItemSystem.ItemKey,        5), // val=50
-        (GzhelKItemSystem.ItemKey,     5), // val=53
-        (HGridItemSystem.ItemKey,      4), // val=64
-        (SlickItemSystem.ItemKey,      3), // val=66
-        (RedutT5ItemSystem.ItemKey,    3), // val=67
-        (SixB43ItemSystem.ItemKey,     2), // val=75
+        ("paca",       8), // val=17
+        ("mfun",       7), // val=24
+        ("drd",        7), // val=24
+        ("thor",       6), // val=36
+        ("trooper",    6), // val=37
+        ("6b13",     6), // val=44
+        ("hpc",        5), // val=50
+        ("gzhel_k",     5), // val=53
+        ("hgrid",      4), // val=64
+        ("slick",      3), // val=66
+        ("redut_t5",    3), // val=67
+        ("6b43",     2), // val=75
     };
 
     // 弹挂甲类（outertorso+bandolier 双槽位，有防护有容器）: 25%
     // 权重 = sqrt(max+1-value) 取整，低价值略多但不极端
     private static readonly (string id, int weight)[] ArmoredRigIds =
     {
-        (SixB516ItemSystem.ItemKey,    7), // val=26
-        (MBSSItemSystem.ItemKey,       6), // val=35
-        (TV115ItemSystem.ItemKey,      6), // val=37
-        (SPPCV2ItemSystem.ItemKey,     6), // val=44
-        (TV110ItemSystem.ItemKey,      5), // val=45
-        (MK4AItemSystem.ItemKey,       5), // val=55
-        (SixB45ItemSystem.ItemKey,     3), // val=64
-        (SiegeRItemSystem.ItemKey,     3), // val=66
-        (AVSTEItemSystem.ItemKey,      2), // val=69
-        (TTSKItemSystem.ItemKey,       2), // val=70
-        (LV119ItemSystem.ItemKey,      2), // val=74
+        ("6b516",    7), // val=26
+        ("mbss",       6), // val=35
+        ("tv115",      6), // val=37
+        ("sppcv2",     6), // val=44
+        ("tv110",      5), // val=45
+        ("mk4a",       5), // val=55
+        ("6b45",     3), // val=64
+        ("sieger",     3), // val=66
+        ("avste",      2), // val=69
+        ("ttsk",       2), // val=70
+        ("lv119",      2), // val=74
     };
 
     // === 头盔分类列表（价值加权随机） ===
     // 权重 = sqrt(max+1-value) 取整，max=55(Rys-T)，低价值略多但不极端
     private static readonly (string id, int weight)[] HelmetIds =
     {
-        (Ssh68ItemSystem.ItemKey,    8), // val=36 sqrt(20)≈4.47→4
-        (B47ItemSystem.ItemKey,      6), // val=38 sqrt(18)≈4.24→4
-        (CalmanItemSystem.ItemKey,   5), // val=40 sqrt(16)=4→4
-        (ExfilItemSystem.ItemKey,    3), // val=46 sqrt(10)≈3.16→3
-        (UlachItemSystem.ItemKey,    3), // val=48 sqrt(8)≈2.83→3
-        (RysTItemSystem.ItemKey,     2), // val=55
-        (FastMtItemSystem.ItemKey,   3), // val=44 sqrt(12)≈3.46->3
+        ("ssh68",    8), // val=36 sqrt(20)≈4.47→4
+        ("6b47",      6), // val=38 sqrt(18)≈4.24→4
+        ("calman",   5), // val=40 sqrt(16)=4→4
+        ("exfil",    3), // val=46 sqrt(10)≈3.16→3
+        ("ulach",    3), // val=48 sqrt(8)≈2.83→3
+        ("ryst",     2), // val=55
+        ("fastmt",   3), // val=44 sqrt(12)≈3.46->3
     };
 
     private static readonly int RigTotalWeight = SumWeights(RigIds);
@@ -357,11 +363,11 @@ public static class CustomSpawnPatch
     // === 夜视仪+面罩刷新池（T7 价值最高，使用较低权重） ===
     private static readonly (string id, int weight)[] NvgIds =
     {
-        (Pvs14ItemSystem.ItemKey,     70),
-        (FastVisorItemSystem.ItemKey,  40),
-        (Gpnvg18ItemSystem.ItemKey,   30),
-        (FastVisor2ItemSystem.ItemKey, 30),
-        (T7ThermalItemSystem.ItemKey, 20),
+        ("pvs14",     70),
+        ("fastvisor",  40),
+        ("gpnvg18",   30),
+        ("fastvisor2", 30),
+        ("t7", 20),
     };
     private static readonly int NvgTotalWeight = SumWeights(NvgIds);
 
@@ -396,15 +402,6 @@ public static class CustomSpawnPatch
     /// <summary>CUCoreLib 模板预创建期间为 true，跳过世界生成逻辑</summary>
     internal static bool InTemplateSetup = false;
 
-    // 已处理的 Container 实例 ID（避免重复生成）
-    private static readonly HashSet<int> _processedContainers = new();
-
-    // 已处理的 BuildingEntity（医疗箱）实例 ID（避免重复生成）
-    private static readonly HashSet<int> _processedMedcrates = new();
-
-    // 安全上限：超过后清空（实例 ID 只在世界生成期间使用，Awake 只会触发一次）
-    private const int MaxProcessedInstanceTrack = 5000;
-
     // === 诊断计数器 ===
     internal static int ContainerCalls = 0;
     internal static int ContainerSkippedDup = 0;
@@ -420,8 +417,6 @@ public static class CustomSpawnPatch
     internal static int ArmorSpawned = 0;
     internal static int RigAttempts = 0;
     internal static int RigSpawned = 0;
-    internal static int MedcrateCalls = 0;
-    internal static int MedcrateSkippedDup = 0;
     internal static int HelmetAttempts = 0;
     internal static int HelmetSpawned = 0;
 
@@ -453,7 +448,7 @@ public static class CustomSpawnPatch
     {
         try
         {
-            if (!ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemKey, out var prefabName))
+            if (!WeaponPrefabs.TryGetPrefab(itemKey, out var prefabName))
             {
                 Plugin.Log.LogWarning($"[CustomSpawn] No prefab mapping for '{itemKey}'.");
                 return;
@@ -478,8 +473,12 @@ public static class CustomSpawnPatch
             }
 
             // 配置自定义物品（设置 id、GunScript/AmmoScript 字段、图标等）
-            var request = new MedicalGrantRequest(itemKey, itemKey, 1, "WorldSpawn", prefabName);
-            ConsoleSpawnPatch.ConfigureCustomItem(item, request);
+            var request = new WeaponGrantRequest(itemKey, itemKey, 1, "WorldSpawn", prefabName);
+            if (!WeaponItemRegistration.ConfigureWeaponItem(item, request))
+            {
+                item.id = request.ItemKey;
+                item.SetCondition(1f);
+            }
 
             // 世界生成的弹匣：子弹在 0~满 之间随机
             var ammo = item.GetComponent<AmmoScript>();
@@ -504,7 +503,7 @@ public static class CustomSpawnPatch
                     holder = item.gameObject.AddComponent<GunAttachmentHolder>();
                 var defaultMagId = GunLoadMagPatch.GetDefaultMagId(item.id);
                 if (!string.IsNullOrEmpty(defaultMagId))
-                    holder.currentMagId = defaultMagId;
+                    holder.currentMagId = defaultMagId!;
 
                 if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Gun '{itemKey}' spawned with magazine '{holder.currentMagId}', rounds={gun.roundsInMag}/{gun.magCapacity}.");
             }
@@ -560,42 +559,42 @@ public static class CustomSpawnPatch
     internal static void TrySpawnRepairKit(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(WeaponRepairKitItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("weaponrepairkit", pos);
     }
 
     /// <summary>以指定概率在指定位置生成 Blue Area 钥匙卡</summary>
     internal static void TrySpawnBlueAreaKeycard(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(BlueAreaKeycardItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("bluearea_keycard", pos);
     }
 
     /// <summary>以指定概率在指定位置生成武器室钥匙卡</summary>
     internal static void TrySpawnWeaponRoomKeycard(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(WeaponRoomKeycardItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("weaponroom_keycard", pos);
     }
 
     /// <summary>以指定概率在指定位置生成 Red Area 钥匙卡</summary>
     internal static void TrySpawnRedAreaKeycard(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(RedAreaKeycardItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("redarea_keycard", pos);
     }
 
     /// <summary>以指定概率在指定位置生成一个 TEP-300 战术耳塞</summary>
     internal static void TrySpawnTep300(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(Tep300ItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("tep300", pos);
     }
 
     /// <summary>以指定概率在指定位置生成一个 ProFlex DX5 战术耳塞</summary>
     internal static void TrySpawnProFlex(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(ProFlexItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("proflextac", pos);
     }
 
     /// <summary>以指定概率在指定位置生成一个防弹插板（70%普通/30%高级）</summary>
@@ -603,8 +602,8 @@ public static class CustomSpawnPatch
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
         string key = UnityEngine.Random.Range(0f, 1f) < 0.7f
-            ? ArmorPlateItemSystem.CheapPlateKey
-            : ArmorPlateItemSystem.AdvancedPlateKey;
+            ? "cheapplate"
+            : "advancedplate";
         SpawnCustomItemAt(key, pos);
     }
 
@@ -612,73 +611,82 @@ public static class CustomSpawnPatch
     internal static void TrySpawnCrackers(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(CrackersItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("crackers", pos);
     }
 
     /// <summary>以指定概率在指定位置生成黑麦面包块</summary>
     internal static void TrySpawnCroutons(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(CroutonsItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("croutons", pos);
     }
 
     /// <summary>以指定概率在指定位置生成士力架能量棒</summary>
     internal static void TrySpawnSlickers(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(SlickersItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("slickers", pos);
     }
 
     /// <summary>以指定概率在指定位置生成塔克肉干</summary>
     internal static void TrySpawnTarker(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(TarkerItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("tarker", pos);
     }
 
     /// <summary>以指定概率在指定位置生成Alyonka巧克力棒</summary>
     internal static void TrySpawnAlyonka(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(AlyonkaItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("alyonka", pos);
     }
 
     /// <summary>以指定概率在指定位置生成一包糖</summary>
     internal static void TrySpawnSugar(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(SugarItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("sugar", pos);
     }
 
     /// <summary>以指定概率在指定位置生成Iskra单兵口粮</summary>
     internal static void TrySpawnIskra(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(IskraItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("iskra", pos);
     }
 
     /// <summary>以指定概率在指定位置生成MRE个人即食口粮</summary>
     internal static void TrySpawnMre(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(MreItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("mre", pos);
     }
 
     /// <summary>以指定概率在指定位置生成豌豆罐头</summary>
     internal static void TrySpawnPeas(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(PeasItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("peas", pos);
     }
 
     /// <summary>以指定概率在指定位置生成方便面</summary>
     internal static void TrySpawnNoodles(Vector2 pos, float chance)
     {
         if (UnityEngine.Random.Range(0f, 1f) > chance) return;
-        SpawnCustomItemAt(NoodlesItemSystem.ItemKey, pos);
+        SpawnCustomItemAt("noodles", pos);
     }
 
     // === 补丁 ===
+
+    // 0. 世界生成入口：每张新世界开始生成时作废上一张世界的掉落记录
+    // InstantiateWorld 是 WorldGeneration.Start 与 RegenerateWorld 的共同入口，两者都会重建整张世界。
+    [HarmonyPatch(typeof(WorldGeneration), nameof(WorldGeneration.InstantiateWorld))]
+    public static class InstantiateWorldDropResetPatch
+    {
+        [HarmonyPrefix]
+        public static void Prefix() => WorldDropLedger.BeginWorld();
+    }
 
     // 1. GenerateLifePods 标志（空投舱期间）
     // GenerateLifePods 是 Void(Single amt)，被 GenerateWorld 协程同步调用
@@ -708,7 +716,7 @@ public static class CustomSpawnPatch
 
     // 2. Container.Awake - 物资箱 / 空投舱箱子
     // Container.Awake 在 Instantiate 时同步调用
-    // 使用 HashSet 去重（didAwake 标志在 Postfix 时已为 true，无法区分首次）
+    // 用 WorldDropLedger 记录本世界内已处理过的容器（didAwake 标志在 Postfix 时已为 true，无法区分首次）
     [HarmonyPatch(typeof(Container), nameof(Container.Awake))]
     public static class ContainerAwakeSpawnPatch
     {
@@ -727,7 +735,7 @@ public static class CustomSpawnPatch
                 if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Container.Awake FIRST CALL: name={__instance.gameObject.name} generatingWorld={WorldGeneration.world?.generatingWorld} inTemplate={InTemplateSetup} lifePod={InLifePodGen} dropCapsule={InDropCapsuleGen}");
 
             if (InTemplateSetup) return; // 模板预创建期间跳过
-            if (!KrokMpHelper.ShouldSpawnLoot) return; // 多人模式仅主机生成
+            if (!WeaponExecution.ShouldSpawnLoot) return; // 多人模式仅主机生成
 
             // 跳过玩家身上的容器（背包等），仅对世界容器生成物品
             var playerBody = PlayerCamera.main?.body;
@@ -742,14 +750,13 @@ public static class CustomSpawnPatch
             }
             try
             {
-                int instanceId = __instance.GetInstanceID();
-                if (_processedContainers.Contains(instanceId))
+                // 同一容器在同一张世界里只记一次：记录属于世界状态（WorldDropLedger），
+                // 不再用进程级静态实例 id 集合（换层 / 读档后旧 id 永远留在集合里）。
+                if (!WorldDropLedger.TryMark(__instance))
                 {
                     ContainerSkippedDup++;
                     return;
                 }
-                _processedContainers.Add(instanceId);
-                if (_processedContainers.Count > MaxProcessedInstanceTrack) _processedContainers.Clear();
                 ContainerCalls++;
 
                 var pos = (Vector2)__instance.transform.position;
@@ -763,7 +770,7 @@ public static class CustomSpawnPatch
                     if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Pod/Capsule #{ContainerCalls} uses pooled loot (no extra rolls).");
                 }
 
-                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Stats so far: Container={ContainerCalls}(dup={ContainerSkippedDup}) Gun={GunSpawned}/{GunAttempts} Mag={MagSpawned}/{MagAttempts} Armor={ArmorSpawned}/{ArmorAttempts} Rig={RigSpawned}/{RigAttempts} Helmet={HelmetSpawned}/{HelmetAttempts} Backpack={BackpackSpawned}/{BackpackAttempts} Corpse={CorpseCalls}(animal={CorpseSkippedAnimal}) ItemStart={ItemStartCalls}(mag={ItemStartMagReplaced}) Medcrate={MedcrateCalls}(dup={MedcrateSkippedDup})");
+                if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] Stats so far: Container={ContainerCalls}(dup={ContainerSkippedDup}) Gun={GunSpawned}/{GunAttempts} Mag={MagSpawned}/{MagAttempts} Armor={ArmorSpawned}/{ArmorAttempts} Rig={RigSpawned}/{RigAttempts} Helmet={HelmetSpawned}/{HelmetAttempts} Backpack={BackpackSpawned}/{BackpackAttempts} Corpse={CorpseCalls}(animal={CorpseSkippedAnimal}) ItemStart={ItemStartCalls}(mag={ItemStartMagReplaced})");
             }
             catch (Exception ex)
             {
@@ -819,7 +826,7 @@ public static class CustomSpawnPatch
         [HarmonyPostfix]
         public static void Postfix(CorpseScript __instance)
         {
-            if (!KrokMpHelper.ShouldSpawnLoot) return; // 多人模式仅主机生成
+            if (!WeaponExecution.ShouldSpawnLoot) return; // 多人模式仅主机生成
             try
             {
                 CorpseCalls++;
@@ -830,6 +837,9 @@ public static class CustomSpawnPatch
                 }
 
                 if (Plugin.VerboseLootLog) Plugin.Log.LogInfo($"[CustomSpawn] CorpseScript.Start #{CorpseCalls} pos={__instance.transform.position} animal={__instance.animalCorpse}");
+
+                // 同一具尸体在同一张世界里只掷一次骰；读档后的新世界会重新掷。
+                if (!WorldDropLedger.TryMark(__instance)) return;
 
                 var pos = (Vector2)__instance.transform.position;
                 // 尸体主战利已交给 CUCoreLib 的原版尸体池（含模组物品的受控份额），
@@ -860,7 +870,7 @@ public static class CustomSpawnPatch
         public static void Postfix(Item __instance)
         {
             if (InTemplateSetup) return; // 模板预创建期间跳过
-            if (!KrokMpHelper.ShouldSpawnLoot) return; // 多人模式仅主机生成
+            if (!WeaponExecution.ShouldSpawnLoot) return; // 多人模式仅主机生成
             // 仅在世界生成期间触发，游戏过程中创建的物品不触发
             if (WorldGeneration.world == null || !WorldGeneration.world.generatingWorld) return;
             try
@@ -894,6 +904,9 @@ public static class CustomSpawnPatch
                     float dist = Vector2.Distance(__instance.transform.position, playerBody.transform.position);
                     if (dist < 5f) return;
                 }
+
+                // 同一个原版弹匣在同一张世界里只替换一次（记录属于世界状态）。
+                if (!WorldDropLedger.TryMark(__instance)) return;
 
                 ItemStartMagReplaced++;
                 // 世界中的弹匣（通常是崩溃舱 LifepodCollapsed 的子物体）

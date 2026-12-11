@@ -1,7 +1,5 @@
 ﻿using System;
 using HarmonyLib;
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -42,7 +40,7 @@ public static class ScopeZoomPatch
         {
             // Check hand item FIRST (common case: not AXMC → immediate exit)
             var handItem = body.GetItem(body.handSlot);
-            bool isAxmc = handItem != null && handItem.id == AXMCItemSystem.ItemKey;
+            bool isAxmc = handItem != null && handItem.id == "axmc";
 
             // Fast path: not holding AXMC and zoom not active → no work
             if (!isAxmc)

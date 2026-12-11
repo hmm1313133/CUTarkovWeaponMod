@@ -8,10 +8,9 @@ using CUCoreLib.Helpers;
 using CUCoreLib.Registries;
 using Newtonsoft.Json;
 using HarmonyLib;
+using CUTarkovWeaponMod.Runtime.Invocation;
 using UnityEngine;
 using UnityEngine.Tilemaps;
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -34,13 +33,47 @@ public static class RedAreaBunker
     // 但实战掉落用的是 EquipmentCrateDrop.OnDestroy 里内联的同名表（这四个池全仓无人引用），
     // 属于"改池子极易改错位置、权重注释与实际脱钩"的死代码，已删除。掉落池请改 EquipmentCrateDrop 内的表。
 
+    // 新版事实：StructureRegistry.RegisterFromJson 首行有 ContentReloadSession.AssertNotActive，
+    // 重复调用会重复注册；幂等守卫（对应医疗 v0.5.0 注册隔离）。
+    private static bool _registered;
+
+    // 按子项幂等：每个 RegisterXxx() 各自的成功标志，失败只影响未完成子项，不整体复位重跑（High）。
+    private static bool _doorAndReaderRegistered;
+    private static bool _equipmentCrateRegistered;
+    private static bool _ammoCrateRegistered;
+    private static bool _ammoCrateOptionalRegistered;
+    private static bool _structureRegistered;
+
     public static void Register()
     {
-        RegisterRedDoorAndReader();
-        RegisterEquipmentCrate();
-        RegisterAmmoCrate(AmmoCrateId, optional: false);
-        RegisterAmmoCrate(AmmoCrateOptionalId, optional: true);
-        RegisterRedAreaStructure();
+        if (_registered) return;
+
+        // 依次调用；每个子项成功后才置位，失败只留该子项未完成，下次 Register() 只补未完成的。
+        if (!_doorAndReaderRegistered) _doorAndReaderRegistered = TryRegisterStep("door & reader", RegisterRedDoorAndReader);
+        if (!_equipmentCrateRegistered) _equipmentCrateRegistered = TryRegisterStep("equipment crate", RegisterEquipmentCrate);
+        if (!_ammoCrateRegistered) _ammoCrateRegistered = TryRegisterStep("ammo crate", () => RegisterAmmoCrate(AmmoCrateId, optional: false));
+        if (!_ammoCrateOptionalRegistered) _ammoCrateOptionalRegistered = TryRegisterStep("optional ammo crate", () => RegisterAmmoCrate(AmmoCrateOptionalId, optional: true));
+        if (!_structureRegistered) _structureRegistered = TryRegisterStep("structure", RegisterRedAreaStructure);
+
+        // 全部子项完成才置「全部完成」快捷标志，后续 Register() 直接返回。
+        if (_doorAndReaderRegistered && _equipmentCrateRegistered && _ammoCrateRegistered &&
+            _ammoCrateOptionalRegistered && _structureRegistered)
+            _registered = true;
+    }
+
+    /// <summary>单个注册子项：成功返回 true 并置位，失败仅记日志、不复位其它子项。</summary>
+    private static bool TryRegisterStep(string label, Action step)
+    {
+        try
+        {
+            step();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[RedAreaBunker] Register step '{label}' failed (target '{BunkerId}'): {ex}");
+            return false;
+        }
     }
 
     private static void RegisterRedDoorAndReader()
@@ -260,7 +293,7 @@ public static class RedAreaBunker
         Plugin.Log.LogInfo($"[RedAreaBunker] Registered structure '{BunkerId}': {ok}");
     }
 
-    private static Sprite LoadSprite(string name)
+    private static Sprite? LoadSprite(string name)
     {
         try
         {
@@ -300,21 +333,38 @@ public class RedCardReaderDevice : MonoBehaviour
                 return;
             }
 
-            var hits = Physics2D.OverlapCircleAll(transform.position, OpenRadius);
-            foreach (var hit in hits)
+            BuildingEntity? door = null;
+            foreach (var hit in Physics2D.OverlapCircleAll(transform.position, OpenRadius))
             {
                 if (hit == null) continue;
                 if (!hit.TryGetComponent<BuildingEntity>(out var building)) continue;
                 if (building.id != RedAreaBunker.RedDoorId) continue;
+                door = building;
+                break;
+            }
 
-                building.Backgroundify();
-                cardItem.SetCondition(Mathf.Clamp(cardItem.condition - 0.1f, 0f, 1f));
-                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
-                Plugin.Log.LogInfo($"[RedAreaBunker] Red keycard condition: {cardItem.condition:P}.");
+            if (door == null)
+            {
+                Sound.Play("beep", transform.position, false, true, null, 1f, 1f, false, false);
                 return;
             }
 
-            Sound.Play("beep", transform.position, false, true, null, 1f, 1f, false, false);
+            var newCondition = Mathf.Clamp(cardItem.condition - 0.1f, 0f, 1f);
+            var ctx = Invocation.Local();
+            if (ctx.SendsRequest)
+            {
+                // W4：客户端把开门作为请求发给主机（主机执行后广播回来），本机只做预测与表现。
+                cardItem.SetCondition(newCondition);
+                WeaponMpSync.ReportKeycardUse(cardItem, newCondition, door.transform.position, RedAreaBunker.RedDoorId);
+                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+                return;
+            }
+
+            door.Backgroundify();
+            cardItem.SetCondition(newCondition);
+            if (ctx.PlaysPresentation)
+                Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+            Plugin.Log.LogInfo($"[RedAreaBunker] Red keycard condition: {cardItem.condition:P}.");
         }
         catch (Exception ex)
         {
@@ -326,8 +376,9 @@ public class RedCardReaderDevice : MonoBehaviour
 /// <summary>装备物资箱：需要开锁。开锁成功（health 归零）或被破坏时从 4 个物资池中随机选 2~4 个池子掉落。</summary>
 public class EquipmentCrateDrop : MonoBehaviour
 {
-    private BuildingEntity _building;
+    private BuildingEntity _building = null!;
     private bool _isQuitting;
+    private bool _handled;
 
     private void Awake()
     {
@@ -336,10 +387,31 @@ public class EquipmentCrateDrop : MonoBehaviour
 
     private void OnApplicationQuit() { _isQuitting = true; }
 
+    /// <summary>广播回来时标记为已处理，避免本机再次上报或重复掉落。</summary>
+    internal void MarkHandled() => _handled = true;
+
     private void OnDestroy()
     {
         if (_isQuitting) return;
-        if (_building == null || _building.health >= 0.5f) return;
+        if (_building == null || _building.health >= 0.5f || _handled) return;
+
+        var ctx = Invocation.Local();
+        if (ctx.SendsRequest)
+        {
+            // W4：掉落只由主机执行；客户端在建筑销毁时把请求发给主机。
+            _handled = true;
+            WeaponMpSync.ReportBunkerUse(transform.position, "equipmentcrate");
+            return;
+        }
+        _handled = true;
+        ExecuteAuthoritative(ctx.PlaysPresentation);
+    }
+
+    /// <summary>主机权威执行：从 4 个物资池中随机选 2~4 个池子掉落。</summary>
+    internal void ExecuteAuthoritative(bool playSound)
+    {
+        if (_handled) return;
+        _handled = true;
 
         try
         {
@@ -369,11 +441,11 @@ public class EquipmentCrateDrop : MonoBehaviour
                 go.AddComponent<FreshItemDrop>();
             }
 
-            Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+            if (playSound) Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
         }
         catch (Exception ex)
         {
-            Plugin.Log.LogWarning($"[RedAreaBunker] EquipmentCrateDrop.OnDestroy failed: {ex.Message}");
+            Plugin.Log.LogWarning($"[RedAreaBunker] EquipmentCrateDrop.ExecuteAuthoritative failed: {ex.Message}");
         }
     }
 
@@ -395,7 +467,7 @@ public class EquipmentCrateDrop : MonoBehaviour
 /// <summary>子弹箱：开启后随机掉落两个不同口径的满弹弹药盒。</summary>
 public class AmmoCrateDrop : MonoBehaviour
 {
-    private BuildingEntity _building;
+    private BuildingEntity _building = null!;
     private bool _opened;
 
     private void Awake()
@@ -403,10 +475,30 @@ public class AmmoCrateDrop : MonoBehaviour
         _building = GetComponent<BuildingEntity>();
     }
 
+    /// <summary>广播回来时标记为已处理，避免本机再次上报或重复掉落。</summary>
+    internal void MarkHandled() => _opened = true;
+
     // 注意：此箱子只有玩家主动交互（UsableObject.OnUse）才会掉落。
     // 旧实现在 OnDestroy 里自动调用 OnUse()，换层/退场销毁世界时
     // 会把未开启的箱子变成 2 个满弹弹药盒（审查报告 4.3）。
     public void OnUse()
+    {
+        if (_opened) return;
+
+        var ctx = Invocation.Local();
+        if (ctx.SendsRequest)
+        {
+            // W4：掉落只由主机执行，客户端作为请求发给主机。
+            _opened = true;
+            WeaponMpSync.ReportBunkerUse(transform.position, "ammocrate");
+            return;
+        }
+
+        ExecuteAuthoritative(ctx.PlaysPresentation);
+    }
+
+    /// <summary>主机权威执行：掉落两个不同口径的满弹弹药盒并销毁建筑。</summary>
+    internal void ExecuteAuthoritative(bool playSound)
     {
         if (_opened) return;
 
@@ -436,13 +528,13 @@ public class AmmoCrateDrop : MonoBehaviour
                 go.AddComponent<FreshItemDrop>();
             }
 
-            Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
+            if (playSound) Sound.Play("unlock", transform.position, false, true, null, 1f, 1f, false, false);
             _opened = true;
             _building.health = 0f;
         }
         catch (Exception ex)
         {
-            Plugin.Log.LogWarning($"[RedAreaBunker] AmmoCrateDrop.OnUse failed: {ex.Message}");
+            Plugin.Log.LogWarning($"[RedAreaBunker] AmmoCrateDrop.ExecuteAuthoritative failed: {ex.Message}");
         }
     }
 }
@@ -462,12 +554,12 @@ public static class RedAreaBackgroundPatch
 {
     public const int RedBackgroundBlockId = 17; // n
 
-    private static GameObject _template;
-    private static Sprite _customBackground;
+    private static GameObject? _template;
+    private static Sprite? _customBackground;
     private static bool _customBackgroundLoaded;
-    private static Sprite _customBackgroundDirty;
+    private static Sprite? _customBackgroundDirty;
     private static bool _customBackgroundDirtyLoaded;
-    private static Sprite _stripSprite;
+    private static Sprite? _stripSprite;
     private static bool _stripSpriteLoaded;
     private static int _backgroundTileCount;
 
@@ -504,7 +596,7 @@ public static class RedAreaBackgroundPatch
         return false;
     }
 
-    private static void SpawnRedStrip(Vector2 position, Transform parent)
+    private static void SpawnRedStrip(Vector2 position, Transform? parent)
     {
         try
         {
@@ -527,7 +619,7 @@ public static class RedAreaBackgroundPatch
         }
     }
 
-    private static Sprite GetStripSprite()
+    private static Sprite? GetStripSprite()
     {
         if (!_stripSpriteLoaded)
         {
@@ -538,7 +630,7 @@ public static class RedAreaBackgroundPatch
     }
 
     /// <summary>加载 Red Area 红底白字长条贴图。</summary>
-    private static Sprite LoadRedStripSprite()
+    private static Sprite? LoadRedStripSprite()
     {
         try
         {
@@ -580,7 +672,7 @@ public static class RedAreaBackgroundPatch
         return h % 10 < 3 ? dirty : clean;
     }
 
-    private static Sprite LoadCustomSprite(string folder, string name)
+    private static Sprite? LoadCustomSprite(string folder, string name)
     {
         try
         {

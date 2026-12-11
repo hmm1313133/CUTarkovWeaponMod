@@ -1,10 +1,10 @@
+using CUTarkovWeaponMod.Core;
 using System;
 
 using HarmonyLib;
 using UnityEngine;
 
 using CUCoreLib.Registries;
-using CUTarkovMedicalMod.Framework;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -28,7 +28,7 @@ public static class RecipeSpawnPatch
         var resultId = __instance.id;
 
         // 只拦截自定义物品 ID，原版物品走原版逻辑
-        if (resultId == null || !ConsoleSpawnPatch.IsCustomItemKey(resultId))
+        if (resultId == null || !WeaponPrefabs.IsWeaponItem(resultId))
             return true;
 
         // 如果是 HiddenFromLootPoolIds 物品，设置标志防止 Item.Start 误杀
@@ -102,14 +102,19 @@ public static class RecipeSpawnPatch
                             }
                         }
                     }
-                    catch { /* 受伤逻辑失败不影响物品生成 */ }
+                    catch (Exception ex)
+                    {
+                        /* 受伤逻辑失败不影响物品生成 */
+                        // 禁止空 catch，失败必须留痕。
+                        Plugin.Log?.LogDebug($"[RecipeSpawnPatch] Prefix ignored: {ex.Message}");
+                    }
                 }
             }
 
             // 获取基础预制体名
-            if (!ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(resultId, out var prefabName))
+            if (!WeaponPrefabs.TryGetPrefab(resultId, out var prefabName))
             {
-                Plugin.Log.LogWarning($"[RecipeSpawn] No prefab mapping for '{resultId}', falling back.");
+                Plugin.Log!.LogWarning($"[RecipeSpawn] No prefab mapping for '{resultId}', falling back.");
                 return true;
             }
 
@@ -117,7 +122,7 @@ public static class RecipeSpawnPatch
             var prefab = Resources.Load<GameObject>(prefabName);
             if (prefab == null)
             {
-                Plugin.Log.LogWarning($"[RecipeSpawn] Prefab '{prefabName}' not found for '{resultId}'.");
+                Plugin.Log!.LogWarning($"[RecipeSpawn] Prefab '{prefabName}' not found for '{resultId}'.");
                 return true;
             }
 
@@ -133,13 +138,17 @@ public static class RecipeSpawnPatch
                 if (item == null)
                 {
                     UnityEngine.Object.Destroy(go);
-                    Plugin.Log.LogWarning($"[RecipeSpawn] Spawned object has no Item component for '{resultId}'.");
+                    Plugin.Log!.LogWarning($"[RecipeSpawn] Spawned object has no Item component for '{resultId}'.");
                     continue;
                 }
 
                 // 配置自定义物品（复用 ConsoleSpawnPatch 的逻辑）
-                var request = new MedicalGrantRequest(resultId, resultId, 1, "RecipeSpawn", prefabName);
-                ConsoleSpawnPatch.ConfigureCustomItem(item, request);
+                var request = new WeaponGrantRequest(resultId, resultId, 1, "RecipeSpawn", prefabName);
+                if (!WeaponItemRegistration.ConfigureWeaponItem(item, request))
+                {
+                    item.id = request.ItemKey;
+                    item.SetCondition(1f);
+                }
 
                 // 设置耐久（复刻原版：condition = resultCondition * conditionMult）
                 item.condition = resultCondition * conditionMult;
@@ -149,7 +158,7 @@ public static class RecipeSpawnPatch
                 if (ammo != null && ammo.itemType == AmmoScript.AmmoItemType.Magazine)
                 {
                     ammo.rounds = 0;
-                    Plugin.Log.LogInfo($"[RecipeSpawn] Crafted magazine '{resultId}' ammo set to 0/{ammo.maxRounds}.");
+                    Plugin.Log!.LogInfo($"[RecipeSpawn] Crafted magazine '{resultId}' ammo set to 0/{ammo.maxRounds}.");
                 }
 
                 // 自动拾取（复刻原版 Body.AutoPickUpItem）
@@ -159,11 +168,11 @@ public static class RecipeSpawnPatch
                 }
                 catch (Exception ex)
                 {
-                    Plugin.Log.LogWarning($"[RecipeSpawn] AutoPickUpItem failed for '{resultId}': {ex.Message}");
+                    Plugin.Log!.LogWarning($"[RecipeSpawn] AutoPickUpItem failed for '{resultId}': {ex.Message}");
                 }
             }
 
-            Plugin.Log.LogInfo($"[RecipeSpawn] Spawned {amount}x '{resultId}' (conditionMult={conditionMult:F2}).");
+            Plugin.Log!.LogInfo($"[RecipeSpawn] Spawned {amount}x '{resultId}' (conditionMult={conditionMult:F2}).");
             return false; // 跳过原版逻辑
         }
         catch (Exception ex)

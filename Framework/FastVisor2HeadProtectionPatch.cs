@@ -18,7 +18,7 @@ public static class FastVisor2HeadProtectionPatch
     {
         try
         {
-            if (!__instance.HasWearable(FastVisor2ItemSystem.ItemKey)) return true;
+            if (!__instance.HasWearable("fastvisor2")) return true;
 
             if (HeadInjuryProtectionHelper.TryBlockEyeRemoval(__instance, 0.4f))
             {
@@ -26,7 +26,11 @@ public static class FastVisor2HeadProtectionPatch
                 return false;
             }
         }
-        catch { }
+        catch (System.Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[FastVisor2HeadProtectionPatch] RemoveEyePrefix ignored: {ex.Message}");
+        }
         return true;
     }
 
@@ -38,7 +42,7 @@ public static class FastVisor2HeadProtectionPatch
     {
         try
         {
-            if (!__instance.HasWearable(FastVisor2ItemSystem.ItemKey)) return true;
+            if (!__instance.HasWearable("fastvisor2")) return true;
 
             if (Random.value < 0.25f)
             {
@@ -46,7 +50,11 @@ public static class FastVisor2HeadProtectionPatch
                 return false;
             }
         }
-        catch { }
+        catch (System.Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[FastVisor2HeadProtectionPatch] DisfigurePrefix ignored: {ex.Message}");
+        }
         return true;
     }
 }

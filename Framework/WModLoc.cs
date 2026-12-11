@@ -1,8 +1,8 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using CUTarkovMedicalMod.Framework;
 using Newtonsoft.Json.Linq;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -29,11 +29,11 @@ public static class WModLoc
         try
         {
             // 先触发 I18n 语言检测
-            string i18nResult = I18n.Tr(key);
+            string i18nResult = WeaponLocalization.Tr(key);
 
             EnsureFallbackLoaded();
 
-            bool chinese = ModOptionLocaleInjector.IsChineseLanguage(I18n.CurrentLanguage);
+            bool chinese = ModOptionLocaleInjector.IsChineseLanguage(WeaponLocalization.CurrentLanguage);
             if (!chinese && _en.TryGetValue(key, out var en))
                 return en;
             if (chinese && _zh.TryGetValue(key, out var zh))
@@ -49,7 +49,11 @@ public static class WModLoc
             if (_zh.TryGetValue(key, out zh))
                 return zh;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 新版事实：医疗 AUDIT_2026-11-28 明确「禁止空 catch」，异常必须留痕（不引入 Core/ 依赖）。
+            Plugin.Log?.LogWarning($"[WModLoc] Tr('{key}') failed, using zhFallback: {ex.Message}");
+        }
         finally
         {
             _inTr = false;
@@ -69,7 +73,11 @@ public static class WModLoc
             LoadJsonInto(Path.Combine(langDir, "EN.json"), _en);
             LoadJsonInto(Path.Combine(langDir, "zh_CN.json"), _zh);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 新版事实：医疗 AUDIT「禁止空 catch」；Lang 目录读取失败必须留痕，不依赖 Core/。
+            Plugin.Log?.LogWarning($"[WModLoc] EnsureFallbackLoaded failed: {ex.Message}");
+        }
     }
 
     private static void LoadJsonInto(string path, Dictionary<string, string> output)
@@ -79,7 +87,7 @@ public static class WModLoc
         foreach (var prop in obj.Properties())
         {
             if (prop.Value.Type == JTokenType.String)
-                output[prop.Name] = (string)prop.Value;
+                output[prop.Name] = ((string?)prop.Value)!;
         }
     }
 }

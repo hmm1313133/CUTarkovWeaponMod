@@ -1,12 +1,13 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.IO;
 using System.Reflection;
-using CUTarkovMedicalMod.Framework;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Networking;
 using UnityEngine.Rendering.Universal;
+using System.Linq;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -63,8 +64,6 @@ public static class NightVisionController
     private static Texture2D? _vignetteTex;
 
     private static AudioClip? _cachedToggleSound;
-
-    private static int _debugFrameCounter;
 
     public static bool IsNvgActive => _nvgActive;
 
@@ -131,6 +130,36 @@ public static class NightVisionController
         }
     }
 
+    private static float _pendingClientDrain;
+    private static float _nextDrainReportTime;
+
+    /// <summary>
+    /// 扣电量：单机 / 主机 / 服务器直接扣本机物品；纯客机改为把扣量上报给主机，由权威端扣。
+    /// 实机 2026-12-11：客机开夜视仪不耗电——客机本地扣的 condition 会被主机的周期状态同步覆盖，
+    /// 只有权威端的值会保留，所以客机必须走上报。
+    /// </summary>
+    private static void DrainBattery(Item nvg, float amount)
+    {
+        if (nvg == null || amount <= 0f) return;
+
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
+        {
+            // 累计扣量按上报上限封顶：超限的包会被主机整包丢弃，攒着只会永远发不出去。
+            _pendingClientDrain = Mathf.Min(_pendingClientDrain + amount, WeaponMpSync.MaxPoweredDrainPerReport);
+            if (Time.unscaledTime >= _nextDrainReportTime)
+            {
+                _nextDrainReportTime = Time.unscaledTime + 1f;
+                // 上报失败（传输不可用 / 物品没有 syncId）时保留累计值，下一秒重试，不静默丢扣量。
+                if (WeaponMpSync.ReportPoweredDrain(nvg, _pendingClientDrain))
+                    _pendingClientDrain = 0f;
+            }
+            // 本机仍然扣一份做即时反馈：主机的周期同步是整值覆盖（不是累加），
+            // 所以既不会双倍扣，也不会在主机不同步 condition 时让客机永远不掉电。
+        }
+
+        nvg.condition -= amount;
+    }
+
     private static int _helmetCheckCounter = 0;
 
     public static void Tick()
@@ -151,8 +180,13 @@ public static class NightVisionController
             _nvgCacheFrameCounter++;
             if (_cachedNvg == null || _nvgCacheFrameCounter % 30 == 0)
             {
+                var previousNvg = _cachedNvg;
                 _cachedNvg = GetEquippedNVG();
                 _cachedDrainRate = GetDrainRateForItem(_cachedNvg);
+                // 换 NVG 型号时重新调用 ApplyNvgProfile() 刷新视觉档位（vignette/绿光/环境光），
+                // 否则沿用旧型号档位；环境光由 NVGAmbientLightPatch 每帧按 _cur* 重放（Medium）。
+                if (!object.ReferenceEquals(previousNvg, _cachedNvg))
+                    ApplyNvgProfile();
             }
 
             if (_cachedNvg == null)
@@ -167,7 +201,7 @@ public static class NightVisionController
             }
             else
             {
-                _cachedNvg.condition -= _cachedDrainRate * Time.deltaTime;
+                DrainBattery(_cachedNvg, _cachedDrainRate * Time.deltaTime);
                 if (_cachedNvg.condition <= 0f)
                 {
                     _cachedNvg.condition = 0f;
@@ -310,7 +344,7 @@ public static class NightVisionController
         CreateOverlayCanvas();
         var activeNvg = GetEquippedNVG();
         ThermalVisionController.SetActive(activeNvg != null &&
-            activeNvg.id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase));
+            activeNvg.id.Equals("t7", StringComparison.OrdinalIgnoreCase));
         Plugin.Log.LogInfo("[NVG] Night vision activated.");
     }
 
@@ -449,12 +483,7 @@ public static class NightVisionController
         var body = PlayerCamera.main?.body;
         if (body == null) return null;
         var item = body.GetWearableBySlotID("eyes");
-        if (item == null) return null;
-        if (!item.id.Equals(Pvs14ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !item.id.Equals(Gpnvg18ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !item.id.Equals(Pvs31aItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !item.id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
-            return null;
+        if (item == null || !Core.Defs.PoweredWearableDefs.All.Any(d => d.Id == item.id)) return null;
         return item;
     }
 
@@ -465,8 +494,8 @@ public static class NightVisionController
         if (body == null) return null;
         var item = body.GetWearableBySlotID("eyes");
         if (item == null) return null;
-        if (!item.id.Equals(FastVisorItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !item.id.Equals(FastVisor2ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+        if (!item.id.Equals("fastvisor", StringComparison.OrdinalIgnoreCase) &&
+            !item.id.Equals("fastvisor2", StringComparison.OrdinalIgnoreCase))
             return null;
         return item;
     }
@@ -487,12 +516,8 @@ public static class NightVisionController
     {
         if (nvg != null)
         {
-            if (nvg.id.Equals(Gpnvg18ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
-                return Gpnvg18DrainRate;
-            if (nvg.id.Equals(Pvs31aItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
-                return Pvs31aDrainRate;
-            if (nvg.id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
-                return T7ThermalDrainRate;
+            var def = Core.Defs.PoweredWearableDefs.All.FirstOrDefault(d => d.Id == nvg.id);
+            if (def != null) return def.DrainPerSecond;
         }
         return StandardDrainRate;
     }
@@ -504,49 +529,21 @@ public static class NightVisionController
     /// </summary>
     private static void ApplyNvgProfile()
     {
+        var def = nvgDefinition();
+        if (def != null)
+        {
+            _curVignetteClearRadius = def.ClearRadius;
+            _curNoiseAlpha = def.NoiseAlpha;
+            _curGreenTint = def.Thermal ? Color.clear : new Color(def.TintR, def.TintG, def.TintB, def.TintA);
+            _curAmbientIntensity = def.AmbientIntensity;
+            _curAmbientColor = new Color(def.AmbientR, def.AmbientG, def.AmbientB, 1f);
+        }
+    }
+
+    private static Core.Defs.PoweredWearableDef? nvgDefinition()
+    {
         var nvg = GetEquippedNVG();
-        if (nvg != null &&
-            nvg.id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
-        {
-            _curVignetteClearRadius = 0.78f;
-            _curNoiseAlpha = 0f;
-            _curGreenTint = Color.clear;
-            _curAmbientIntensity = 1f;
-            _curAmbientColor = Color.white;
-            Plugin.Log.LogInfo("[NVG] Profile: T7 white-hot thermal (78% clear radius, neutral grayscale background).");
-        }
-        else if (nvg != null &&
-            nvg.id.Equals(Gpnvg18ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
-        {
-            // GPNVG-18: panoramic 97° FOV → 95% visible area, almost no noise, brighter green
-            _curVignetteClearRadius = 0.95f;
-            _curNoiseAlpha = 0.01f;
-            _curGreenTint = new Color(0.12f, 0.8f, 0.35f, 0.22f);
-            _curAmbientIntensity = 3.8f;
-            _curAmbientColor = new Color(0.45f, 0.95f, 0.45f, 1f);
-            Plugin.Log.LogInfo("[NVG] Profile: GPNVG-18 (wide FOV, bright green, minimal noise).");
-        }
-        else if (nvg != null &&
-            nvg.id.Equals(Pvs31aItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
-        {
-            // PVS-31A: white phosphor → light cyan tint, 99.4% visible area, zero noise
-            _curVignetteClearRadius = 0.994f;
-            _curNoiseAlpha = 0f;
-            _curGreenTint = new Color(0.25f, 0.88f, 0.95f, 0.15f);
-            _curAmbientIntensity = 4.2f;
-            _curAmbientColor = new Color(0.5f, 0.95f, 1f, 1f);
-            Plugin.Log.LogInfo("[NVG] Profile: PVS-31A (99.4% visible, no noise, light cyan).");
-        }
-        else
-        {
-            // Standard NVG / PVS-14
-            _curVignetteClearRadius = 0.8f;
-            _curNoiseAlpha = 0.05f;
-            _curGreenTint = new Color(0f, 0.6f, 0.15f, 0.3f);
-            _curAmbientIntensity = 2.5f;
-            _curAmbientColor = new Color(0.2f, 0.85f, 0.2f, 1f);
-            Plugin.Log.LogInfo("[NVG] Profile: Standard (80% vignette, normal noise).");
-        }
+        return nvg == null ? null : Core.Defs.PoweredWearableDefs.All.FirstOrDefault(d => d.Id == nvg.id);
     }
 
     public static void Shutdown()
@@ -554,6 +551,18 @@ public static class NightVisionController
         TurnOff();
         ThermalVisionController.Shutdown();
         _initialized = false;
+        // 复位所有静态状态：_origsSaved 若不清，换局后再开/关 NVG 会把上局 AmbientLight
+        // 原值写进新场景；同时清缓存引用避免持有已销毁对象（Medium）。
+        _nvgActive = false;
+        _cachedNvg = null;
+        _cachedDrainRate = StandardDrainRate;
+        _pendingClientDrain = 0f;
+        _nextDrainReportTime = 0f;
+        _nvgCacheFrameCounter = 0;
+        _origsSaved = false;
+        _ambientLight = null;
+        _origAmbientIntensity = 0f;
+        _origAmbientColor = Color.white;
     }
 
     // ─── WearWearable helmet check (called via manual Harmony patch) ───
@@ -565,13 +574,6 @@ public static class NightVisionController
     /// 普通夜视仪（PVS-14 等）兼容头盔：
     /// 6B47 / Galvion Calman / FAST MT / TK Fast MT / Team Wendy EXFIL。
     /// </summary>
-    private static readonly string[] StandardNvgHelmetIds = { "6b47", "calman", "fastmt", "tkfastmt", "exfil" };
-
-    /// <summary>
-    /// 高端双目/四目夜视仪（GPNVG-18 / PVS-31A）兼容头盔：
-    /// 不兼容 6B47；EXFIL（Wilcox 铝制夜视仪接口）兼容。
-    /// </summary>
-    private static readonly string[] HighEndNvgHelmetIds = { "calman", "fastmt", "tkfastmt", "exfil" };
 
     private static bool MatchesAnyHelmetId(string[] ids, string helmetId)
     {
@@ -585,20 +587,12 @@ public static class NightVisionController
 
     private static bool IsCompatibleHelmetId(string helmetId, string nvgId)
     {
-        // FAST Visors only compatible with FAST MT / TK Fast MT
-        if (nvgId.Equals(FastVisorItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) ||
-            nvgId.Equals(FastVisor2ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
-        {
+        if (nvgId.Equals("fastvisor", StringComparison.OrdinalIgnoreCase) ||
+            nvgId.Equals("fastvisor2", StringComparison.OrdinalIgnoreCase))
             return MatchesAnyHelmetId(FastHelmetIds, helmetId);
-        }
-        // GPNVG-18 and PVS-31A are NOT compatible with 6B47 (+ tkfastmt / exfil)
-        if (nvgId.Equals(Gpnvg18ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) ||
-            nvgId.Equals(Pvs31aItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
-        {
-            return MatchesAnyHelmetId(HighEndNvgHelmetIds, helmetId);
-        }
-        // PVS-14 and standard NVG are compatible with all helmets (+ tkfastmt / exfil)
-        return MatchesAnyHelmetId(StandardNvgHelmetIds, helmetId);
+
+        var def = Core.Defs.PoweredWearableDefs.All.FirstOrDefault(d => d.Id == nvgId);
+        return def != null && MatchesAnyHelmetId(def.CompatibleHelmets, helmetId);
     }
 
     /// <summary>
@@ -609,15 +603,16 @@ public static class NightVisionController
         if (item == null) return true;
 
         // 多人模式：客户端跳过头盔兼容检查（KrokMP 同步 WearWearable，客户端可能头盔尚未同步）
-        if (KrokMpHelper.IsMultiplayer && !KrokMpHelper.IsHost) return true;
+        // 专用服务器 IsServer=true/IsHost=false：只判 !IsHost 会把服务器误判为客户端（High）。
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer) return true;
 
         var id = item.id;
         if (!id.Equals("pvs14", StringComparison.OrdinalIgnoreCase) &&
-            !id.Equals(Gpnvg18ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !id.Equals(Pvs31aItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !id.Equals(T7ThermalItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !id.Equals(FastVisorItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase) &&
-            !id.Equals(FastVisor2ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            !id.Equals("gpnvg18", StringComparison.OrdinalIgnoreCase) &&
+            !id.Equals("pvs31a", StringComparison.OrdinalIgnoreCase) &&
+            !id.Equals("t7", StringComparison.OrdinalIgnoreCase) &&
+            !id.Equals("fastvisor", StringComparison.OrdinalIgnoreCase) &&
+            !id.Equals("fastvisor2", StringComparison.OrdinalIgnoreCase))
             return true;
 
         var helmet = __instance.GetWearableBySlotID("hat");

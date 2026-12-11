@@ -4,6 +4,7 @@ using System.Reflection;
 using BepInEx;
 using HarmonyLib;
 using TMPro;
+using CUTarkovWeaponMod.Runtime.Presentation;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,9 +15,9 @@ namespace CUTarkovWeaponMod.Framework;
 /// 在枪械保险 UI（gunMenu 面板的 gunSafeImage）右侧显示：
 /// - 倍率 "1x/3x"（zoom.png 背景）
 /// - 检查弹匣按钮（checkmag 贴图，点击播放该枪自定义卸弹匣音效）
-/// - 弹药量显示（枪械 UI 正上方，绿色像素字体，4 秒后渐隐）
+/// - 弹药量显示（枪械 UI 正上方，绿色像素字体；检查弹匣显示 1 秒，提示按 ShowHint(seconds) 显示，末段渐隐）
 ///
-/// 检查弹匣：按下瞬间记录弹药量快照，不实时变化；显示期间再按无效。
+/// 检查弹匣：按下瞬间记录弹药量快照，不实时变化；去抖用独立时间戳（审查结论 #8，不复用提示的 _ammoShowUntil）。
 /// 复用 PlayerCamera.HandleGunMenu 的 Postfix。
 /// </summary>
 [HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.HandleGunMenu))]
@@ -31,10 +32,7 @@ public static class Hhs1ZoomUiPatch
 
     // 倍率显示控制器缓存（同一把枪不重复 GetComponent；改装面板装卸后失效）
     private static int _cachedZoomGunId = int.MinValue;
-    private static Hhs1Controller? _cachedZoomHhs;
-    private static SpecterDrController? _cachedZoomSpec;
-    private static RazorHdController? _cachedZoomRazor;
-    private static Pm2Controller? _cachedZoomPm2;
+    private static Runtime.Presentation.AttachmentOpticController? _cachedZoom;
 
     public static void InvalidateZoomLabelCache() => _cachedZoomGunId = int.MinValue;
 
@@ -43,10 +41,13 @@ public static class Hhs1ZoomUiPatch
     private static Button? _cachedCheckMagBtn;
     private static Transform? _cachedCheckMagRoot;
 
-    // 弹药量显示状态（快照）
-    private static float _ammoShowStart = -1f;   // 显示开始时间
+    // 弹药量 / 拦截提示显示状态（快照）：显示时长 = _ammoShowUntil - _ammoShowStart（审查结论 #8）
+    private static float _ammoShowStart = -1f;   // 显示开始时间（渐隐时长由它和 Until 推导）
     private static float _ammoShowUntil = -1f;   // 显示结束时间
     private static string _ammoSnapshot = "";    // 按下瞬间的弹药量快照
+    // 审查结论 #8：检查弹匣按钮去抖用独立时间戳，不再复用 _ammoShowUntil
+    // （后者被 ShowHint 拦截提示复用，会把检查弹匣按钮误锁 1.5 秒）。
+    private static float _checkMagDebounceUntil = -1f;
 
     // 弹药量/提示文字颜色与字号（检查弹匣=绿色 30px；拦截提示=橙色警告 22px）
     private static readonly Color AmmoTextColor = Color.green;
@@ -57,7 +58,8 @@ public static class Hhs1ZoomUiPatch
     private static float _ammoTextSize = AmmoTextFontSize;
 
     /// <summary>
-    /// 在枪械 UI 上方显示一条短提示（复用弹药量显示文字，默认 1.5 秒后渐隐），
+    /// 在枪械 UI 上方显示一条短提示（复用弹药量显示文字，默认显示 1.5 秒并在末段渐隐），
+    /// seconds 决定 _ammoShowUntil，渐隐时长由显示总时长推导（审查结论 #8）。
     /// 用于告诉玩家某项操作被拦截的原因（如"加长枪管需先安装护木才能开火"）。
     /// </summary>
     public static void ShowHint(string text, float seconds = 1.5f)
@@ -122,12 +124,12 @@ public static class Hhs1ZoomUiPatch
             bool isGun = handGun != null;
             bool HasSightAttachment(string id)
                 => handHolder != null && handHolder.attachmentIds != null && handHolder.attachmentIds.Contains(id);
-            bool hasHhs1 = isGun && HasSightAttachment(Hhs1ItemSystem.ItemKey);
-            bool hasSpecterDr = isGun && HasSightAttachment(SpecterDrItemSystem.ItemKey);
-            bool hasRazorHd = isGun && HasSightAttachment(RazorHdItemSystem.ItemKey);
-            bool hasPm2 = isGun && HasSightAttachment(Pm2ItemSystem.ItemKey);
-            bool hasTa01 = isGun && HasSightAttachment(Ta01nsnItemSystem.ItemKey);
-            bool hasMonstr = isGun && HasSightAttachment(Monstr2x32ItemSystem.ItemKey);
+            bool hasHhs1 = isGun && HasSightAttachment("hhs1");
+            bool hasSpecterDr = isGun && HasSightAttachment("specterdr");
+            bool hasRazorHd = isGun && HasSightAttachment("razorhd");
+            bool hasPm2 = isGun && HasSightAttachment("pm2");
+            bool hasTa01 = isGun && HasSightAttachment("ta01nsn");
+            bool hasMonstr = isGun && HasSightAttachment("monstr2x32");
             bool hasZoomSight = hasHhs1 || hasSpecterDr || hasRazorHd || hasPm2 || hasTa01 || hasMonstr;
 
             if (!isGun)
@@ -144,44 +146,14 @@ public static class Hhs1ZoomUiPatch
             // ===== 倍率显示（所有变倍瞄具，zoom.png 背景）=====
             if (hasZoomSight)
             {
-                if (_cachedZoomGunId != handItem.GetInstanceID())
+                if (_cachedZoomGunId != handItem!.GetInstanceID())
                 {
                     _cachedZoomGunId = handItem.GetInstanceID();
-                    _cachedZoomHhs = handItem.GetComponent<Hhs1Controller>();
-                    _cachedZoomSpec = handItem.GetComponent<SpecterDrController>();
-                    _cachedZoomRazor = handItem.GetComponent<RazorHdController>();
-                    _cachedZoomPm2 = handItem.GetComponent<Pm2Controller>();
+                    _cachedZoom = handItem.GetComponent<Runtime.Presentation.AttachmentOpticController>();
                 }
 
-                string zoomLabel;
-                if (hasHhs1)
-                {
-                    zoomLabel = _cachedZoomHhs != null && _cachedZoomHhs.IsZoomed ? "3x" : "1x";
-                }
-                else if (hasSpecterDr)
-                {
-                    zoomLabel = _cachedZoomSpec != null && _cachedZoomSpec.IsZoomed ? "4x" : "1x";
-                }
-                else if (hasRazorHd)
-                {
-                    // Razor HD 三模式：1x / 3x / 6x（GetModeLabel 直接返回当前模式）
-                    zoomLabel = _cachedZoomRazor != null ? _cachedZoomRazor.GetModeLabel() : "1x";
-                }
-                else if (hasPm2)
-                {
-                    // PM II 四模式：1x / 3x / 6x / 8x
-                    zoomLabel = _cachedZoomPm2 != null ? _cachedZoomPm2.GetModeLabel() : "1x";
-                }
-                else if (hasTa01)
-                {
-                    // TA01NSN 单模式缩放：固定 4x，只有放大，无 off
-                    zoomLabel = "4x";
-                }
-                else // hasMonstr
-                {
-                    // Monstr 2x32 单模式缩放：固定 2x，只有放大，无 off
-                    zoomLabel = "2x";
-                }
+                // 档位标签统一来自控制器的标称倍率（含单档的 TA01 / Monstr），不再硬编码。
+                string zoomLabel = _cachedZoom != null ? _cachedZoom.GetModeLabel() : "1x";
 
                 var zoomRoot = EnsureRoot(__instance.gunMenu.transform, ZoomTextObjectName,
                     __instance.gunSafeImage, 250f, 56f, 40f);
@@ -263,7 +235,7 @@ public static class Hhs1ZoomUiPatch
             // 禁用键盘导航（空格/回车触发），只允许鼠标左键点击
             btn.navigation = new Navigation { mode = Navigation.Mode.None };
 
-            // ===== 弹药量 / 拦截提示显示（4 秒渐隐，快照）=====
+            // ===== 弹药量 / 拦截提示显示（显示时长由 _ammoShowUntil 决定，末段渐隐，快照）=====
             if (Time.unscaledTime < _ammoShowUntil)
             {
                 EnsureAmmoText(__instance, _ammoSnapshot, gameFont);
@@ -292,8 +264,9 @@ public static class Hhs1ZoomUiPatch
             var gun = gunItem != null ? gunItem.GetComponent<GunScript>() : null;
             if (gun == null) return;
 
-            // 显示期间再按无效
-            if (Time.unscaledTime < _ammoShowUntil) return;
+            // 审查结论 #8：去抖改用独立时间戳，不再复用 _ammoShowUntil（ShowHint 会改它，
+            // 导致拦截提示显示期间检查弹匣按钮被误锁 1.5 秒）。
+            if (Time.unscaledTime < _checkMagDebounceUntil) return;
 
             // 抑制开火（点击按钮瞬间，避免误开火）
             SuppressFire = true;
@@ -304,7 +277,7 @@ public static class Hhs1ZoomUiPatch
             // - 其他 Direct 枪：播放各自的拉开枪栓音效（gun.customRack，无则回退原版）
             // - 其他 Mag 模式枪：播放该枪自定义卸弹匣音效（无自定义则回退原版）
             //   （若未安装弹匣则不播放插拔音效）
-            bool isSks = gunItem.id == SKSItemSystem.ItemKey;
+            bool isSks = gunItem!.id == "sks";
             _hadMag = gun.hasMag;
             if (isSks || gun.feedType == GunScript.FeedType.Direct)
             {
@@ -329,9 +302,10 @@ public static class Hhs1ZoomUiPatch
             _ammoTextColor = AmmoTextColor;   // 检查弹匣=绿色（拦截提示用橙色）
             _ammoTextSize = AmmoTextFontSize;
 
-            // 1 秒显示（期间抑制枪械操作），1 秒后播放装弹匣音效并渐隐
+            // 1 秒显示（末段 0.5 秒渐隐，期间抑制枪械操作），1 秒后播放装弹匣音效
             _ammoShowStart = Time.unscaledTime;
             _ammoShowUntil = Time.unscaledTime + 1f;
+            _checkMagDebounceUntil = Time.unscaledTime + 1f;   // 审查结论 #8：独立去抖
             _checkingMag = true;
             _checkMagEnd = Time.unscaledTime + 1f;
             _magInPlayed = false;
@@ -361,7 +335,7 @@ public static class Hhs1ZoomUiPatch
             var gun = gunItem != null ? gunItem.GetComponent<GunScript>() : null;
             if (gun == null) return 0f;
 
-            bool isSks = gunItem.id == SKSItemSystem.ItemKey;
+            bool isSks = gunItem!.id == "sks";
             if (isSks || gun.feedType == GunScript.FeedType.Direct)
             {
                 if (gun.customRack != null)
@@ -426,11 +400,14 @@ public static class Hhs1ZoomUiPatch
             ammoTmp.fontSize = _ammoTextSize;
             if (gameFont != null) ammoTmp.font = gameFont;
 
-            // 1 秒显示：最后 0.5 秒透明度从 1 降到 0（渐隐）
+            // 审查结论 #8：渐隐由 _ammoShowUntil - _ammoShowStart 推导，
+            // ShowHint(seconds) 与检查弹匣的显示时长都真正生效，不再硬编码 1 秒。
+            float total = Mathf.Max(0.01f, _ammoShowUntil - _ammoShowStart);
             float elapsed = Time.unscaledTime - _ammoShowStart;
-            float fadeStart = 0.5f; // 0.5 秒后开始渐隐，0.5 秒内淡出
+            float fadeLen = Mathf.Min(0.5f, total * 0.5f);   // 末段渐隐，最长 0.5 秒
+            float fadeStart = total - fadeLen;
             float alpha = elapsed > fadeStart
-                ? 1f - Mathf.Clamp01((elapsed - fadeStart) / 0.5f)
+                ? 1f - Mathf.Clamp01((elapsed - fadeStart) / fadeLen)
                 : 1f;
             // 颜色由 ShowHint / 检查弹匣切换（提示=橙色警告，检查弹匣=绿色）
             ammoTmp.color = new Color(_ammoTextColor.r, _ammoTextColor.g, _ammoTextColor.b, alpha);
@@ -486,7 +463,11 @@ public static class Hhs1ZoomUiPatch
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[Hhs1ZoomUiPatch] GetZoomSprite ignored: {ex.Message}");
+        }
         return _zoomSprite;
     }
 
@@ -511,7 +492,11 @@ public static class Hhs1ZoomUiPatch
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[Hhs1ZoomUiPatch] GetCheckMagSprite ignored: {ex.Message}");
+        }
         return _checkMagSprite;
     }
 }

@@ -39,3 +39,7 @@ TOGETHER_COMPAT_PLAN.md
 # 临时诊断探针（本机调试用，不入库）
 Framework/GunDebugProbe.cs
 Framework/ItemSpawnProbe.cs
+
+# v3 重构本机核实用反编译产物（Together 5.5.6 / CUCoreLib 1.1，不入库）
+_together*/
+_cucl*/

@@ -18,7 +18,7 @@ public static class FastVisorHeadProtectionPatch
     {
         try
         {
-            if (!__instance.HasWearable(FastVisorItemSystem.ItemKey)) return true;
+            if (!__instance.HasWearable("fastvisor")) return true;
 
             if (HeadInjuryProtectionHelper.TryBlockEyeRemoval(__instance, 0.3f))
             {
@@ -26,7 +26,11 @@ public static class FastVisorHeadProtectionPatch
                 return false;
             }
         }
-        catch { }
+        catch (System.Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[FastVisorHeadProtectionPatch] RemoveEyePrefix ignored: {ex.Message}");
+        }
         return true;
     }
 }

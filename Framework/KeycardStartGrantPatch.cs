@@ -1,4 +1,5 @@
 using System;
+using CUTarkovWeaponMod.Core;
 using HarmonyLib;
 using UnityEngine;
 
@@ -27,9 +28,9 @@ public static class KeycardStartGrantPatch
     /// <summary>开局发放的钥匙卡（各一张）。</summary>
     private static readonly string[] StartingKeycards =
     {
-        WeaponRoomKeycardItemSystem.ItemKey,   // 武器室房卡
-        BlueAreaKeycardItemSystem.ItemKey,     // Blue Area 钥匙卡
-        RedAreaKeycardItemSystem.ItemKey,      // Red Area 钥匙卡
+        "weaponroom_keycard",   // 武器室房卡
+        "bluearea_keycard",     // Blue Area 钥匙卡
+        "redarea_keycard",      // Red Area 钥匙卡
     };
 
     /// <summary>本局是否已经发放过（WorldGeneration.Start 时重置）。</summary>
@@ -49,6 +50,15 @@ public static class KeycardStartGrantPatch
     {
         try
         {
+            // 多人纯客户端：绝不能在 FinishWorldGeneration 里本地造物 + AutoPickUpItem。
+            // Together 用 Prefix 完全替换了 FinishWorldGeneration，本 Postfix 正好落在
+            // WorldPlacePlayer → [join] world clear → Finished worldgen 的握手窗口内；
+            // 客户端多出 3 件服务器不知道的钥匙卡会让 rejoin baseline / inv sync 永不收敛，
+            // 服务器每 0.5s 重发 BodyTeleportPacket，客机卡在 worldgen 等待循环出不来
+            // （2026-11-29 主客机双端日志确认：卸载本 mod 后客机即可正常进入世界）。
+            // 单机 / 主机 / 专用服务器 IsClientOnly=false，行为不变。
+            if (WeaponExecution.IsClientOnly) return;
+
             if (_grantedThisRun) return;
 
             var world = WorldGeneration.world;

@@ -69,6 +69,7 @@ public static class LootTuning
         "weaponroom_keycard", "bluearea_keycard", "redarea_keycard",
         "leatherman", "weaponrepairkit",
         "vss", "pvs31a",
+        "cookednoodles", // 仅合成获取，与 VanillaBlockPatch.HiddenFromLootPoolIds 对齐；不进 food 池
     };
 
     /// <summary>
@@ -97,85 +98,86 @@ public static class LootTuning
         // 枪械（原容器 5%，权重表 74）
         AddGroup(0.05f, new[]
         {
-            (Glock17ItemSystem.ItemKey, 10f), (USPItemSystem.ItemKey, 10f),
-            (MP133ItemSystem.ItemKey, 8f), (SKSItemSystem.ItemKey, 7f),
-            (UMP45ItemSystem.ItemKey, 7f), (DeagleItemSystem.ItemKey, 7f),
-            (MP153ItemSystem.ItemKey, 6f), (DVL10ItemSystem.ItemKey, 5f),
-            (P90ItemSystem.ItemKey, 4f), (AKMItemSystem.ItemKey, 3f),
-            (M4A1ItemSystem.ItemKey, 3f), (RPDItemSystem.ItemKey, 2f),
-            (AXMCItemSystem.ItemKey, 1f), (AA12ItemSystem.ItemKey, 1f),
+            ("glock17", 10f), ("usp", 10f),
+            ("mp133", 8f), ("sks", 7f),
+            ("ump45", 7f), ("deagle", 7f),
+            ("mp153", 6f), ("dvl10", 5f),
+            ("p90", 4f), ("akm", 3f),
+            ("m4a1", 3f), ("rpd", 2f),
+            ("axmc", 1f), ("aa12", 1f),
         });
 
         // 近战（原容器 10%，40% 冰镐 / 60% M-2）
         AddGroup(0.10f, new[]
         {
-            (RedRebelItemSystem.ItemKey, 0.4f), (M2SwordItemSystem.ItemKey, 0.6f),
+            ("redrebel", 0.4f), ("m2sword", 0.6f),
         });
 
         // 护甲（原容器 5%：弹挂 40% / 防弹衣 35% / 弹挂甲 25%，组内沿用原权重）
         AddGroup(0.05f * 0.40f, new[]
         {
-            (IDEAItemSystem.ItemKey, 5f), (BankRobberItemSystem.ItemKey, 4f),
-            (Type56ItemSystem.ItemKey, 4f), (WTChestRigItemSystem.ItemKey, 4f),
-            (UmkaItemSystem.ItemKey, 3f), (CommandoItemSystem.ItemKey, 3f),
-            (LBCRItemSystem.ItemKey, 2f), (BlackRockItemSystem.ItemKey, 1f),
+            ("idea", 5f), ("bankrobber", 4f),
+            ("type56", 4f), ("wtchestrig", 4f),
+            ("umka", 3f), ("commando", 3f),
+            ("lbcr", 2f), ("blackrock", 1f),
         });
         AddGroup(0.05f * 0.35f, new[]
         {
-            (PACAItemSystem.ItemKey, 8f), (MFUNItemSystem.ItemKey, 7f),
-            (DRDItemSystem.ItemKey, 7f), (ThorItemSystem.ItemKey, 6f),
-            (TrooperItemSystem.ItemKey, 6f), (SixB13ItemSystem.ItemKey, 6f),
-            (HPCItemSystem.ItemKey, 5f), (GzhelKItemSystem.ItemKey, 5f),
-            (HGridItemSystem.ItemKey, 4f), (SlickItemSystem.ItemKey, 3f),
-            (RedutT5ItemSystem.ItemKey, 3f), (SixB43ItemSystem.ItemKey, 2f),
+            ("paca", 8f), ("mfun", 7f),
+            ("drd", 7f), ("thor", 6f),
+            ("trooper", 6f), ("6b13", 6f),
+            ("hpc", 5f), ("gzhel_k", 5f),
+            ("hgrid", 4f), ("slick", 3f),
+            ("redut_t5", 3f), ("6b43", 2f),
         });
         AddGroup(0.05f * 0.25f, new[]
         {
-            (SixB516ItemSystem.ItemKey, 7f), (MBSSItemSystem.ItemKey, 6f),
-            (TV115ItemSystem.ItemKey, 6f), (SPPCV2ItemSystem.ItemKey, 6f),
-            (TV110ItemSystem.ItemKey, 5f), (MK4AItemSystem.ItemKey, 5f),
-            (SixB45ItemSystem.ItemKey, 3f), (SiegeRItemSystem.ItemKey, 3f),
-            (AVSTEItemSystem.ItemKey, 2f), (TTSKItemSystem.ItemKey, 2f),
-            (LV119ItemSystem.ItemKey, 2f),
+            ("6b516", 7f), ("mbss", 6f),
+            ("tv115", 6f), ("sppcv2", 6f),
+            ("tv110", 5f), ("mk4a", 5f),
+            ("6b45", 3f), ("sieger", 3f),
+            ("avste", 2f), ("ttsk", 2f),
+            ("lv119", 2f),
         });
 
         // 头盔（原容器 5%）
         AddGroup(0.05f, new[]
         {
-            (Ssh68ItemSystem.ItemKey, 8f), (B47ItemSystem.ItemKey, 6f),
-            (CalmanItemSystem.ItemKey, 5f), (ExfilItemSystem.ItemKey, 3f),
-            (UlachItemSystem.ItemKey, 3f), (RysTItemSystem.ItemKey, 2f),
-            (FastMtItemSystem.ItemKey, 3f),
+            ("ssh68", 8f), ("6b47", 6f),
+            ("calman", 5f), ("exfil", 3f),
+            ("ulach", 3f), ("ryst", 2f),
+            ("fastmt", 3f),
         });
 
         // 背包（原容器 3%）
         AddGroup(0.03f, new[]
         {
-            (LK3FItemSystem.ItemKey, 5f), (ReadyPackItemSystem.ItemKey, 4f),
-            (ScavPackItemSystem.ItemKey, 4f), (DayPackItemSystem.ItemKey, 3f),
-            (BerkutItemSystem.ItemKey, 3f), (MysteryRanch2DayItemSystem.ItemKey, 3f),
-            (PartizanItemSystem.ItemKey, 2f), (PilgrimItemSystem.ItemKey, 2f),
-            (SsoAttack2ItemSystem.ItemKey, 2f), (LBT2670ItemSystem.ItemKey, 1f),
-            (SH118ItemSystem.ItemKey, 1f),
+            ("lk3f", 5f), ("readypack", 4f),
+            ("scavpack", 4f), ("daypack", 3f),
+            ("berkut", 3f), ("mysteryranch2day", 3f),
+            ("partizan", 2f), ("pilgrim", 2f),
+            ("ssoattack2", 2f), ("6lbt2670", 1f),
+            ("6sh118", 1f),
         });
 
         // 夜视 / 面罩（原容器 2%，权重表 190）
         AddGroup(0.02f, new[]
         {
-            (Pvs14ItemSystem.ItemKey, 70f), (FastVisorItemSystem.ItemKey, 40f),
-            (Gpnvg18ItemSystem.ItemKey, 30f), (FastVisor2ItemSystem.ItemKey, 30f),
-            (T7ThermalItemSystem.ItemKey, 20f),
+            ("pvs14", 70f), ("fastvisor", 40f),
+            ("gpnvg18", 30f), ("fastvisor2", 30f),
+            ("t7", 20f),
         });
 
         // 战术耳机（原崩溃舱 1% / 0.5%，量级很小）
         AddGroup(0.01f, new[]
         {
-            (Tep300ItemSystem.ItemKey, 2f), (ProFlexItemSystem.ItemKey, 1f),
+            ("tep300", 2f), ("proflextac", 1f),
         });
 
-        // 食物：原版池内均匀
+        // 食物：原版池内均匀；以 Excluded 为准，隐藏项（cookednoodles）权重置 0，
+        // 避免它仍占 1/11 份额却因 IsExcluded 被剔除、白白稀释其余 10 种食物约 9%。
         foreach (var id in Food)
-            w[id] = 1f;
+            w[id] = IsExcluded(id) ? 0f : 1f;
 
         return w;
     }
@@ -212,7 +214,9 @@ public static class LootTuning
         if (budget <= 0f) return 0f;
 
         float entries = budget * (weight / categoryWeightSum);
-        return Mathf.Clamp(entries, 0f, 2f);
+        // 先夹到 [0,2] 再过一遍纯逻辑收敛：Mathf.Clamp 对 NaN 不生效（比较全为 false，会原样返回），
+        // 而 CUCoreLib 的 ValidateSpawnFrequency 拒绝 NaN / Infinity；有限值在这里保持不变。
+        return Core.WeaponLootMath.ResolveSpawnFrequency(Mathf.Clamp(entries, 0f, 2f), 1f);
     }
 
     /// <summary>分类归属；克隆自 bruisekit 的护甲/面罩等改归 custom。</summary>
@@ -266,7 +270,12 @@ public static class LootTuning
         InjectionMode = mode;
         if (_modeLogged) return;
         _modeLogged = true;
-        try { Plugin.Log.LogInfo($"[Loot] spawn frequency path: {mode}"); } catch { }
+        try { Plugin.Log.LogInfo($"[Loot] spawn frequency path: {mode}"); }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[LootTuning] NoteMode ignored: {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -293,20 +302,22 @@ public static class LootTuning
                     return m;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[LootTuning] FindRegisterWithFloat ignored: {ex.Message}");
         }
         return null;
     }
 
     /// <summary>优先用公开 float 重载完成注册；旧版没有该重载时返回 false，由调用方走反射回退。</summary>
     public static bool TryRegisterWithFrequency(
-        string itemId, CUCoreLib.Data.CustomItemInfo info, Sprite icon, float frequency)
+        string itemId, CUCoreLib.Data.CustomItemInfo info, Sprite? icon, float frequency)
     {
         if (RegisterWithFloatMethod == null || info == null) return false;
         try
         {
-            RegisterWithFloatMethod.Invoke(null, new object[] { itemId, info, icon, frequency });
+            RegisterWithFloatMethod.Invoke(null, new object?[] { itemId, info, icon, frequency });
             PoolInjectionAvailable = true;
             NoteMode("fractional-api");
             return true;
@@ -333,14 +344,18 @@ public static class LootTuning
 
             if (IntFreqField != null)
             {
-                IntFreqField.SetValue(info, frequency >= 0.5f ? 1 : 0);
+                // 概率 roll 保留小数语义：旧 >=0.5?1:0 把 <0.5 的频率（如 aa12 0.000676）全压成 0，
+                // 导致 DropPool 注入 0 条，且 PoolInjectionAvailable 仍为 true 使隐藏兜底/告警都不触发。
+                IntFreqField.SetValue(info, frequency > 0f && UnityEngine.Random.value < frequency ? 1 : 0);
                 PoolInjectionAvailable = true;
                 NoteMode("int-fallback");
                 return true;
             }
         }
-        catch
+        catch (Exception ex)
         {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[LootTuning] TrySetSpawnFrequency ignored: {ex.Message}");
         }
 
         PoolInjectionAvailable = false;

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUCoreLib.Registries;
@@ -12,7 +13,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// </summary>
 public static class ScopeZoomKeybindPatch
 {
-    public const string SettingName = "cutarkovweapon.scopezoomkey";
+    public const string SettingName = WeaponIds.ScopeZoomKey;
 
     /// <summary>当前倍率切换键位，每次访问实时从游戏设置读取</summary>
     public static KeyCode CurrentKey
@@ -51,13 +52,16 @@ public static class ScopeZoomKeybindPatch
         try
         {
             // 方式1（ModOptionsRegistry 设置菜单显示）+ 方式2（直接加入 Settings.settings 确保持久化）
-            ModOptionKeybindHelper.RegisterKeybind(
+            // 仅当 SettingKeybind 真正写入 Settings.settings 才算成功；失败保持 _registered=false，
+            // 让 Plugin.Update 的每帧 Tick() 继续重试（Awake 时 Settings 未就绪不再导致改键永久丢失）。
+            bool ok = ModOptionKeybindHelper.RegisterKeybind(
                 SettingName,
                 "Scope Zoom",
                 "Switch scope magnification mode.",
                 KeyCode.O,
                 value => { /* 值由 CUCoreLib 写入 Settings，CurrentKey 自动读取 */ });
 
+            if (!ok) return;
             _registered = true;
             ModOptionLocaleInjector.Inject(); // 注入设置选项中英文翻译
             Plugin.Log.LogInfo($"[ScopeZoomKeybind] Registered scope zoom key (name={SettingName}, default=O).");

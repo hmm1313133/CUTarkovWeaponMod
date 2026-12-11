@@ -2,15 +2,40 @@
 
 > `未知伤亡（Casualties: Unknown）：塔科夫武器模组`
 >
-> **v2.0.0.2**
+> **v3.0.0** — 目标环境：游戏 **v1.0.2** / Unity 2022.3.62 / BepInEx 5.4.23.5 /
+> CUCoreLib **1.1** / Together-CasualtiesMP **5.5.5** / HarmonyX **2.9**
 
-一个为 **Casualties: Unknown Demo** 开发的 BepInEx 模组，将《逃离塔科夫》中的自定义枪械、弹药、弹匣、近战武器、护甲装备、头盔、背包及完整武器系统引入游戏。
+一个为 **Casualties: Unknown** 开发的 BepInEx 模组，将《逃离塔科夫》中的自定义枪械、弹药、弹匣、近战武器、护甲装备、头盔、背包及完整武器系统引入游戏。
 
-> **依赖：** 本模组依赖 [CUTarkovMedicalMod](https://github.com/hmm1313133/CUTarkovMedicalMod) 和 [CUCoreLib](https://github.com/hmm1313133/CUCoreLib)，必须同时安装。
+> **依赖：** 本模组只硬依赖 [CUCoreLib](https://github.com/hmm1313133/CUCoreLib)（v1.1）。
+> v3.0.0（W1）起已去掉对 [CUTarkovMedicalMod](https://github.com/hmm1313133/CUTarkovMedicalMod) 的硬依赖，两个 mod 可以单独安装；
+> 只有蓝区掉落会在检测到医疗 mod 时才掉医疗物品。
+> v2.1.0 起按医疗 mod v0.5.0 的 `Core/` 契约做架构对齐（单一物品表、官方 Registry、启动阶段化与自检、静态回归测试库）；
+> 详见 `CHANGELOG.md`、`docs/ITEM_SPEC_AUDIT.md`、`docs/REGISTRATION_TIMING_AUDIT.md`、`docs/REWRITE_PLAN_V3.md`。
 
 > **完整数值表：** 枪械、弹药、弹匣、配件、护甲、头盔、背包等详细数值请参阅同目录 `ITEMS.md`。
 
 ## 更新日志
+
+### v3.0.0（重写分支 `rewrite/v3`，完整清单见 `CHANGELOG.md` / `docs/REWRITE_PLAN_V3.md`）
+
+- W1 去掉医疗 mod 硬依赖；W2 219 个物品数据化并一次性注册；W3 配件规则表化。
+- W4 联机分层：单一 Together 传输、回调角色判定、装卸配件 / 装匣 / 卸弹走主机权威；
+  开火发射源收敛（修复单机主机局「两条弹道、两条都算伤害」）。
+- W5 存档补齐：存档 key 换成 `cutarkovweapon.item.v3`（旧档只警告不报错），payload 全量写入、读档整体覆盖；
+  掉落记录改为世界状态 `Runtime/Simulation/WorldDropLedger`。
+- 防弹加强钢减伤改为承受 25% 伤害（审计 L13）；护木前提提示与规则同源（G8）。
+- **联机与存档语义尚未做双端实机验证**，验收清单见 `docs/REWRITE_PLAN_V3.md`。
+
+### v2.1.0（架构对齐，完整清单见 `CHANGELOG.md`）
+
+- 新增 `Core/`：`WeaponItemSpec` 219 条单一物品表、官方 `AssetLoader`/`LocaleRegistry`/`ModOptionsRegistry` 门面、
+  `SyncEnvelope v3`、`WeaponExecution` 单一权威、`WeaponDiagnostics` 启动自检。
+- `Plugin.cs` 改为 `Run(stage, action)` 阶段隔离 + `PatchAllIsolated` 逐类安装。
+- 修复 P0 确定性断供（`<Stats>k__BackingField` 反射、`ConfigureCustomItem` 可见性）、
+  3 处漏 `SetTags()`、空 catch、`ContentReload` 断言隔离与地堡注册幂等。
+- 新增 `tests/` 静态回归测试库（39 条，纯逻辑 Link 生产源码）。
+- 物品 id/prefab 清单收敛到 `WeaponItems.All`，图标链路收敛到 `WeaponAssets`（PNG IHDR 反算 PPU）。
 
 ### 工作区改动（未发布，基于 v2.0.0.2）
 
@@ -303,6 +328,124 @@
 | `vanillablock list` | 显示全局开关与每个原版物品的当前拦截状态 |
 | `vanillablock on` / `vanillablock off` | 全局启用/禁用原版武器/弹药/弹匣拦截（清空单独覆盖） |
 | `vanillablock [物品名] true/false` | 单独强制拦截/放行指定物品（优先于全局开关） |
+| `weapondiag [组]` | 实机自检：只读触发注册/图标/配方/键位/翻译/多人/存档/地堡/启动检查，输出日志并落盘报告（详见下方） |
+| `weapontest [用例]` | 交互触发（**有副作用**）：生成物品、发测试同步消息、装配件链、存档 Capture/Restore、键位重试、地堡二次注册（详见下方） |
+
+### 实机自检：`weapondiag`
+
+静态验证（编译 / 静态回归 / 真实程序集契约）覆盖不到运行时事实。开始游戏、进入世界后，
+在游戏内控制台输入：
+
+```
+weapondiag                 # 跑全部 9 组（也可写 weapondiag all）
+weapondiag icons           # 只跑某一组
+weapondiag help            # 列出全部组
+```
+
+**输出**：
+
+- BepInEx 日志每行 `[WeaponDiag] [组] key=value`，在 `LogOutput.log` 里直接 grep `WeaponDiag`；
+- 游戏内控制台只显示摘要 + 报告文件绝对路径，不刷 219 条明细；
+- 每次运行会在**插件 DLL 同目录**写一份 `weapondiag_<组>_<yyyyMMdd_HHmmss>.txt`，
+  把这个文件发回来即可做实机核对。
+
+**子命令与对应待验证项**：
+
+| 组 | 触发的真实代码 | 对应之前登记为「需实机日志」的检查 |
+|---|---|---|
+| `items` | `ItemRegistry.GetRegisteredItemIds / TryGetItemInfo / TryGetCustomInfo` + `Item.GlobalItems` 内容校验 | 219 个 id 是否都进 `RegisteredItems`；`globalItems.withUseAction` / `withGunTag` / `sample.akm.useAction` / `tags` 是否完整（实机回归第 51 条 Critical 的复验点） |
+| `icons` | `WeaponAssets.GetIcon`（AssetLoader + PPU）+ `ItemRegistry.TryGetIcon` | `No item icon was found` 是否归零；2 个插板图标是否仍为空；图标尺寸 |
+| `recipes` | 扫 `Recipes.recipes` + 反射 `RecipeRegistry.RegisteredRecipes` | 二次进入 `SetUpRecipes` 是否翻倍；官方注册是否拒绝自定义材料 |
+| `keybinds` | 5 个 `CurrentKey` getter + `Settings.settings` + `ModOptionsRegistry` | 改键重启是否保留；`Settings` 未就绪后能否重试注册 |
+| `localize` | 219 条 `WeaponLocalization.Tr` + `LocaleRegistry` | EN↔中文切换文案是否即时刷新 |
+| `multiplayer` | `WeaponExecution` / `MultiplayerApi` 各标志 + `WeaponMpSync`/`TogetherMpTransport` 静态状态 | 专用服务器权威判定；`IsTogetherInstalled` 晚加载；通道注册重试 |
+| `save` | `SaveRegistry` provider 字典 | 读档 provider 是否注册；`ConfigureCustomItem` 找不到时的 warning |
+| `bunkers` | 三个地堡的注册标志 | 双次 `Register()` 是否重复注册；防弹钢贴图缺失后能否重试 |
+| `startup` | `WeaponDiagnostics.Issues` + `WeaponRegistrar` 状态 | 启动汇总 issues、Harmony 补丁安装数 |
+
+**只读保证**：所有检查只调用 getter / 查询 / 图标加载（AssetLoader 带缓存），不生成物品、
+不修改设置、不发联机消息、不改动地堡；静态回归规则锁定了这一点。
+
+**注意**：`ConsoleCommandRegistry.Register` 在严格内容热重载会话期会抛
+`ContentReloadSession.AssertNotActive`，注册失败时日志会有
+`[WeaponCUCoreLib] WeaponDiagCommand.Register() failed`。若输入指令提示未知命令，
+重启游戏（不要热重载）后再试。
+
+### 交互触发：`weapontest`（有副作用）
+
+`weapondiag` 只读，只能看状态；`weapontest` 会**主动跑到那些必须靠玩家动作才会执行的代码**。
+
+> ⚠️ 请在**测试世界 / 测试存档**里使用。副作用：地面会多出 1~20 个自定义物品；
+> 向服务器发 1 条 `t=bb` 测试消息（`bid=weapontest`）；二次调用三个地堡 `Register()`；
+> `Restore` 会改刚生成那个 Item 的运行时字段（不改存档文件）。
+
+```
+weapontest help                  # 列出全部用例与副作用
+weapontest spawn [id]            # 生成 1 个自定义物品（默认 akm）
+weapontest spawnall [n]          # 批量生成前 n 个（1..20，默认 10）
+weapontest sync                  # WeaponMpSync.Tick + 发 1 条测试消息
+weapontest attach                # 生成枪+弹匣，触发 SuppressLocalInventoryDrop / ReportAttachInstall
+weapontest ammo                  # 生成枪 + 预装满的弹匣 + 2 种子弹物品（验证上弹/开枪）
+weapontest gun                   # 只读：导出场上自定义枪的 GunScript 状态
+weapontest save                  # SaveProvider Capture + Restore
+weapontest keybinds              # 5 个键位 Tick() 重试
+weapontest bunkers               # 三个地堡二次 Register() 验证幂等
+weapontest all                   # 以上除 spawnall 外全部（含 gun 只读检查）
+```
+
+| 用例 | 触发的真实代码 | 对应之前「需双端实际操作」的登记项 |
+|---|---|---|
+| `spawn` / `spawnall` | `ConsoleSpawnPatch.TrySpawnCustomItem` → `ConfigureCustomItem` → `WeaponItemRegistration.ConfigureWeaponItem` | 219 条配置器分支、`tags`/`useAction`/图标注入 |
+| `sync` | `WeaponMpSync.Tick` + `ReportBunkerBox`（`SendToServer`） | R5 `IsTogetherInstalled` 晚加载、R23 通道注册重试、R1/R3 消息可达性 |
+| `attach` | `CanSync` / `SuppressLocalInventoryDrop` / `ReportAttachInstall` | R2/R3 客户端装配件后地上多一个物品、`ci`/`mg` 死链 |
+| `ammo` | 生成枪 + 弹匣（**预装满**）+ `55645fmj` / `76239sp` 子弹物品 | 上弹 / 开枪链路；解决「控制台生成的弹匣是空的」导致的误判 |
+| `gun` | 只读扫描 `GunScript`：`hasMag` / `roundsInMag` / `feedType` / `ammoType` / `racked` / `normalSprite*` / `SpriteRenderer` | 装弹匣后状态与图标切换复验 |
+| `save` | `WeaponItemSaveProvider.Capture` + `Restore` | R20/R22 存档 schema 与增量字段残留 |
+| `keybinds` | 5 个 `Tick()` → `ModOptionKeybindHelper.RegisterKeybind` | R11 键位重试、`Settings` 未就绪后能否补注册 |
+| `bunkers` | 三个 `Register()` 二次调用 | L1 幂等整体复位导致重复注册 |
+
+**日志与报告**：BepInEx 每行 `[WeaponTest] [用例] key=value`；游戏控制台显示摘要；
+每次落盘 `weapontest_<用例>_<时间戳>.txt` 到插件 DLL 同目录。
+批量生成硬上限 20（`MaxBatchSpawn`），静态回归规则锁定；每组独立 try/catch。
+`SaveRestoreContext` 的构造函数是 `internal(Body, PlayerCamera, WorldGeneration)`，
+用反射按真实签名构造（集成测试已在真实 CUCoreLib DLL 里核对）。
+
+**推荐流程**：进世界 → `weapondiag` 取基线 → `weapontest all` → 再 `weapondiag` 取差异 →
+两个报告 + `LogOutput.log` 一起发回来。
+
+**两个实机现象的说明（2026-11-29 第二轮日志）**：
+
+- **装弹匣后「无法上弹开枪」不是 bug**：各 `*MagItemSystem.ConfigureSpawnedItem`
+  把控制台生成的弹匣设为空（`ammo.rounds = 0`，注释明确「世界生成时由
+  `SpawnCustomItemAt` 随机装弹」）。`weapontest` 走控制台生成，装上去后
+  `roundsInMag=0`，日志 `[HHS-1] Check mag: 空.` / `Unloaded ... rounds=0`
+  正是这个设计。要开枪需要子弹物品（如 `55645fmj`，走 `AmmoScript.LoadRound()`），
+  而旧的 `weapontest all` 没生成子弹。现已补 `ammo` 用例：生成枪 +
+  **预装满的弹匣** + 2 种子弹，并新增只读 `gun` 用例导出 `GunScript` 状态。
+- **物品栏图标不变也是设计**：确实有 `akm_magout.png`（无弹匣）与 `akm.png`（有弹匣），
+  `AKMItemSystem` 分别设到 `gun.normalSpriteNoMag` / `normalSprite`；原版
+  `GunScript.cs:268` 按 `hasMag` 切换的是**世界/手上**的 `SpriteRenderer.sprite`。
+  物品栏槽位图标来自 `ItemRegistry` 注册的静态 icon，不随弹匣状态变化，所以不变是正常的。
+  用 `weapontest gun` 可看到 `normalSprite` / `normalSpriteNoMag` / `spriteRenderer` 三个值。
+
+**复验开枪流程**：进世界 → `weapontest ammo`（生成枪 + 满弹匣 + 子弹）→
+把弹匣拖到枪上 → `weapontest gun` 确认 `hasMag=True`、`roundsInMag>0` → 左键开枪；
+若仍不行，把 `weapontest gun` 的报告和日志发回来。
+
+**本地化复验流程（依赖收敛后）**：重新构建部署后进世界 → `weapondiag localize` →
+期望 `lang.loadedCount > 0`、`sample.akm.nameIsRawKey=False`、
+`sample.akm.descIsRawKey=False`、`name.untranslated=0`、`desc.untranslated=0`、
+`aliasKeyHits=10`、`meta failures=0`。
+再在游戏里看一眼物品名/描述是否仍正常显示；英文界面切过去再跑一次同样指令。
+若 `lang.loadedCount=0`，多半是 `Lang/` 目录没随 DLL 一起部署，
+把 `weapondiag_localize_*.txt` 和 `LogOutput.log` 一起发回来。
+
+**联机复验流程（客机进世界）**：重新构建并部署**双端**后进世界，客机日志
+`CLIENT: Finished worldgen, sending message to server.` 之后应**不再出现**
+`BodyTeleportPacket NB`；双端 `LootPool injected` 都应回到 `4`；
+客机 `[WeaponCUCoreLib] Registered 219 items` 只出现 1 次。
+若仍卡住，把双端 `LogOutput.log` 一起发回来。根因与修复见 `CHANGELOG.md`
+的「客机无法进入世界」段落。
 
 ## 15 把枪械一览
 
@@ -742,40 +885,78 @@
 
 ### 前置条件
 
-1. 安装 .NET SDK 8.0+
-2. 安装游戏 Casualties: Unknown Demo
-3. 克隆本仓库和 [CUTarkovMedicalMod](https://github.com/hmm1313133/CUTarkovMedicalMod) 到同一父目录
-4. 安装 [CUCoreLib](https://github.com/hmm1313133/CUCoreLib) 到游戏 BepInEx/plugins 目录
+1. 安装 .NET SDK 8.0+（本机可用医疗仓库的 `.devtools/env.ps1` 激活本地 SDK 8.0.428）
+2. 安装游戏 **Casualties: Unknown v1.0.2**（正式版，非 Demo）
+3. 克隆 [CUTarkovMedicalMod](https://github.com/hmm1313133/CUTarkovMedicalMod)，把本仓库放在其仓库根目录下
+   （即 `<medical-root>/CUTarkovWeaponMod/`），使 `../vars.targets` 与
+   `../CUTarkovMedicalMod/CUTarkovMedicalMod.csproj` 可解析
+4. 安装 [CUCoreLib 1.1](https://github.com/hmm1313133/CUCoreLib) 到游戏 `BepInEx/plugins` 目录
+
+> v2.1.0 已移除旧的 `../TKF_medical/...` 布局假设与未入库的 `CUCoreLibRef` 桩项目，
+> 改为直接 `<Reference>` 真实 `$(BepInExDir)/plugins/CUCoreLib.dll`，与医疗 mod v0.5.0 同形态。
 
 ### 配置游戏路径
 
-在父目录创建 `vars.targets` 文件：
+`vars.targets` 位于**医疗仓库根目录**（由两个项目共用）：
 
 ```xml
 <Project>
   <PropertyGroup>
-    <BaseGamePath>你的游戏路径/Casualties Unknown Demo</BaseGamePath>
+    <BaseGamePath>你的游戏路径/Casualties Unknown</BaseGamePath>
     <BepInExDir>$(BaseGamePath)/BepInEx</BepInExDir>
     <GameAssembliesDir>$(BaseGamePath)/CasualtiesUnknown_Data/Managed</GameAssembliesDir>
-    <PluginDirName>CUTarkovWeaponMod</PluginDirName>
+    <PluginDirName>CUTarkovMedicalMod</PluginDirName>
   </PropertyGroup>
 </Project>
 ```
 
 ### 构建
 
-```bash
-dotnet build CUTarkovWeaponMod.csproj
+```powershell
+dotnet build CUTarkovWeaponMod.csproj -c Release
 ```
 
-构建后 DLL 和资源会自动复制到 BepInEx plugins 目录。
+构建后 DLL 和资源会自动复制到 `BepInEx/plugins/CUTarkovWeaponMod/`。
+若不想污染真实游戏目录，可覆盖 `BepInExDir` 指向临时目录（需在其中放一份 `plugins/CUCoreLib.dll`）：
+
+```powershell
+dotnet build CUTarkovWeaponMod.csproj -c Release -p:BepInExDir=<临时目录>/BepInEx
+```
+
+### 静态回归测试
+
+```powershell
+dotnet run --project tests/CUTarkovWeaponMod.Tests/CUTarkovWeaponMod.Tests.csproj -c Release
+```
+
+零 NuGet 包；纯逻辑层直接 Link 编译主项目 `Core/WeaponIconSizing.cs` / `WeaponLootMath.cs`。
+主 csproj 已排除 `tests/**/*.cs`，避免 SDK 默认 glob 把测试工程收进插件编译。
 
 ## 项目结构
 
 ```
 CUTarkovWeaponMod/
-├── Plugin.cs                              # BepInEx 插件入口（含护甲双槽位补丁注册+衰减 Tick）
+├── Plugin.cs                              # 入口：Run(stage,action) 阶段隔离 + PatchAllIsolated + 启动自检
 ├── CUTarkovWeaponMod.csproj               # 项目文件
+├── Core/                                  # v2.1.0 新架构（零反向依赖，只依赖 BepInEx/CUCoreLib/Unity/System）
+│   ├── WeaponItemSpec.cs                  # ★ 219 条单一物品表（唯一事实来源）
+│   ├── WeaponCatalogConsistency.cs        # 物品表 ↔ 注册链路一致性自检
+│   ├── WeaponAssets.cs                    # 官方 AssetLoader + PNG IHDR 反算 PPU
+│   ├── WeaponIconSizing.cs                # 纯逻辑：IHDR → PPU（测试工程 Link 编译）
+│   ├── WeaponLootMath.cs                  # 纯逻辑：小数掉落频率
+│   ├── WeaponExecution.cs                 # 唯一权威判定（MultiplayerApi）
+│   ├── WeaponSync.cs                      # SyncEnvelope v3 单通道
+│   ├── WeaponLocalization.cs              # 官方 LocaleRegistry
+│   ├── WeaponConfig.cs                    # ModOptionsRegistry
+│   ├── WeaponDiagnostics.cs               # 启动自检与汇总
+│   ├── WeaponStateSerializer.cs / WeaponUseAttribute.cs / WeaponMoodles.cs
+│   └── WeaponIds.cs / WeaponLog.cs / Net48Polyfills.cs
+├── tests/CUTarkovWeaponMod.Tests/         # net8.0 零包静态回归 runner（39 条）
+├── docs/
+│   ├── ITEM_SPEC_AUDIT.md                 # 物品表提取覆盖率与接线清单
+│   ├── REGISTRATION_TIMING_AUDIT.md       # 注册时机改造可行性分析
+│   ├── GAMEPLAY_AUDIT.md                  # 50 条玩法逻辑审查与分级处理
+│   └── P1_LINK_STATUS.md                  # P1 各横向链路官方 API 迁移状态核对（验收依据）
 ├── Lang/
 │   ├── EN.json                           # 英文翻译
 │   └── zh_CN.json                        # 中文翻译
@@ -812,13 +993,15 @@ CUTarkovWeaponMod/
 
 ## 技术要点
 
-- **BepInDependency**: 硬依赖医疗模组 `com.yourname.cu.tarkovmedicalmod` 和 CUCoreLib `net.cucorelib`
-- **I18n 集成**: 通过 `I18n.RegisterExternalLangDir()` 将武器翻译注入医疗模组的翻译系统
-- **ConsoleSpawn 集成**: 通过 `ConsoleSpawnPatch.ExternalItemConfigurer` 回调注册物品配置
+- **BepInDependency**: 硬依赖医疗模组 `com.yourname.cu.tarkovmedicalmod` 和 CUCoreLib `net.cucorelib`（过渡期保留兼容扩展点，与医疗 v0.5.0 自身保留 `I18n`/`KrokMpHelper` 一致）
+- **Core/ 架构（v2.1.0）**: 单一物品表 `WeaponItems.All`（219 条）驱动 id/prefab 清单；`WeaponAssets` 走官方 `AssetLoader` 并按 PNG IHDR 归一化 PPU；`WeaponExecution` 为唯一权威源；`WeaponSync` 为单一 `SyncEnvelope v3` 通道；`WeaponDiagnostics` 汇总启动 issues
+- **启动阶段化**: `Run(stage, action)` 具名阶段各自 try/catch + 失败去重；`PatchAllIsolated` 逐类隔离安装（HarmonyX 2.9 的 `PatchAll()` 无逐类 try/catch，一个类抛异常会中断后续全部补丁）——医疗 v0.4.5 曾因此 36 个补丁失效
+- **本地化（P1 已收敛）**: 163 个文件 / 401 处 `I18n.Tr` 统一走 `Core/WeaponLocalization.Tr`，`Plugin.Awake` 注入 `Translator`（过渡期仍指向医疗 `I18n.Tr`，行为零变化）；注册链路增量调 `WeaponLocalization.RegisterSafe` 把翻译后名称发布到 CUCoreLib 官方 `LocaleRegistry`，保留 `ItemI18nRegistry` 兜底。静态回归规则禁止再直接调用 `I18n.Tr(`。`I18n.RegisterExternalLangDir()` 仍用于注入武器 `Lang/` 目录（P2 移除）
+- **ConsoleSpawn 集成**: 通过 `ConsoleSpawnPatch.ExternalItemConfigurer` 回调注册物品配置；`CustomItemPrefabs` 是医疗侧预填 42 条医疗 id 的共享字典，一致性自检只校验武器 id 子集
 - **InternalsVisibleTo**: 医疗模组通过 `InternalsVisibleTo` 暴露 internal 成员给武器模组
 - **CUCoreLib 集成**: 通过 `WeaponCUCoreLibMode` 注册武器到 ItemRegistry，预创建模板缓存绕过 ChooseTemplateId；护甲/头盔/背包注册 WornSprite/Container/MultiWornSprites
 - **KrokMP 兼容**: 使用 `KrokMpHelper.ShouldSpawnLoot` 门控世界生成，`KrokMpHelper.IsMultiplayer` 控制卸弹行为
-- **Harmony PatchAll**: 武器模组独立 PatchAll，与医疗模组互不干扰
+- **静态回归**: `tests/` 39 条用例锁定上述架构不变量（禁裸 `PatchAll`、禁空 catch、禁 `<Stats>k__BackingField`、Core 零医疗依赖、版本号一致等）
 - **MeleeSoundCache**: 近战音效在插件启动时一次性预加载，攻击时从内存直接取，避免 I/O 卡顿
 - **护甲减伤系统**: 减伤公式 `伤害/(1+wearableArmor)`，`ArmorConditionPatch` 修复耐久归零后仍提供减伤的原版 bug
 - **护甲双槽位**: 插板胸挂通过 `Body.GetWearableBySlotID` Postfix 补丁实现 outertorso + bandolier 双槽位锁定

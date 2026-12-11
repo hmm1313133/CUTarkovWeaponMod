@@ -1,7 +1,7 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using HarmonyLib;
 using UnityEngine;
-using CUTarkovMedicalMod.Framework;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -35,18 +35,18 @@ internal static class GuardLoadout
     // 手枪池（守卫掉落的主体）
     private static readonly (string id, int weight)[] PistolPool =
     {
-        (Glock17ItemSystem.ItemKey, 45),
-        (USPItemSystem.ItemKey, 35),
-        (DeagleItemSystem.ItemKey, 20),
+        ("glock17", 45),
+        ("usp", 35),
+        ("deagle", 20),
     };
 
     // 长枪池（小概率）
     private static readonly (string id, int weight)[] LongGunPool =
     {
-        (AKMItemSystem.ItemKey, 30),
-        (M4A1ItemSystem.ItemKey, 30),
-        (SKSItemSystem.ItemKey, 20),
-        (P90ItemSystem.ItemKey, 20),
+        ("akm", 30),
+        ("m4a1", 30),
+        ("sks", 20),
+        ("p90", 20),
     };
 
     private const int PistolChancePercent = 85;
@@ -66,6 +66,14 @@ internal static class GuardLoadout
     /// <summary>守卫死亡时替换 "pistol" 的生成。</summary>
     internal static GameObject? SpawnGun(Vector2 pos, float rot)
     {
+        // W4（审计 L9）：守卫掉落只由权威端执行。客户端本地 Utils.Create 没有网络对象，
+        // 会变成错误物品 / 重复掉落；这里直接不生成，由主机的掉落经 Together 同步回来。
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsAuthority)
+        {
+            Plugin.Log.LogWarning("[GuardDrop] Client skipped guard gun drop (server-authoritative).");
+            return null;
+        }
+
         string gunId = PickWeapon();
         _lastGunId = gunId;
 
@@ -90,7 +98,7 @@ internal static class GuardLoadout
                     var holder = item.GetComponent<GunAttachmentHolder>()
                                  ?? item.gameObject.AddComponent<GunAttachmentHolder>();
                     var magId = GunLoadMagPatch.GetDefaultMagId(gunId);
-                    if (!string.IsNullOrEmpty(magId)) holder.currentMagId = magId;
+                    if (!string.IsNullOrEmpty(magId)) holder.currentMagId = magId!;
                 }
             }
 
@@ -111,10 +119,16 @@ internal static class GuardLoadout
     /// <summary>守卫死亡时替换 "smallmagazine" 的生成。</summary>
     internal static GameObject? SpawnMag(Vector2 pos, float rot)
     {
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsAuthority)
+        {
+            Plugin.Log.LogWarning("[GuardDrop] Client skipped guard magazine drop (server-authoritative).");
+            return null;
+        }
+
         string magId = (!string.IsNullOrEmpty(_lastGunId)
                             ? GunLoadMagPatch.GetDefaultMagId(_lastGunId!)
                             : null)
-                       ?? Glock17MagItemSystem.ItemKey;
+                       ?? "glock17_mag";
 
         try
         {
@@ -158,19 +172,25 @@ internal static class GuardLoadout
                 holder.attachmentIds?.Clear();
             }
         }
-        catch
+        catch (Exception ex)
         {
             // 掉落物的状态修正失败不影响守卫流程。
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[GuardLoadout] NormalizeDroppedGun ignored: {ex.Message}");
         }
     }
 
     private static void Configure(Item item, string itemId)
     {
-        if (!ConsoleSpawnPatch.CustomItemPrefabs.TryGetValue(itemId, out var prefabName))
+        if (!WeaponPrefabs.TryGetPrefab(itemId, out var prefabName))
             return;
 
-        var request = new MedicalGrantRequest(itemId, itemId, 1, "GuardDrop", prefabName);
-        ConsoleSpawnPatch.ConfigureCustomItem(item, request);
+        var request = new WeaponGrantRequest(itemId, itemId, 1, "GuardDrop", prefabName);
+        if (!WeaponItemRegistration.ConfigureWeaponItem(item, request))
+        {
+            item.id = request.ItemKey;
+            item.SetCondition(1f);
+        }
     }
 
     private static string PickWeapon()

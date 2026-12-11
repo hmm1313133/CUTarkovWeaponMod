@@ -22,7 +22,7 @@ public static class RysTHeadProtectionPatch
         try
         {
             if (!__instance.isHead) return true;
-            if (!__instance.body.HasWearable(RysTItemSystem.ItemKey)) return true;
+            if (!__instance.body.HasWearable("ryst")) return true;
 
             if (Random.value < 0.45f)
             {
@@ -30,7 +30,11 @@ public static class RysTHeadProtectionPatch
                 return false;
             }
         }
-        catch { }
+        catch (System.Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[RysTHeadProtectionPatch] DislocatePrefix ignored: {ex.Message}");
+        }
         return true;
     }
 
@@ -42,7 +46,7 @@ public static class RysTHeadProtectionPatch
     {
         try
         {
-            if (!__instance.HasWearable(RysTItemSystem.ItemKey)) return true;
+            if (!__instance.HasWearable("ryst")) return true;
 
             if (Random.value < 0.5f)
             {
@@ -50,7 +54,11 @@ public static class RysTHeadProtectionPatch
                 return false;
             }
         }
-        catch { }
+        catch (System.Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[RysTHeadProtectionPatch] DisfigurePrefix ignored: {ex.Message}");
+        }
         return true;
     }
 
@@ -62,7 +70,7 @@ public static class RysTHeadProtectionPatch
     {
         try
         {
-            if (!__instance.HasWearable(RysTItemSystem.ItemKey)) return true;
+            if (!__instance.HasWearable("ryst")) return true;
 
             if (HeadInjuryProtectionHelper.TryBlockEyeRemoval(__instance, 0.75f))
             {
@@ -70,7 +78,11 @@ public static class RysTHeadProtectionPatch
                 return false;
             }
         }
-        catch { }
+        catch (System.Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[RysTHeadProtectionPatch] RemoveEyePrefix ignored: {ex.Message}");
+        }
         return true;
     }
 }

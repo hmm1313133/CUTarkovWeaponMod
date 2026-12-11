@@ -1,9 +1,9 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
-using CUTarkovMedicalMod.Framework;
 
 namespace CUTarkovWeaponMod.Framework;
 
@@ -31,9 +31,9 @@ public static class UnifiedHoverPatch
         if (!WeaponItemRegistration.WeaponItemIds.Contains(item.id)) return;
         if (!item.Stats.rec.recognizable) return;
 
-        // 名称已由 I18nRefreshPatch.Prefix 通过 I18n.Tr() 设置
-        // 只需处理特效裁剪
-        HoverDescriptionHelper.StripEffectsWhenNotExpanded(ref __result);
+        // 名称已由 I18nRefreshPatch.Prefix 通过 WeaponLocalization.Tr() 设置。
+        // 医疗 HoverDescriptionHelper.StripEffectsWhenNotExpanded 是空实现（方法体仅注释），
+        // 依赖收敛后直接去掉这次 no-op 调用，行为不变。
 
         // ===== 弹药盒：像弹匣一样显示剩余弹药 =====
         TryAppendAmmoBoxRounds(item, ref __result);
@@ -79,10 +79,10 @@ public static class UnifiedHoverPatch
 
         // 叠加显示所有带电配件（可同时装手电 + 瞄具，各显示一行）
         var lines = new List<string>();
-        AddBatteryLine(lines, holder.attachmentIds.Contains(LasTac2ItemSystem.ItemKey), holder.lasTacCharge, WModLoc.Tr("wm.hover.battery.lastac2", "LAS/TAC 2 战术手电"));
-        AddBatteryLine(lines, holder.attachmentIds.Contains(Klesch2UItemSystem.ItemKey), holder.kleschCharge, WModLoc.Tr("wm.hover.battery.klesch2u", "Klesch-2U 战术手电"));
-        AddBatteryLine(lines, holder.attachmentIds.Contains(BaldrProItemSystem.ItemKey), holder.baldrCharge, WModLoc.Tr("wm.hover.battery.baldrpro", "Baldr Pro 战术手电"));
-        AddBatteryLine(lines, holder.attachmentIds.Contains(TblItemSystem.ItemKey), holder.tblCharge, WModLoc.Tr("wm.hover.battery.tbl", "TBL 蓝色激光"));
+        AddBatteryLine(lines, holder.attachmentIds.Contains("lastac2"), holder.lasTacCharge, WModLoc.Tr("wm.hover.battery.lastac2", "LAS/TAC 2 战术手电"));
+        AddBatteryLine(lines, holder.attachmentIds.Contains("klesch2u"), holder.kleschCharge, WModLoc.Tr("wm.hover.battery.klesch2u", "Klesch-2U 战术手电"));
+        AddBatteryLine(lines, holder.attachmentIds.Contains("baldrpro"), holder.baldrCharge, WModLoc.Tr("wm.hover.battery.baldrpro", "Baldr Pro 战术手电"));
+        AddBatteryLine(lines, holder.attachmentIds.Contains("tbl"), holder.tblCharge, WModLoc.Tr("wm.hover.battery.tbl", "TBL 蓝色激光"));
         if (lines.Count == 0) return;
         __result.Item2 += "\n\n" + string.Join("\n", lines);
     }

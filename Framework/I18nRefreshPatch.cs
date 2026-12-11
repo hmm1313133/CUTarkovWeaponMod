@@ -1,8 +1,6 @@
 using System;
 using HarmonyLib;
 
-using CUTarkovMedicalMod.Framework;
-
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
@@ -31,6 +29,10 @@ public static class I18nRefreshPatch
             if (newDesc != key + ".desc")
                 item.Stats.description = newDesc;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[I18nRefreshPatch] Prefix ignored: {ex.Message}");
+        }
     }
 }

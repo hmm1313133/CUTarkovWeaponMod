@@ -50,14 +50,12 @@ public static class JamChancePatch
             }
 
             float condition = item.condition;
-            // 鲁棒归一化：兼容 condition 为 0~1 或 0~100 两种情况。
-            // 若 condition > 1，说明是 0~100（百分制），除以 100 归一化为 0~1。
-            // （实测 60 耐久几乎全卡，怀疑 condition 实为 0~100，阈值 0.8 被 60 恒真触发导致 100% 卡壳）
-            if (condition > 1f)
-                condition *= 0.01f;
+            // 审查结论 #2：Item.condition 真实量纲为 0~1（Item.cs:21 默认 1f、:202 Mathf.Clamp01、
+            // :80 用 condition*100f 显示百分比），并非 0~100，无需归一化。旧注释「怀疑实为 0~100」是误判；
+            // 「60 耐久几乎全卡」的真因是 JamChanceFinalPatch.Postfix 在非 Fire 时机覆写（见结论 #1）。
             // 诊断日志：确认补丁生效及 condition 范围（每 120 次打印一次，避免刷屏）
             if (++_logCounter % 120 == 0)
-                Plugin.Log.LogInfo($"[JamChancePatch] it field OK, rawCondition={item.condition}, normalized={condition}, firingMode={__instance.firingMode}");
+                Plugin.Log.LogInfo($"[JamChancePatch] it field OK, condition={condition}, firingMode={__instance.firingMode}");
             float jamChance;
 
             // 分段线性映射
@@ -110,7 +108,8 @@ public static class JamChancePatch
 /// <summary>
 /// Together 的 JamChance Postfix 会用 ForceJam/远端状态强制 3f 或 -1f，
 /// 覆盖我们的耐久公式，导致自定义枪频繁卡壳。
-/// 这里用 Last 优先级在最后按实际 condition 覆盖回来。
+/// 这里用 Last 优先级在最后按实际 condition 覆盖回来；
+/// 但仅在 Fire 开火时机生效（非开火时机必须保留 Prefix 的 0，见结论 #1）。
 /// </summary>
 [HarmonyPatch(typeof(GunScript), nameof(GunScript.JamChance))]
 [HarmonyPriority(Priority.Last)]
@@ -118,13 +117,22 @@ internal static class JamChanceFinalPatch
 {
     private static void Postfix(GunScript __instance, ref float __result)
     {
+        // 审查结论 #1：Prefix 在非 Fire 时机（抛壳/上膛）已令 __result=0 并跳过原版，
+        // 但本 Postfix 带 Priority.Last 会无条件覆写，等于每发子弹又多 2 次判定（1-(1-p)^3）。
+        // 非开火时机直接归零返回，同时压住 Together 的 ForceJam 覆写。
+        if (!SuppressorSystem.FireEffectsPatch.InFire)
+        {
+            __result = 0f;
+            return;
+        }
+
         try
         {
             var item = __instance.GetComponent<Item>();
             if (item == null || !WeaponItemRegistration.IsWeaponItem(item.id)) return;
 
+            // 审查结论 #2：condition 为 0~1（Item.cs），删除 0~100 归一化死代码。
             float condition = item.condition;
-            if (condition > 1f) condition *= 0.01f;
 
             float chance;
             if (condition > 0.8f) chance = Body.Remap(condition, 0.8f, 1f, 0.005f, 0f);
@@ -136,6 +144,10 @@ internal static class JamChanceFinalPatch
             __result = Mathf.Clamp01(chance);
             
         }
-        catch { }
+        catch (System.Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[JamChanceFinalPatch] Postfix ignored: {ex.Message}");
+        }
     }
 }

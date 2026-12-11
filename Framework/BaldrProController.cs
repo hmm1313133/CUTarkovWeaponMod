@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CUTarkovWeaponMod.Runtime.Presentation;
 using UnityEngine.Rendering.Universal;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -62,7 +63,7 @@ public sealed class BaldrProController : MonoBehaviour
 
     private void Awake()
     {
-        BaldrProItemSystem.ResolveLightParamsFromVanilla();
+        TacticalDeviceParameters.ResolveBaldrPro();
         if (_gunItem == null) _gunItem = GetComponent<Item>();
     }
 
@@ -83,7 +84,7 @@ public sealed class BaldrProController : MonoBehaviour
             _mode = (Mode)(((int)_mode + 1) % 4);
             Plugin.Log.LogInfo($"[Baldr Pro] Mode → {_mode}.");
             if (_gunItem != null)
-                WeaponMpSync.SyncTacticalState(_gunItem, BaldrProItemSystem.ItemKey, (int)_mode);
+                WeaponMpSync.SyncTacticalState(_gunItem, TacticalDeviceParameters.BaldrProItemKey, (int)_mode);
         }
 
         UpdateEffects();
@@ -111,9 +112,9 @@ public sealed class BaldrProController : MonoBehaviour
             // 按档位消耗电量（激光+照明档同时开两种）
             float drain = _mode switch
             {
-                Mode.Laser => BaldrProItemSystem.LaserDrainPerSecond,
-                Mode.Light => BaldrProItemSystem.LightDrainPerSecond,
-                Mode.Both => BaldrProItemSystem.BothDrainPerSecond,
+                Mode.Laser => TacticalDeviceParameters.BaldrLaserDrainPerSecond,
+                Mode.Light => TacticalDeviceParameters.BaldrLightDrainPerSecond,
+                Mode.Both => TacticalDeviceParameters.BaldrBothDrainPerSecond,
                 _ => 0f,
             };
             holder.baldrCharge -= drain * Time.deltaTime;
@@ -141,9 +142,9 @@ public sealed class BaldrProController : MonoBehaviour
             if (_light != null)
             {
                 _light.enabled = true;
-                _light.intensity = BaldrProItemSystem.Intensity;
-                _light.pointLightOuterRadius = BaldrProItemSystem.Radius;
-                _light.pointLightOuterAngle = BaldrProItemSystem.LightOuterAngle;
+                _light.intensity = TacticalDeviceParameters.BaldrIntensity;
+                _light.pointLightOuterRadius = TacticalDeviceParameters.BaldrRadius;
+                _light.pointLightOuterAngle = TacticalDeviceParameters.BaldrOuterAngle;
             }
         }
         else if (_light != null)
@@ -160,7 +161,7 @@ public sealed class BaldrProController : MonoBehaviour
         Light2D? newLight = null;
         try
         {
-            var prefab = Resources.Load<GameObject>(BaldrProItemSystem.BaseGameItemId);
+            var prefab = Resources.Load<GameObject>(TacticalDeviceParameters.BaseGameItemId);
             var prefabLight = prefab != null ? prefab.GetComponentInChildren<Light2D>() : null;
             if (prefabLight != null)
             {
@@ -219,21 +220,21 @@ public sealed class BaldrProController : MonoBehaviour
         float y = 2f / 14f;
         if (_gunItem != null)
         {
-            if (string.Equals(_gunItem.id, SKSItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(_gunItem.id, "sks", StringComparison.OrdinalIgnoreCase))
                 x += 13f / 14f;
-            else if (string.Equals(_gunItem.id, AXMCItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "axmc", StringComparison.OrdinalIgnoreCase))
             {
                 // AXMC：灯光往右 15px、往下 4px（PPI 13.2）
                 x += 15f / 13.2f;
                 y -= 4f / 13.2f;
             }
-            else if (string.Equals(_gunItem.id, DVL10ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "dvl10", StringComparison.OrdinalIgnoreCase))
             {
                 // DVL：灯光往右 15px、往下 6px（PPI 13.2）
                 x += 15f / 13.2f;
                 y -= 6f / 13.2f;
             }
-            else if (string.Equals(_gunItem.id, DeagleItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "deagle", StringComparison.OrdinalIgnoreCase))
             {
                 // 沙鹰等手枪：光源向左 1px、向下 4px（PPI 14）
                 x -= 1f / 14f;
@@ -269,14 +270,14 @@ public sealed class BaldrProController : MonoBehaviour
         if (ownerBody != null)
         {
             bool isRight = ownerBody.isRight;
-            dir = (Vector2)_gunItem.transform.right * (isRight ? 1f : -1f);
+            dir = (Vector2)_gunItem!.transform.right * (isRight ? 1f : -1f);
         }
         else
         {
-            dir = (Vector2)_gunItem.transform.right;
+            dir = (Vector2)_gunItem!.transform.right;
         }
 
-        float len = BaldrProItemSystem.LaserRange;
+        float len = TacticalDeviceParameters.BaldrLaserRange;
 
         // 射线截断在障碍物：仅手持时执行。
         // 丢下时若仍做截断，激光起点（枪身）会立即命中地面 → hit.distance 极小 → 缩成"一个点"。

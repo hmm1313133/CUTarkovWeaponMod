@@ -25,8 +25,8 @@ namespace CUTarkovWeaponMod.Framework;
 /// </summary>
 public static class VanillaCommand
 {
-    private static ConsoleScript _cachedConsole;
-    private static System.Reflection.MethodInfo _logMethod;
+    private static ConsoleScript? _cachedConsole;
+    private static System.Reflection.MethodInfo? _logMethod;
 
     /// <summary>注册命令（在插件初始化时调用一次）</summary>
     public static void Register()

@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -188,7 +189,11 @@ public static class GunsmithPanel
                     list.Add(slotItem);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[GunsmithPanel] GetAvailableAttachments ignored: {ex.Message}");
+        }
         return list;
     }
 
@@ -278,7 +283,7 @@ public static class GunsmithPanel
                 // 主配件
                 // 卸下需要工具钳的配件：没有工具钳时禁用 + 黄色提示
                 bool needsToolDetach = ToolSystem.AttachmentRequiresLeatherman(id);
-                bool hasToolDetach = !needsToolDetach || ToolSystem.HasTool(body, LeathermanItemSystem.ItemKey);
+                bool hasToolDetach = !needsToolDetach || ToolSystem.HasTool(body, "leatherman");
                 var label = "▣ " + GetSlotLabel(id) + GetAttachmentShortName(id)
                     + (needsToolDetach && !hasToolDetach ? "  <color=#ffcc4d>(" + WModLoc.Tr("wm.gunsmith.reason.needs_tool", "需工具钳") + ")</color>" : "");
                 CreateListButton(installedContent, label,
@@ -334,7 +339,7 @@ public static class GunsmithPanel
                 var attCopy = att;
                 // 1) 是否需要工具钳
                 bool needsTool = ToolSystem.AttachmentRequiresLeatherman(attCopy.id);
-                bool hasTool = needsTool && ToolSystem.HasTool(body, LeathermanItemSystem.ItemKey);
+                bool hasTool = needsTool && ToolSystem.HasTool(body, "leatherman");
                 // 2) 是否有未满足的安装前提（如握把需要先装护木）
                 var missingPrereqs = ToolSystem.GetMissingPrerequisites(gun, attCopy.id);
                 // 缺前提的配件直接隐藏（如 AKM 未装护木时手电不显示），
@@ -374,13 +379,13 @@ public static class GunsmithPanel
                     && SuppressorSystem.HasOtherBase(gun, attCopy.id);
                 bool magConflict = SuppressorSystem.IsMagItem(attCopy.id)
                     && SuppressorSystem.HasOtherMag(gun, attCopy.id);
-                if (gun.id == SKSItemSystem.ItemKey)
+                if (gun.id == "sks")
                 {
                     var gs = gun.GetComponent<GunScript>();
-                    if (attCopy.id == SksIntegralMagItemSystem.ItemKey && gs != null && gs.hasMag)
+                    if (attCopy.id == "sks_integral_mag" && gs != null && gs.hasMag)
                         sksFeedConflict = true; // 已装弹匣，禁止装弹仓
-                    else if (attCopy.id == SksA5MagItemSystem.ItemKey
-                        && SuppressorSystem.IsAttachmentInstalled(gun, SksIntegralMagItemSystem.ItemKey))
+                    else if (attCopy.id == "sks_a5_mag"
+                        && SuppressorSystem.IsAttachmentInstalled(gun, "sks_integral_mag"))
                         sksFeedConflict = true; // 已装弹仓改件，禁止装 SKS-A5 弹匣
                 }
 
@@ -458,7 +463,7 @@ public static class GunsmithPanel
                 else if (sksFeedConflict)
                 {
                     // SKS 供弹方式冲突：按钮禁用 + 黄色提示
-                    string reason = (attCopy.id == SksIntegralMagItemSystem.ItemKey)
+                    string reason = (attCopy.id == "sks_integral_mag")
                         ? WModLoc.Tr("wm.gunsmith.reason.sks_mag_block", "已装弹匣，需先卸下弹匣") : WModLoc.Tr("wm.gunsmith.reason.sks_integral_block", "已装弹仓，需先卸下弹仓");
                     label = WModLoc.Tr("wm.gunsmith.install", "安装 ") + GetSlotLabel(attCopy.id) + GetAttachmentShortName(attCopy.id) + $"  <color=#ffcc4d>({reason})</color>";
                     interactable = false;
@@ -590,7 +595,7 @@ public static class GunsmithPanel
         if (ToolSystem.AttachmentRequiresLeatherman(attachmentId))
         {
             var body = PlayerCamera.main?.body;
-            if (body == null || !ToolSystem.HasTool(body, LeathermanItemSystem.ItemKey))
+            if (body == null || !ToolSystem.HasTool(body, "leatherman"))
             {
                 Plugin.Log.LogInfo($"[Gunsmith] Detach blocked '{attachmentId}': Leatherman required.");
                 return; // 没有工具钳，阻止卸下
@@ -678,6 +683,9 @@ public static class GunsmithPanel
     private static string GetMissingReasonText(string attachmentId, List<string> missing)
     {
         if (missing == null || missing.Count == 0) return "";
+        // 前握把护木前提：实际放行全部非 WASR 改装护木，不按代表 ID 列举（审查 G8）。
+        if (missing.Contains(SuppressorSystem.AnyHandguardPrereq))
+            return WModLoc.Tr("wm.gunsmith.reason.need_any_handguard", "需先安装任一改装护木");
         string first = missing[0];
 
         // OR 前提组：列出所有可安装的护木选项
@@ -793,7 +801,7 @@ public static class GunsmithPanel
     private static string GetGunShortName(Item gun)
     {
         if (gun == null) return "";
-        var name = CUTarkovMedicalMod.Framework.I18n.Tr(gun.id + ".name");
+        var name = WeaponLocalization.Tr(gun.id + ".name");
         if (string.IsNullOrEmpty(name) || name == gun.id + ".name")
             name = gun.Stats.fullName; // I18n 未命中时回退 fullName
         int start = name.IndexOf('【');
@@ -899,7 +907,11 @@ public static class GunsmithPanel
             if (cam != null && cam.timescaleText != null && cam.timescaleText.font != null)
                 tmp.font = cam.timescaleText.font;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[GunsmithPanel] ApplyGameFont ignored: {ex.Message}");
+        }
     }
 
     // ===== A3：滚动列表助手 =====

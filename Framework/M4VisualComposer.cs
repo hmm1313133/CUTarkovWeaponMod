@@ -52,6 +52,18 @@ public static class M4VisualComposer
     // 长枪管专属护木相对枪械 pivot 的像素偏移（与加长枪管同 X，Y 与普通护木一致）。
     private const float LongBarrelHandguardOffsetPxY = 5f;
 
+    // 枪管 → 枪口 → 护木 → 前握把 → 战术设备 → 瞄具 → 后握把 → 枪托。
+    private static readonly string[] VisualOrder =
+    {
+        "m4longbarrel", "rotor43", "nt4", "sakerasr556", "kx3", "vp09",
+        "moesl", "viper", "kacris", "smrmk16", "adarwood", "lvoa",
+        "shift", "se5", "rk0", "rk2", "b25ur1", "cobra", "p2", "afg",
+        "lastac2", "klesch2u", "baldrpro", "tbl",
+        "mrs", "eotech553", "hhs1", "specterdr", "monstr2x32", "ta01nsn", "razorhd", "pm2",
+        "td120001", "starkarrg", "miad", "f1st2pc", "ergo",
+        "vipermod1", "ctr", "ds150fde", "acs", "moefg", "moefde", "moesg",
+    };
+
     /// <summary>
     /// 根据当前配件/弹匣状态，重新合成 M4A1 的 4 个状态贴图并刷新渲染。
     /// 返回 true 表示已由本合成器处理（贴图与背包图标都已更新）。
@@ -65,80 +77,75 @@ public static class M4VisualComposer
             if (gun == null) return false;
 
             // 仅处理 M4A1
-            if (!string.Equals(gunItem.id, M4A1ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(gunItem.id, "m4a1", StringComparison.OrdinalIgnoreCase))
                 return false;
 
             var holder = gunItem.GetComponent<GunAttachmentHolder>();
 
             bool isDrum = holder != null
-                && holder.currentMagId.Equals(M4A1Mag560ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase);
-            bool hasMoeSl = SuppressorSystem.IsAttachmentInstalled(gunItem, MoeSlItemSystem.ItemKey);
-            bool hasViper = SuppressorSystem.IsAttachmentInstalled(gunItem, ViperItemSystem.ItemKey);
-            bool hasKacRis = SuppressorSystem.IsAttachmentInstalled(gunItem, KacRisItemSystem.ItemKey);
-            bool hasSmrMk16 = SuppressorSystem.IsAttachmentInstalled(gunItem, SmrMk16ItemSystem.ItemKey);
-            bool hasAdarWood = SuppressorSystem.IsAttachmentInstalled(gunItem, AdarWoodItemSystem.ItemKey);
-            bool hasLvoa = SuppressorSystem.IsAttachmentInstalled(gunItem, LvoaItemSystem.ItemKey);
-            bool hasLongBarrel = SuppressorSystem.IsAttachmentInstalled(gunItem, M4LongBarrelItemSystem.ItemKey);
-            bool hasLasTac2 = SuppressorSystem.IsAttachmentInstalled(gunItem, LasTac2ItemSystem.ItemKey);
-            bool hasKlesch2U = SuppressorSystem.IsAttachmentInstalled(gunItem, Klesch2UItemSystem.ItemKey);
-            bool hasBaldrPro = SuppressorSystem.IsAttachmentInstalled(gunItem, BaldrProItemSystem.ItemKey);
-            bool hasTbl = SuppressorSystem.IsAttachmentInstalled(gunItem, TblItemSystem.ItemKey);
-            bool hasMrs = SuppressorSystem.IsAttachmentInstalled(gunItem, MrsItemSystem.ItemKey);
-            bool hasEotech553 = SuppressorSystem.IsAttachmentInstalled(gunItem, Eotech553ItemSystem.ItemKey);
-            bool hasHhs1 = SuppressorSystem.IsAttachmentInstalled(gunItem, Hhs1ItemSystem.ItemKey);
-            bool hasSpecterDr = SuppressorSystem.IsAttachmentInstalled(gunItem, SpecterDrItemSystem.ItemKey);
-            bool hasMonstr = SuppressorSystem.IsAttachmentInstalled(gunItem, Monstr2x32ItemSystem.ItemKey);
-            bool hasTa01nsn = SuppressorSystem.IsAttachmentInstalled(gunItem, Ta01nsnItemSystem.ItemKey);
-            bool hasRazorHd = SuppressorSystem.IsAttachmentInstalled(gunItem, RazorHdItemSystem.ItemKey);
-            bool hasPm2 = SuppressorSystem.IsAttachmentInstalled(gunItem, Pm2ItemSystem.ItemKey);
+                && holder.currentMagId.Equals("mag560", StringComparison.OrdinalIgnoreCase);
+            bool hasLongBarrel = SuppressorSystem.IsAttachmentInstalled(gunItem, "m4longbarrel");
 
             // 1. 基础贴图（有弹匣态 / 无弹匣态）
             Sprite? baseWithMag;
             Sprite? baseNoMag;
             if (isDrum)
             {
-                baseWithMag = M4A1ItemSystem.TryLoadDrumIconPublic() ?? M4A1ItemSystem.TryLoadIconPublic();
+                baseWithMag = Runtime.Presentation.GunVisuals.DrumIcon("m4a1") ?? Runtime.Presentation.GunVisuals.BaseIcon("m4a1");
                 baseNoMag = baseWithMag;
             }
             else
             {
-                baseWithMag = M4A1ItemSystem.TryLoadIconPublic();
-                baseNoMag = M4A1ItemSystem.TryLoadNoMagIconPublic() ?? baseWithMag;
+                baseWithMag = Runtime.Presentation.GunVisuals.BaseIcon("m4a1");
+                baseNoMag = Runtime.Presentation.GunVisuals.NoMagIcon("m4a1") ?? baseWithMag;
             }
             if (baseWithMag == null) return false;
 
-            // 2. 收集配件叠加层（绘制顺序：先画的在底层，后画的在上层/前方）
-            //    枪管先画（底层），护木后画（覆盖在枪管前方），前握把最后画。
+            // 2. 按旧顺序收集图层；文件与类型从定义读取，跨枪通用枪口仍不绘制（旧行为）。
             var overlays = new List<GunVisualComposer.OverlayLayer>();
-            if (hasLongBarrel) AddLongBarrelLayer(overlays, baseWithMag);
-            AddMuzzleLayer(overlays, baseWithMag, gunItem, hasLongBarrel);
-            if (hasMoeSl) AddHandguardLayer(overlays, baseWithMag, MoeSlItemSystem.TryLoadOverlayTexturePublic());
-            if (hasViper) AddHandguardLayer(overlays, baseWithMag, ViperItemSystem.TryLoadOverlayTexturePublic());
-            if (hasKacRis) AddHandguardLayer(overlays, baseWithMag, KacRisItemSystem.TryLoadOverlayTexturePublic());
-            // 长枪管专属护木（与加长枪管同尺寸，覆盖整个枪管区域）
-            if (hasSmrMk16) AddLongBarrelHandguardLayer(overlays, baseWithMag, SmrMk16ItemSystem.TryLoadOverlayTexturePublic());
-            if (hasAdarWood) AddLongBarrelHandguardLayer(overlays, baseWithMag, AdarWoodItemSystem.TryLoadOverlayTexturePublic());
-            if (hasLvoa) AddLongBarrelHandguardLayer(overlays, baseWithMag, LvoaItemSystem.TryLoadOverlayTexturePublic());
-            AddForegripLayer(overlays, baseWithMag, gunItem);
-            AddTacticalLayer(overlays, baseWithMag, gunItem);
-            AddSightLayer(overlays, baseWithMag, gunItem);
-            AddGripLayer(overlays, baseWithMag, gunItem);
-            AddStockLayer(overlays, baseWithMag, gunItem);
+            foreach (var id in VisualOrder)
+            {
+                if (!Core.Defs.AttachmentDefs.TryGet(id, out var def) || def.NoOverlay
+                    || !SuppressorSystem.IsAttachmentInstalled(gunItem, id)) continue;
+                var tex = Runtime.Presentation.AttachmentVisuals.Texture(def.Id);
+                if (tex == null) continue;
+                switch (def.Visual)
+                {
+                    case Core.Defs.AttachmentVisualKind.M4LongBarrel: AddLongBarrelLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.Muzzle: AddMuzzleLayer(overlays, baseWithMag, tex, hasLongBarrel); break;
+                    case Core.Defs.AttachmentVisualKind.M4Handguard: AddHandguardLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.M4LongHandguard: AddLongBarrelHandguardLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.Foregrip: AddForegripLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.Tactical: AddTacticalLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.Sight: AddSightLayer(overlays, baseWithMag, tex); break;
+                    case Core.Defs.AttachmentVisualKind.M4Grip: AddGripLayer(overlays, baseWithMag, tex, def.Id == "ergo"); break;
+                    case Core.Defs.AttachmentVisualKind.M4Stock: AddStockLayer(overlays, baseWithMag, tex); break;
+                }
+            }
 
             // 3. 合成两个基础态
             var spriteWithMag = GunVisualComposer.Compose(baseWithMag, overlays);
             var spriteNoMag = baseNoMag != null ? GunVisualComposer.Compose(baseNoMag, overlays) : spriteWithMag;
             if (spriteWithMag == null) return false;
 
-            // 4. 替换 GunScript 状态贴图（先销毁旧合成贴图，避免每次改装/读档泄漏 2 张 Texture2D + 2 个 Sprite）
+            // 4. 销毁旧合成贴图（避免每次改装/读档泄漏 2 张 Texture2D + 2 个 Sprite）
             GunVisualComposer.DestroyComposedSprites(gun);
 
+            // 5. 先刷新背包预览图标（不写模板，理由见 GunVisualComposer.SyncTemplateAndInventoryIcon）。
+            //    顺序不能反：CUCoreUtils.SetItemSprite → CUCoreLib 的 SetRuntimeIconOverride
+            //    → ApplyCustomItemRuntime(visualonly:false) → ApplyGunProperties，会把 GunScript 的
+            //    4 个状态贴图重置成裸枪图标（CustomItemInfo.Gun.NormalSprite ?? def.Icon，本 mod 未设置
+            //    NormalSprite）；而原版 GunScript.Update 每帧用这 4 个字段写 render.sprite。
+            //    所以必须先写图标、再写状态贴图，否则刚合成好的贴图会被 CUCoreLib 当场清掉。
+            GunVisualComposer.SyncTemplateAndInventoryIcon(gunItem, spriteWithMag, spriteNoMag);
+
+            // 6. 替换 GunScript 状态贴图（放在图标刷新之后，覆盖 CUCoreLib 的重置）
             gun.normalSprite = spriteWithMag;
             gun.rackedSprite = spriteWithMag;
             gun.normalSpriteNoMag = spriteNoMag;
             gun.rackedSpriteNoMag = spriteNoMag;
 
-            // 5. 立即刷新当前渲染贴图
+            // 7. 立即刷新当前渲染贴图
             var sr = gunItem.GetComponent<SpriteRenderer>();
             if (sr != null)
             {
@@ -147,10 +154,7 @@ public static class M4VisualComposer
                     : (gun.hasMag ? gun.rackedSprite : gun.rackedSpriteNoMag);
             }
 
-            // 6. 刷新背包预览图标（不写模板，理由见 GunVisualComposer.SyncTemplateAndInventoryIcon）
-            GunVisualComposer.SyncTemplateAndInventoryIcon(gunItem, spriteWithMag, spriteNoMag);
-
-            Plugin.Log.LogInfo($"[M4Visual] Rebuilt visual for '{gunItem.id}' (drum={isDrum}, moesl={hasMoeSl}, longbarrel={hasLongBarrel}).");
+            Plugin.Log.LogInfo($"[M4Visual] Rebuilt visual for '{gunItem.id}' (drum={isDrum}, longbarrel={hasLongBarrel}).");
             return true;
         }
         catch (Exception ex)
@@ -178,19 +182,10 @@ public static class M4VisualComposer
     }
 
     /// <summary>M4 前握把层（垂直握把，装在护木下方导轨）。位置相对 AKM 前握把往右10、往下1。</summary>
-    private static void AddForegripLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Item gunItem)
+    private static void AddForegripLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Texture2D tex)
     {
-        Texture2D? tex = null;
-        if (SuppressorSystem.IsAttachmentInstalled(gunItem, ShiftForegripItemSystem.ItemKey)) tex = ShiftForegripItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Se5ForegripItemSystem.ItemKey)) tex = Se5ForegripItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Rk0ForegripItemSystem.ItemKey)) tex = Rk0ForegripItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Rk2ForegripItemSystem.ItemKey)) tex = Rk2ForegripItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, B25ur1ForegripItemSystem.ItemKey)) tex = B25ur1ForegripItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, CobraForegripItemSystem.ItemKey)) tex = CobraForegripItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, P2ForegripItemSystem.ItemKey)) tex = P2ForegripItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, AfgForegripItemSystem.ItemKey)) tex = AfgForegripItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
 
+        if (tex == null) return;
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
 
@@ -203,15 +198,10 @@ public static class M4VisualComposer
     }
 
     /// <summary>M4 战术设备层（手电/激光，装在护木下方导轨）。</summary>
-    private static void AddTacticalLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Item gunItem)
+    private static void AddTacticalLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Texture2D tex)
     {
-        Texture2D? tex = null;
-        if (SuppressorSystem.IsAttachmentInstalled(gunItem, LasTac2ItemSystem.ItemKey)) tex = LasTac2ItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Klesch2UItemSystem.ItemKey)) tex = Klesch2UItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, BaldrProItemSystem.ItemKey)) tex = BaldrProItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, TblItemSystem.ItemKey)) tex = TblItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
 
+        if (tex == null) return;
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
 
@@ -224,19 +214,10 @@ public static class M4VisualComposer
     }
 
     /// <summary>M4 瞄准镜层（装在机匣顶部皮卡汀尼导轨上）。</summary>
-    private static void AddSightLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Item gunItem)
+    private static void AddSightLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Texture2D tex)
     {
-        Texture2D? tex = null;
-        if (SuppressorSystem.IsAttachmentInstalled(gunItem, MrsItemSystem.ItemKey)) tex = MrsItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Eotech553ItemSystem.ItemKey)) tex = Eotech553ItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Hhs1ItemSystem.ItemKey)) tex = Hhs1ItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, SpecterDrItemSystem.ItemKey)) tex = SpecterDrItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Monstr2x32ItemSystem.ItemKey)) tex = Monstr2x32ItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Ta01nsnItemSystem.ItemKey)) tex = Ta01nsnItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, RazorHdItemSystem.ItemKey)) tex = RazorHdItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Pm2ItemSystem.ItemKey)) tex = Pm2ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
 
+        if (tex == null) return;
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
         float centerX = pivotX + SightOffsetPxX;
@@ -265,17 +246,11 @@ public static class M4VisualComposer
     /// ergo 中心 x = 23（左移1px）→ 相对 pivot：X=-1.6≈-2
     /// 用户指定整体往下3px、往左1px：普通 X=-2 / Y=-7，ergo X=-3 / Y=-7
     /// </summary>
-    private static void AddGripLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Item gunItem)
+    private static void AddGripLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Texture2D tex, bool isErgo = false)
     {
-        Texture2D? tex = null;
-        float centerOffsetX = -2f;
-        if (SuppressorSystem.IsAttachmentInstalled(gunItem, Td120001ItemSystem.ItemKey)) tex = Td120001ItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, StarkArrgItemSystem.ItemKey)) tex = StarkArrgItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, MiadItemSystem.ItemKey)) tex = MiadItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, F1st2pcItemSystem.ItemKey)) tex = F1st2pcItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, ErgoItemSystem.ItemKey)) { tex = ErgoItemSystem.TryLoadOverlayTexturePublic(); centerOffsetX = -3f; }
-        if (tex == null) return;
+        float centerOffsetX = isErgo ? -3f : -2f;
 
+        if (tex == null) return;
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
         float centerX = pivotX + centerOffsetX;
@@ -301,18 +276,10 @@ public static class M4VisualComposer
     /// M4 贴图 82x41，pivot.x=0.30（像素 x=24.6），pivot.y=0.5（像素 y=20.5）。
     /// 后托贴图 23x16，绘制在枪托区域：中心 x ≈ pivot-15（约 x=9.6），中心 y ≈ pivot+1（约 y=21.5）。
     /// </summary>
-    private static void AddStockLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Item gunItem)
+    private static void AddStockLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Texture2D tex)
     {
-        Texture2D? tex = null;
-        if (SuppressorSystem.IsAttachmentInstalled(gunItem, Vipermod1ItemSystem.ItemKey)) tex = Vipermod1ItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, CtrItemSystem.ItemKey)) tex = CtrItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Ds150fdeItemSystem.ItemKey)) tex = Ds150fdeItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, AcsItemSystem.ItemKey)) tex = AcsItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, MoefgItemSystem.ItemKey)) tex = MoefgItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, MoefdeItemSystem.ItemKey)) tex = MoefdeItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, MoesgItemSystem.ItemKey)) tex = MoesgItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
 
+        if (tex == null) return;
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
         float centerX = pivotX - 15f;
@@ -332,9 +299,8 @@ public static class M4VisualComposer
         });
     }
 
-    private static void AddLongBarrelLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite)
+    private static void AddLongBarrelLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Texture2D tex)
     {
-        var tex = M4LongBarrelItemSystem.TryLoadOverlayTexturePublic();
         if (tex == null) return;
 
         float pivotX = baseSprite.pivot.x;
@@ -363,16 +329,10 @@ public static class M4VisualComposer
     /// 普通枪管：中心 x = pivot+65（原 pivot+55 往右挪 10px），y 对齐枪管（pivot+3）。
     /// 长枪管：枪口随枪管变长更靠右，额外 +16px（长枪管枪口比普通枪口靠右约 16px）。
     /// </summary>
-    private static void AddMuzzleLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Item gunItem, bool hasLongBarrel)
+    private static void AddMuzzleLayer(List<GunVisualComposer.OverlayLayer> list, Sprite baseSprite, Texture2D tex, bool hasLongBarrel)
     {
-        Texture2D? tex = null;
-        if (SuppressorSystem.IsAttachmentInstalled(gunItem, Rotor43ItemSystem.ItemKey)) tex = Rotor43ItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Nt4ItemSystem.ItemKey)) tex = Nt4ItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, SakerItemSystem.ItemKey)) tex = SakerItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Kx3ItemSystem.ItemKey)) tex = Kx3ItemSystem.TryLoadOverlayTexturePublic();
-        else if (SuppressorSystem.IsAttachmentInstalled(gunItem, Vp09ItemSystem.ItemKey)) tex = Vp09ItemSystem.TryLoadOverlayTexturePublic();
-        if (tex == null) return;
 
+        if (tex == null) return;
         float pivotX = baseSprite.pivot.x;
         float pivotY = baseSprite.pivot.y;
         float centerX = pivotX + 65f + (hasLongBarrel ? 16f : 0f);

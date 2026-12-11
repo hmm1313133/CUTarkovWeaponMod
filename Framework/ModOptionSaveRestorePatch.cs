@@ -27,6 +27,8 @@ public static class ModOptionSaveRestorePatch
         "cutarkovweapon.tacticaldevicekey",
         "cutarkovweapon.gunsmithkey",
         "cutarkovweapon.gunhotkey_checkammo",
+        // 倍率键也必须持久化：否则 RestoreAfterLoad 的 Contains 过滤会跳过它的改键恢复。
+        "cutarkovweapon.scopezoomkey",
     };
 
     private static bool _restored;
@@ -38,7 +40,8 @@ public static class ModOptionSaveRestorePatch
     public static void RestoreAfterLoad()
     {
         if (_restored) return;
-        _restored = true;
+        // 不在入口处置位：只有全部恢复逻辑成功才设 true（见 try 末尾），
+        // 否则 Settings 未就绪 / 文件读取 / JSON 解析 / 异常任一失败会被误判为已完成，永久禁用键位恢复。
 
         try
         {
@@ -73,9 +76,13 @@ public static class ModOptionSaveRestorePatch
             }
 
             Plugin.Log.LogInfo("[OptionSave] Restored saved option values from settings.json.");
+            // 全部恢复逻辑成功（无提前 return、无异常）后才标记完成，后续 EnsureLoaded 不再重复恢复。
+            _restored = true;
         }
         catch (System.Exception ex)
         {
+            // 失败不高估成功：保持 _restored=false，下次 EnsureLoaded 继续重试。
+            _restored = false;
             Plugin.Log.LogWarning($"[OptionSave] Restore failed: {ex.Message}");
         }
     }

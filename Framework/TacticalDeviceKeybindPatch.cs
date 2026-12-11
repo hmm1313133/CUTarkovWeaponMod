@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using CUCoreLib.Data;
 using CUCoreLib.Registries;
@@ -13,7 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 /// </summary>
 public static class TacticalDeviceKeybindPatch
 {
-    public const string SettingName = "cutarkovweapon.tacticaldevicekey";
+    public const string SettingName = WeaponIds.TacticalDeviceKey;
 
     /// <summary>当前战术设备开关键位，每次访问实时从游戏设置读取</summary>
     public static KeyCode CurrentKey
@@ -52,13 +53,16 @@ public static class TacticalDeviceKeybindPatch
         try
         {
             // 方式1（ModOptionsRegistry 设置菜单显示）+ 方式2（直接加入 Settings.settings 确保持久化）
-            ModOptionKeybindHelper.RegisterKeybind(
+            // 仅当 SettingKeybind 真正写入 Settings.settings 才算成功；失败保持 _registered=false，
+            // 让 Plugin.Update 的每帧 Tick() 继续重试（Awake 时 Settings 未就绪不再导致改键永久丢失）。
+            bool ok = ModOptionKeybindHelper.RegisterKeybind(
                 SettingName,
                 "Tactical Device",
                 "Toggle tactical device (LAS/TAC 2 flashlight).",
                 KeyCode.I,
                 value => { /* 值由 CUCoreLib 写入 Settings，CurrentKey 自动读取 */ });
 
+            if (!ok) return;
             _registered = true;
             ModOptionLocaleInjector.Inject(); // 注入设置选项中英文翻译
             Plugin.Log.LogInfo($"[TacticalKeybind] Registered tactical device key (name={SettingName}, default=I).");

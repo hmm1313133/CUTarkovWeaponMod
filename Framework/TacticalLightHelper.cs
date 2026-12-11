@@ -121,7 +121,11 @@ public static class TacticalLightHelper
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[TacticalLightHelper] LoadPointIconTexture ignored: {ex.Message}");
+        }
         return null;
     }
 

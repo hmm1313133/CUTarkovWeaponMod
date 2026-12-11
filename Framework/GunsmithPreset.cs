@@ -1,3 +1,4 @@
+using CUTarkovWeaponMod.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,7 +50,7 @@ public static class GunsmithPreset
 
     private static string ShortName(string id)
     {
-        var name = CUTarkovMedicalMod.Framework.I18n.Tr(id + ".name");
+        var name = WeaponLocalization.Tr(id + ".name");
         if (string.IsNullOrEmpty(name) || name == id + ".name")
         {
             if (Item.GlobalItems != null && Item.GlobalItems.TryGetValue(id, out var info))
@@ -70,7 +71,7 @@ public static class GunsmithPreset
 
     private static string GetGunShortName(string gunId)
     {
-        var name = CUTarkovMedicalMod.Framework.I18n.Tr(gunId + ".name");
+        var name = WeaponLocalization.Tr(gunId + ".name");
         if (string.IsNullOrEmpty(name) || name == gunId + ".name")
         {
             if (Item.GlobalItems != null && Item.GlobalItems.TryGetValue(gunId, out var info))
@@ -137,7 +138,7 @@ public static class GunsmithPreset
 
         var missingToolIds = presetSet.Where(id => !installedSet.Contains(id)
             && ToolSystem.AttachmentRequiresLeatherman(id)
-            && (body == null || !ToolSystem.HasTool(body, LeathermanItemSystem.ItemKey))).ToList();
+            && (body == null || !ToolSystem.HasTool(body, "leatherman"))).ToList();
         if (missingToolIds.Count > 0)
             return string.Format(WModLoc.Tr("wm.preset.needs_tool", "需要工具钳才能安装：{0}"), string.Join("、", missingToolIds.Select(ShortName)));
 
@@ -207,12 +208,12 @@ public static class GunsmithPreset
             bool gunSightExempt = SuppressorSystem.IsSightItem(id) && SuppressorSystem.IsGunSightExempt(gun);
             bool sksUasSightExempt = gun != null
                 && SuppressorSystem.IsSksGun(gun)
-                && SuppressorSystem.IsAttachmentInstalled(gun, UasSksItemSystem.ItemKey)
+                && SuppressorSystem.IsAttachmentInstalled(gun, "uas_sks")
                 && SuppressorSystem.IsSightItem(id)
                 && SuppressorSystem.IsSightAllowedForUas(id);
             bool sksMtu017SightExempt = gun != null
                 && SuppressorSystem.IsSksGun(gun)
-                && SuppressorSystem.IsAttachmentInstalled(gun, Mtu017ItemSystem.ItemKey)
+                && SuppressorSystem.IsAttachmentInstalled(gun, "mtu017")
                 && SuppressorSystem.IsSightItem(id);
 
             foreach (var prereq in prereqs)

@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CUTarkovWeaponMod.Runtime.Presentation;
 using UnityEngine.Rendering.Universal;
 
 namespace CUTarkovWeaponMod.Framework;
@@ -75,7 +76,7 @@ public sealed class LasTac2Controller : MonoBehaviour
 
     private void Awake()
     {
-        LasTac2ItemSystem.ResolveLightParamsFromVanilla();
+        TacticalDeviceParameters.ResolveLasTac2();
         if (_gunItem == null) _gunItem = GetComponent<Item>();
     }
 
@@ -115,7 +116,7 @@ public sealed class LasTac2Controller : MonoBehaviour
         _mode = (Mode)(((int)_mode + 1) % 3);
         Plugin.Log.LogInfo($"[LAS/TAC 2] Mode → {_mode}.");
         if (_gunItem != null)
-            WeaponMpSync.SyncTacticalState(_gunItem, LasTac2ItemSystem.ItemKey, (int)_mode);
+            WeaponMpSync.SyncTacticalState(_gunItem, TacticalDeviceParameters.LasTac2ItemKey, (int)_mode);
     }
 
     private void UpdateLight()
@@ -128,8 +129,8 @@ public sealed class LasTac2Controller : MonoBehaviour
         {
             // 按档位消耗电量
             float drain = _mode == Mode.High
-                ? LasTac2ItemSystem.HighLightDrainPerSecond
-                : LasTac2ItemSystem.LowLightDrainPerSecond;
+                ? TacticalDeviceParameters.LasTacHighDrainPerSecond
+                : TacticalDeviceParameters.LasTacLowDrainPerSecond;
             holder.lasTacCharge -= drain * Time.deltaTime;
             if (holder.lasTacCharge <= 0f)
             {
@@ -156,19 +157,19 @@ public sealed class LasTac2Controller : MonoBehaviour
                 _light.enabled = true;
                 if (_mode == Mode.High)
                 {
-                    _light.intensity = LasTac2ItemSystem.HighLightIntensity;
-                    _light.pointLightOuterRadius = LasTac2ItemSystem.HighLightRadius;
+                    _light.intensity = TacticalDeviceParameters.LasTacHighIntensity;
+                    _light.pointLightOuterRadius = TacticalDeviceParameters.LasTacHighRadius;
                 }
                 else
                 {
-                    _light.intensity = LasTac2ItemSystem.LowLightIntensity;
-                    _light.pointLightOuterRadius = LasTac2ItemSystem.LowLightRadius;
+                    _light.intensity = TacticalDeviceParameters.LasTacLowIntensity;
+                    _light.pointLightOuterRadius = TacticalDeviceParameters.LasTacLowRadius;
                 }
-                _light.pointLightOuterAngle = LasTac2ItemSystem.LightOuterAngle;
+                _light.pointLightOuterAngle = TacticalDeviceParameters.LasTacOuterAngle;
             }
             // 开启/切换模式时播放原版手电开启音效（状态从关到开或模式变化）
             if (!_wasLit || _wasMode != _mode)
-                Sound.Play("flashlight", _gunItem.transform.position);
+                Sound.Play("flashlight", _gunItem!.transform.position);
         }
         else if (_light != null)
         {
@@ -190,7 +191,7 @@ public sealed class LasTac2Controller : MonoBehaviour
         Light2D? newLight = null;
         try
         {
-            var prefab = Resources.Load<GameObject>(LasTac2ItemSystem.BaseGameItemId);
+            var prefab = Resources.Load<GameObject>(TacticalDeviceParameters.BaseGameItemId);
             var prefabLight = prefab != null ? prefab.GetComponentInChildren<Light2D>() : null;
             if (prefabLight != null)
             {
@@ -256,27 +257,27 @@ public sealed class LasTac2Controller : MonoBehaviour
         float y = 2f / 14f;
         if (_gunItem != null)
         {
-            if (string.Equals(_gunItem.id, SKSItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(_gunItem.id, "sks", StringComparison.OrdinalIgnoreCase))
                 x += 13f / 14f;
-            else if (string.Equals(_gunItem.id, AXMCItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "axmc", StringComparison.OrdinalIgnoreCase))
             {
                 // AXMC：灯光往右 15px、往下 4px（PPI 13.2）
                 x += 15f / 13.2f;
                 y -= 4f / 13.2f;
             }
-            else if (string.Equals(_gunItem.id, DVL10ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "dvl10", StringComparison.OrdinalIgnoreCase))
             {
                 // DVL：灯光往右 15px、往下 6px（PPI 13.2）
                 x += 15f / 13.2f;
                 y -= 6f / 13.2f;
             }
-            else if (string.Equals(_gunItem.id, DeagleItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "deagle", StringComparison.OrdinalIgnoreCase))
             {
                 // 沙鹰等手枪：光源向左 1px、向下 4px（PPI 14）
                 x -= 1f / 14f;
                 y -= 4f / 14f;
             }
-            else if (string.Equals(_gunItem.id, Glock17ItemSystem.ItemKey, StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(_gunItem.id, "glock17", StringComparison.OrdinalIgnoreCase))
             {
                 // 格洛克：光源向左 17px、向下 4px（在 15px/1px 基础上再往左 2px、往下 3px，PPI 14）
                 x -= 17f / 14f;

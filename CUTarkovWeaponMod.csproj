@@ -3,10 +3,12 @@
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
+    <!-- v3 W0：警告视为错误，防止可空性警告回潮。 -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>CUTarkovWeaponMod</AssemblyName>
     <RootNamespace>CUTarkovWeaponMod</RootNamespace>
     <Product>Casualties: Unknown - Tarkov-Style Weapon Mod</Product>
-    <Version>2.0.0.2</Version>
+    <Version>3.0.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);0649;CS0162</NoWarn>
     <Platforms>AnyCPU;x64;x86</Platforms>
@@ -17,7 +19,7 @@
     </RestoreAdditionalProjectSources>
   </PropertyGroup>
 
-  <Import Project="../TKF_medical/vars.targets" />
+  <Import Project="../vars.targets" />
   <PropertyGroup>
     <!-- Override PluginDirName from vars.targets -->
     <PluginDirName>CUTarkovWeaponMod</PluginDirName>
@@ -35,6 +37,13 @@
     <Content Remove="_tools/**/*" />
   </ItemGroup>
 
+  <!-- tests/ 是独立的 net8.0 静态回归测试工程，有自己的 csproj；
+       必须排除，否则 SDK 默认 **/*.cs glob 会把 Program.cs 收进主插件编译。 -->
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <None Remove="tests/**/*" />
+  </ItemGroup>
+
   <!-- 本地审查/构建产物目录：内含完整源码副本与 obj 生成的 .cs，
        若不排除会被 SDK 默认 glob 收进编译（曾导致 700+ CS1525）。
        这些目录不入库，仅本机存在。 -->
@@ -43,6 +52,8 @@
     <Compile Remove="_build_staging/**/*.cs" />
     <Compile Remove="_compat_build/**/*.cs" />
     <Compile Remove="_decomp*/**/*.cs" />
+    <Compile Remove="_together*/**/*.cs" />
+    <Compile Remove="_cucl*/**/*.cs" />
     <Compile Remove="_review_decomp_cucl/**/*.cs" />
     <Compile Remove="_review_decomp_harmony/**/*.cs" />
     <Compile Remove="_review_decomp_medical/**/*.cs" />
@@ -90,15 +101,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\TKF_medical\CUTarkovMedicalMod\CUTarkovMedicalMod.csproj">
+    <!-- CUCoreLib 1.1 编译期直接引用真实 DLL，运行时由 BepInEx 加载。
+         与 CUTarkovMedicalMod v0.5.0 保持同一引用形态，不再依赖未入库的 CUCoreLibRef 桩项目。 -->
+    <Reference Include="CUCoreLib">
+      <HintPath>$(BepInExDir)/plugins/CUCoreLib.dll</HintPath>
       <Private>false</Private>
-    </ProjectReference>
-
-    <!-- CUCoreLib 引用程序集（桩），运行时由真实 CUCoreLib.dll 替代。Private=false 不复制到输出。 -->
-    <ProjectReference Include="../TKF_medical/CUCoreLibRef/CUCoreLibRef.csproj">
-      <Private>false</Private>
-      <ReferenceOutputAssembly>true</ReferenceOutputAssembly>
-    </ProjectReference>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>

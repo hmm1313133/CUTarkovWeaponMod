@@ -25,7 +25,7 @@ public static class GunHotkeysController
 
         if (Input.GetKeyDown(GunHotkeysKeybindPatch.CheckAmmoKey))
         {
-            Hhs1ZoomUiPatch.OnCheckMagClicked(PlayerCamera.main);
+            Hhs1ZoomUiPatch.OnCheckMagClicked(PlayerCamera.main!);
         }
     }
 }

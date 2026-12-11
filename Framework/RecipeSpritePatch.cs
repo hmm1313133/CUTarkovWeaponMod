@@ -26,109 +26,116 @@ public static class RecipeSpritePatch
     // 所有自定义弹药 ItemKey 列表
     private static readonly HashSet<string> CustomAmmoIds = new()
     {
-        Ammo338UCWItemSystem.ItemKey,
-        Ammo76251BPZItemSystem.ItemKey,
-        Ammo76239SPItemSystem.ItemKey,
-        Ammo12g85ItemSystem.ItemKey,
-        Ammo50CopperItemSystem.ItemKey,
-        Ammo45FMJItemSystem.ItemKey,
-        Ammo919PSOItemSystem.ItemKey,
-        Ammo55645FMJItemSystem.ItemKey,
-        Ammo5728SB193ItemSystem.ItemKey,
-        Ammo939SP5ItemSystem.ItemKey,
+        "338ucw",
+        "76251bpz",
+        "76239sp",
+        "12g85",
+        "50copper",
+        "45fmj",
+        "919pso",
+        "55645fmj",
+        "5728sb193",
+        "939sp5",
     };
 
     // 所有自定义弹匣 ItemKey 列表
     private static readonly HashSet<string> CustomMagIds = new()
     {
-        AXMCMagItemSystem.ItemKey,
-        DVL10MagItemSystem.ItemKey,
-        AKMMagItemSystem.ItemKey,
-        DeagleMagItemSystem.ItemKey,
-        Glock17MagItemSystem.ItemKey,
-        M4A1MagItemSystem.ItemKey,
-        P90MagItemSystem.ItemKey,
-        UMP45MagItemSystem.ItemKey,
-        RPDMagItemSystem.ItemKey,
-        USPMagItemSystem.ItemKey,
-        VSSMagItemSystem.ItemKey,
-        AA12MagItemSystem.ItemKey,
-        SksA5MagItemSystem.ItemKey,
+        "axmc_mag",
+        "dvl10_mag",
+        "akm_mag",
+        "deagle_mag",
+        "glock17_mag",
+        "m4a1_mag",
+        "p90_mag",
+        "ump45_mag",
+        "rpd_mag",
+        "usp_mag",
+        "vss_mag",
+        "aa12_mag",
+        "sks_a5_mag",
     };
 
     // 所有自定义护甲 ItemKey 列表
     private static readonly HashSet<string> CustomArmorIds = new()
     {
-        MBSSItemSystem.ItemKey,
-        TV115ItemSystem.ItemKey,
-        TV110ItemSystem.ItemKey,
-        SPPCV2ItemSystem.ItemKey,
-        MK4AItemSystem.ItemKey,
-        SiegeRItemSystem.ItemKey,
-        SixB516ItemSystem.ItemKey,
+        "mbss",
+        "tv115",
+        "tv110",
+        "sppcv2",
+        "mk4a",
+        "sieger",
+        "6b516",
         // 新增护甲和插板
-        SixB45ItemSystem.ItemKey,
-        LV119ItemSystem.ItemKey,
-        IDEAItemSystem.ItemKey,
-        BankRobberItemSystem.ItemKey,
-        Type56ItemSystem.ItemKey,
-        WTChestRigItemSystem.ItemKey,
-        LBCRItemSystem.ItemKey,
-        CommandoItemSystem.ItemKey,
-        UmkaItemSystem.ItemKey,
-        BlackRockItemSystem.ItemKey,
-        PACAItemSystem.ItemKey,
-        MFUNItemSystem.ItemKey,
-        DRDItemSystem.ItemKey,
-        ThorItemSystem.ItemKey,
-        TrooperItemSystem.ItemKey,
-        SixB13ItemSystem.ItemKey,
-        HPCItemSystem.ItemKey,
-        GzhelKItemSystem.ItemKey,
-        RedutT5ItemSystem.ItemKey,
-        SlickItemSystem.ItemKey,
-        HGridItemSystem.ItemKey,
-        SixB43ItemSystem.ItemKey,
-        ArmorPlateItemSystem.CheapPlateKey,
-        ArmorPlateItemSystem.AdvancedPlateKey,
-        RysTItemSystem.ItemKey,
+        "6b45",
+        "lv119",
+        "idea",
+        "bankrobber",
+        "type56",
+        "wtchestrig",
+        "lbcr",
+        "commando",
+        "umka",
+        "blackrock",
+        "paca",
+        "mfun",
+        "drd",
+        "thor",
+        "trooper",
+        "6b13",
+        "hpc",
+        "gzhel_k",
+        "redut_t5",
+        "slick",
+        "hgrid",
+        "6b43",
+        "cheapplate",
+        "advancedplate",
+        "ryst",
         // 背包
-        LK3FItemSystem.ItemKey,
-        ReadyPackItemSystem.ItemKey,
-        PartizanItemSystem.ItemKey,
-        DayPackItemSystem.ItemKey,
-        BerkutItemSystem.ItemKey,
-        ScavPackItemSystem.ItemKey,
-        MysteryRanch2DayItemSystem.ItemKey,
-        PilgrimItemSystem.ItemKey,
-        SsoAttack2ItemSystem.ItemKey,
-        SH118ItemSystem.ItemKey,
-        LBT2670ItemSystem.ItemKey,
+        "lk3f",
+        "readypack",
+        "partizan",
+        "daypack",
+        "berkut",
+        "scavpack",
+        "mysteryranch2day",
+        "pilgrim",
+        "ssoattack2",
+        "6sh118",
+        "6lbt2670",
+        // 配方产物集合必须与 RecipePatch 的 AddRecipe/AddRepairRecipe 对齐：
+        // 以下 5 个 id 有产出配方却漏登记，Prefix 会放行原版 → Resources.Load 返回 null → 合成 UI 空引用/错误图标。
+        "cookednoodles", // 食物配方（:320）
+        "tkfastmt",      // 头盔配方（:387）
+        "leatherman",    // 工具配方（:398）
+        "avste",         // 护甲修复配方（:462）
+        "ttsk",          // 护甲修复配方（:466）
     };
 
     // 弹匣 ItemKey → 图标文件名的映射（文件名不含扩展名）
     private static readonly Dictionary<string, string> MagIconFileMap = new()
     {
-        { AXMCMagItemSystem.ItemKey, "axmc_magazine" },
-        { DVL10MagItemSystem.ItemKey, "dvl10_magazine" },
-        { AKMMagItemSystem.ItemKey, "akm_magazine" },
-        { DeagleMagItemSystem.ItemKey, "deagle_magazine" },
-        { Glock17MagItemSystem.ItemKey, "glock_magazine" },
-        { M4A1MagItemSystem.ItemKey, "m4a1_magazine" },
-        { P90MagItemSystem.ItemKey, "p90_magazine" },
-        { UMP45MagItemSystem.ItemKey, "ump45_magazine" },
-        { RPDMagItemSystem.ItemKey, "rpd_magazine" },
-        { USPMagItemSystem.ItemKey, "usp_magazine" },
-        { VSSMagItemSystem.ItemKey, "vss_magazine" },
-        { AA12MagItemSystem.ItemKey, "aa12_magazine" },
-        { SksA5MagItemSystem.ItemKey, "SKS-A5" },
+        { "axmc_mag", "axmc_magazine" },
+        { "dvl10_mag", "dvl10_magazine" },
+        { "akm_mag", "akm_magazine" },
+        { "deagle_mag", "deagle_magazine" },
+        { "glock17_mag", "glock_magazine" },
+        { "m4a1_mag", "m4a1_magazine" },
+        { "p90_mag", "p90_magazine" },
+        { "ump45_mag", "ump45_magazine" },
+        { "rpd_mag", "rpd_magazine" },
+        { "usp_mag", "usp_magazine" },
+        { "vss_mag", "vss_magazine" },
+        { "aa12_mag", "aa12_magazine" },
+        { "sks_a5_mag", "SKS-A5" },
     };
 
     // 护甲 ItemKey -> 图标文件名的映射（仅 ItemKey 与文件名不一致的条目）
     private static readonly Dictionary<string, string> ArmorIconFileMap = new()
     {
-        { RedutT5ItemSystem.ItemKey, "RedutT5" },
-        { GzhelKItemSystem.ItemKey, "GZHEL_K" },
+        { "redut_t5", "RedutT5" },
+        { "gzhel_k", "GZHEL_K" },
     };
 
     // 弹匣图标文件名 -> 所在枪械文件夹名的映射
@@ -258,12 +265,9 @@ public static class RecipeSpritePatch
     private static Sprite? GetFallbackSprite(string ammoId)
     {
         _ = ammoId; // 保留参数签名供调用方统一
-        // 尝试从缓存的其他弹药图标中选一个
-        foreach (var kvp in _spriteCache)
-        {
-            if (kvp.Value != null)
-                return kvp.Value;
-        }
+        // 不再从 _spriteCache 返回任意图标（可能把护甲图标贴到弹药/食物配方上），
+        // 且旧逻辑会短路掉调用方 `?? GetBaseGameSprite(resultId)` 的正确原版同类兜底。
+        // 返回 null 让 GetBaseGameSprite 真正生效；行为最简单、最可预测。
         return null;
     }
 
@@ -302,10 +306,10 @@ public static class RecipeSpritePatch
             // 手枪弹匣（glock17, deagle）用 smallmagazine，步枪弹匣用 riflemagazine
             switch (itemId)
             {
-                case Glock17MagItemSystem.ItemKey: return "smallmagazine";
-                case DeagleMagItemSystem.ItemKey: return "smallmagazine";
-                case UMP45MagItemSystem.ItemKey: return "smallmagazine";
-                case USPMagItemSystem.ItemKey: return "smallmagazine";
+                case "glock17_mag": return "smallmagazine";
+                case "deagle_mag": return "smallmagazine";
+                case "ump45_mag": return "smallmagazine";
+                case "usp_mag": return "smallmagazine";
                 default: return "riflemagazine";
             }
         }
@@ -313,17 +317,17 @@ public static class RecipeSpritePatch
         // 所有步枪弹 → "556round", 霰弹 → "12gauge", 手枪弹 → "9mmround"
         switch (itemId)
         {
-            case Ammo12g85ItemSystem.ItemKey: return "12gauge";
+            case "12g85": return "12gauge";
             // 以下全部基于 Rifle (556round) 预制体
-            case Ammo338UCWItemSystem.ItemKey: return "556round";
-            case Ammo76251BPZItemSystem.ItemKey: return "556round";
-            case Ammo76239SPItemSystem.ItemKey: return "556round";
-            case Ammo50CopperItemSystem.ItemKey: return "556round";
-            case Ammo45FMJItemSystem.ItemKey: return "556round";
-            case Ammo919PSOItemSystem.ItemKey: return "556round";
-            case Ammo55645FMJItemSystem.ItemKey: return "556round";
-            case Ammo5728SB193ItemSystem.ItemKey: return "556round";
-            case Ammo939SP5ItemSystem.ItemKey: return "556round";
+            case "338ucw": return "556round";
+            case "76251bpz": return "556round";
+            case "76239sp": return "556round";
+            case "50copper": return "556round";
+            case "45fmj": return "556round";
+            case "919pso": return "556round";
+            case "55645fmj": return "556round";
+            case "5728sb193": return "556round";
+            case "939sp5": return "556round";
             default: return "riflemagazine"; // 通用 fallback
         }
     }

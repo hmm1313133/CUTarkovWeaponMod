@@ -5,14 +5,18 @@ using UnityEngine.UI;
 namespace CUTarkovWeaponMod.Framework;
 
 /// <summary>
-/// 自定义瞄准准星（4 条线，实时跟踪精准度）。
-/// 间距与当前枪械实际精准度正相关：精准度 0 → 最小间距，0.8 → 最大间距。
+/// 自定义瞄准准星（4 条线，实时跟踪散布）。
+/// 间距与当前枪械实际散布正相关：散布 0 → 最小间距，散布上限 → 最大间距。
+/// （旧注释把「散布」写成「精准度」且把趋势说反，见审查结论 #5）
 /// </summary>
 public static class AimCrosshair
 {
     private const string RootName = "AimCrosshair";
-    private const float MaxGap = 40f;   // 精准度 0.8（最宽）时十字间距
-    private const float MinGap = 4f;    // 精准度 0（最小）时十字间距
+    private const float MaxGap = 40f;   // 散布达到上限（最宽）时十字间距
+    private const float MinGap = 4f;    // 散布 0（最小）时十字间距
+    // 审查结论 #5：分母 0.8f 来自 HipFireSpreadMap 旧标定，实际上限是 0.42f（AimSystem.cs:61-78）；
+    // 用 0.8f 会让 precisionT 永远 <1、gap 到不了 MaxGap，故改为 0.42f。
+    private const float SpreadForMaxGap = 0.42f;
     private const float LineLength = 12f;
     private const float LineThickness = 5f;   // 加粗
 
@@ -28,7 +32,7 @@ public static class AimCrosshair
     private static int _cachedGunItemId = int.MinValue;
     private static GunScript? _cachedGunScript;
 
-    /// <summary>设置瞄准进度（0~1），按当前枪械精准度实时调整十字间距。</summary>
+    /// <summary>设置瞄准进度（0~1），按当前枪械实际散布实时调整十字间距。</summary>
     public static void SetProgress(float progress, Item gunItem)
     {
         var cam = PlayerCamera.main;
@@ -59,14 +63,15 @@ public static class AimCrosshair
         if (gid != _cachedGunItemId) { _cachedGunItemId = gid; _cachedGunScript = gunItem.GetComponent<GunScript>(); }
         PositionAtGun(cam, gunItem, _cachedGunScript);
 
-        // 间距与"当前实际精准度"正相关：精准度 0 → 最小间距，0.8 → 最大间距。
+        // 间距与"当前实际散布"正相关：散布 0 → 最小间距，散布达到上限 → 最大间距。
         // 这里必须使用含配件散布乘算的真实散布，否则玩家看到的是"裸枪散布"，
         // 装了高倍镜/枪托后准星仍然很宽，会误以为精度没生效。
         var gun = _cachedGunScript;
-        float currentSpread = 0.8f;
+        float currentSpread = SpreadForMaxGap;   // 无 GunScript 时按最宽处理
         if (gun != null)
             currentSpread = AimSystem.GetCurrentSpread(gunItem, gun);
-        float precisionT = Mathf.Clamp01(currentSpread / 0.8f);
+        // 审查结论 #5：分母对齐 HipFireSpreadMap 实际上限 0.42f，旧 0.8f 会让 gap 永远到不了 MaxGap。
+        float precisionT = Mathf.Clamp01(currentSpread / SpreadForMaxGap);
         float gap = Mathf.Lerp(MinGap, MaxGap, precisionT);
         float half = gap * 0.5f + LineLength * 0.5f;
 
@@ -99,9 +104,13 @@ public static class AimCrosshair
             if (float.IsNaN(screenPos.x) || float.IsNaN(screenPos.y)
                 || float.IsInfinity(screenPos.x) || float.IsInfinity(screenPos.y))
                 return;
-            _root.transform.position = screenPos;
+            _root!.transform.position = screenPos;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // 禁止空 catch，失败必须留痕。
+            Plugin.Log?.LogDebug($"[AimCrosshair] PositionAtGun ignored: {ex.Message}");
+        }
     }
 
     private static void SetLine(RectTransform line, Vector2 pos, Vector2 size)
