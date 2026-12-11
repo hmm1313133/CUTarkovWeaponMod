@@ -269,6 +269,36 @@ internal static class AttachmentValueTests
             }
         });
 
+        runner.Add("defs/attachment: 倍镜强度系数 = 标称倍率 / 3（3x 档对齐原版护目镜）", () =>
+        {
+            // 实机 2026-12-11：倍镜放大太大。强度 = 原版前瞻常量 5 × ZoomFactor，
+            // 护目镜（autozoomgoggles）就是常量 5 本身；用户定标 3x 档对齐护目镜，其余按标称倍率等比。
+            var nominals = new Dictionary<string, float[]>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["hhs1"] = new[] { 1f, 3f },
+                ["specterdr"] = new[] { 1f, 4f },
+                ["monstr2x32"] = new[] { 2f },
+                ["ta01nsn"] = new[] { 4f },
+                ["razorhd"] = new[] { 1f, 3f, 6f },
+                ["pm2"] = new[] { 1f, 3f, 6f, 8f },
+            };
+            foreach (var kv in nominals)
+            {
+                Check.True(AttachmentDefs.TryGet(kv.Key, out var def), kv.Key + " must exist");
+                Check.Equal(kv.Value.Length, def.ZoomNominals.Length, kv.Key + " nominal count");
+                Check.Equal(kv.Value.Length, def.ZoomFactors.Length, kv.Key + " factor count");
+                for (int i = 0; i < kv.Value.Length; i++)
+                {
+                    Check.Close(kv.Value[i], def.ZoomNominals[i], 0f, kv.Key + " nominal");
+                    Check.Close(kv.Value[i] / 3f, def.ZoomFactors[i], 0.0001f, kv.Key + " strength factor");
+                }
+            }
+            Check.Close(1f, AttachmentDefs.ZoomFactorFor(3f), 0f, "3x must equal the goggles baseline");
+            Check.Close(3f, AttachmentDefs.GogglesBaselineNominal, 0f, "goggles baseline nominal");
+            Check.Equal(nominals.Count, AttachmentDefs.All.Count(d => d.ZoomFactors.Length > 0),
+                "only the six magnified sights carry zoom factors");
+        });
+
         runner.Add("defs/powered: 4 夜视与 2 耳机的真实注册数值和续航", () =>
         {
             Check.Equal(6, PoweredWearableDefs.All.Length);

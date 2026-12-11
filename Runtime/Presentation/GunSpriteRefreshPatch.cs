@@ -48,9 +48,14 @@ public static class GunSpriteRefreshPatch
             }
             else
             {
-                // normalSprite 由 GunConfiguration / GunVisualComposer 维护，是当前状态的正确贴图。
-                var sprite = gun.normalSprite;
-                if (sprite != null && sr.sprite != sprite) sr.sprite = sprite;
+                // CUCoreLib 刚把 4 个状态贴图重置成注册图标（带弹匣那张）：
+                // 空枪会显示成"装了默认弹匣"，没有合成器的枪装卸弹匣也只有一张图
+                // （实机 2026-12-11：M4 生成时就是带默认弹匣的贴图）。按定义恢复一次。
+                if (!GunVisuals.RestoreStateSprites(item))
+                {
+                    var sprite = gun.normalSprite;
+                    if (sprite != null && sr.sprite != sprite) sr.sprite = sprite;
+                }
             }
 
             // 手枪：清掉从原版 pistol prefab 继承的装饰子物体（红色激光）。

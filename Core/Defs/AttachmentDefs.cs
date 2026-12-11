@@ -65,7 +65,10 @@ public sealed class AttachmentDef
     public bool LegacyBarrelRestoreOverwrite { get; init; }
     public bool IsLongHandguard { get; init; }
     public bool IsFeedConversion { get; init; }
+    /// <summary>各档位强度系数（原版前瞻常量 5 × 该系数），由 <see cref="AttachmentDefs.ZoomFactorFor"/> 换算。</summary>
     public float[] ZoomFactors { get; init; } = Array.Empty<float>();
+    /// <summary>各档位标称倍率（1x / 3x / 4x / 6x / 8x），只用于 HUD 显示。</summary>
+    public float[] ZoomNominals { get; init; } = Array.Empty<float>();
     public float ZoomTransitionTime { get; init; }
 }
 
@@ -334,12 +337,14 @@ public static class AttachmentDefs
         AddSight(defs, "acrop1", "acro p-1.png", 0.90f, -0.07f, false);
         AddSight(defs, "dp", "DP.png", 0.88f, -0.07f, false);
         AddSight(defs, "eotech553", "eotech553.png", 0.84f, -0.10f, true);
-        AddSight(defs, "hhs1", "hhs1.png", 0.75f, 0.14f, true, new[] { 1f, 4.5f }, 0.25f);
-        AddSight(defs, "specterdr", "specterdr.png", 0.75f, 0.17f, true, new[] { 1f, 6f }, 0.333f);
-        AddSight(defs, "monstr2x32", "monstr2x32.png", 0.85f, 0.07f, true, new[] { 3f }, 0.2f);
-        AddSight(defs, "ta01nsn", "ta01nsn.png", 0.72f, 0.10f, true, new[] { 6f }, 0.2f);
-        AddSight(defs, "razorhd", "razorhd.png", 0.65f, 0.17f, true, new[] { 1f, 4.5f, 9f }, 0.2f);
-        AddSight(defs, "pm2", "pm2.png", 0.65f, 0.24f, true, new[] { 1f, 4.5f, 9f, 12f }, 0.2f);
+        // 倍镜档位写标称倍率；强度系数由 AddSight 按护目镜基准（3x = 1.0）换算。
+        // 旧值是标称 × 1.5（3x→4.5、4x→6、6x→9、8x→12），实机反馈放大太大（2026-12-11）。
+        AddSight(defs, "hhs1", "hhs1.png", 0.75f, 0.14f, true, new[] { 1f, 3f }, 0.25f);
+        AddSight(defs, "specterdr", "specterdr.png", 0.75f, 0.17f, true, new[] { 1f, 4f }, 0.333f);
+        AddSight(defs, "monstr2x32", "monstr2x32.png", 0.85f, 0.07f, true, new[] { 2f }, 0.2f);
+        AddSight(defs, "ta01nsn", "ta01nsn.png", 0.72f, 0.10f, true, new[] { 4f }, 0.2f);
+        AddSight(defs, "razorhd", "razorhd.png", 0.65f, 0.17f, true, new[] { 1f, 3f, 6f }, 0.2f);
+        AddSight(defs, "pm2", "pm2.png", 0.65f, 0.24f, true, new[] { 1f, 3f, 6f, 8f }, 0.2f);
 
         AddTactical(defs, "lastac2", "lastac2.png", 0.05f);
         AddTactical(defs, "klesch2u", "2u.png", 0.09f);
@@ -555,15 +560,21 @@ public static class AttachmentDefs
         });
     }
 
+    /// <summary>nominals 是各档位的**标称倍率**（1x / 3x / 4x / 6x / 8x）；强度系数按护目镜基准换算。</summary>
     private static void AddSight(List<AttachmentDef> defs, string id, string file,
-        float spread, float aim, bool pdc, float[]? zoom = null, float transition = 0f)
+        float spread, float aim, bool pdc, float[]? nominals = null, float transition = 0f)
     {
+        var nominal = nominals ?? Array.Empty<float>();
+        var factors = new float[nominal.Length];
+        for (int i = 0; i < nominal.Length; i++) factors[i] = ZoomFactorFor(nominal[i]);
+
         defs.Add(new AttachmentDef
         {
             Id = id, IconFile = "guns/common/" + file, Slots = new[] { "Sight" },
             SpreadMult = spread, AimTimeDelta = aim, PdcPrerequisite = pdc,
             SpawnTags = "attachment", DestroyAtZeroCondition = false,
-            FlashlightTemplate = true, RegisteredIconPpu = 14f, ZoomFactors = zoom ?? Array.Empty<float>(),
+            FlashlightTemplate = true, RegisteredIconPpu = 14f,
+            ZoomFactors = factors, ZoomNominals = nominal,
             ZoomTransitionTime = transition, Visual = AttachmentVisualKind.Sight,
         });
     }
@@ -596,6 +607,15 @@ public static class AttachmentDefs
         foreach (var def in All) if (Occupies(def.Id, slot)) yield return def.Id;
         if (slot == AttachmentSlot.Magazine) yield return "sks_a5_mag";
     }
+
+    /// <summary>
+    /// 护目镜基准：原版 autozoomgoggles 的前瞻强度（常量 5）按标称 3x 对齐（用户实机定标 2026-12-11）。
+    /// 倍镜实际强度 = 原版常量 5 × ZoomFactor，所以 3x 档恰好等于护目镜。
+    /// </summary>
+    public const float GogglesBaselineNominal = 3f;
+
+    /// <summary>标称倍率 → 强度系数（3x = 1.0 = 护目镜；4x ≈ 1.33；6x = 2.0；8x ≈ 2.67）。</summary>
+    public static float ZoomFactorFor(float nominal) => nominal / GogglesBaselineNominal;
 
     public static bool HasZoom(string id) => TryGet(id, out var def) && def.ZoomFactors.Length > 0;
 

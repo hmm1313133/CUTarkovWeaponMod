@@ -4,11 +4,37 @@ All notable changes to this project will be documented in this file.
 
 ## [未发布] v3.0.0（W1–W6，联机与存档语义未实机验证）
 
-> 目标环境不变。**本节全部内容只经过 Release 构建（0 错误 / 0 警告）、静态回归（284 通过 / 0 失败）
+> 目标环境不变。**本节全部内容只经过 Release 构建（0 错误 / 0 警告）、静态回归（287 通过 / 0 失败）
 > 与集成测试（16 通过 / 0 失败 / 1 按约定跳过）；联机与存档语义未做双端实机验证。**
 >
-> 「实机反馈修复」一节对应第一轮实机验证发现的 9 个问题，**尚未经过新一轮实机复测**；
+> 「实机反馈修复」两节分别对应第一轮（9 项）与第二轮（4 项）实机验证发现的问题，**均尚未经过新一轮实机复测**；
 > 其中弹匣状态、倍率切换、客机电量等联机项仍需双端日志确认。
+> 第二轮的后坐力补偿只在正式版启用（Demo 版保持原版表现），上抬幅度需实机确认。
+
+### 实机反馈修复（第二轮实机验证：4 项）
+
+- **倍镜倍率过大**：原版没有画面放大，mod 的前瞻强度 = 原版 `HandleCameraPosition` 里的常量 5 × `ZoomFactor`，
+  而原版 `autozoomgoggles` 的强度就是常量 5。旧值取「标称 × 1.5」（3x→4.5、4x→6、6x→9、8x→12）。
+  现按护目镜定标：新增 `AttachmentDefs.GogglesBaselineNominal = 3f` 与 `ZoomFactorFor(nominal) => nominal / 3f`，
+  3x 档与护目镜完全一致，其余按标称倍率等比（4x≈1.33、6x=2.0、8x≈2.67）。
+  六个倍镜改为用标称倍率定义（hhs1 1/3、specterdr 1/4、monstr2x32 2、ta01nsn 4、razorhd 1/3/6、pm2 1/3/6/8）；
+  `AttachmentDef.ZoomNominals` 只用于 HUD 档位标签，`Hhs1ZoomUiPatch` 不再硬编码 "4x" / "2x"，单档倍镜标签随之修正。
+- **枪械没有上下后坐力**：两版 `GunScript.Fire` 都仍有 `gunangle += knockBack * 8f`，但正式版 `Body.HandleVisuals`
+  每帧覆写持枪朝向（回正系数 25f，Demo 为 8f），把上抬直接抹平。新增 `Runtime/Presentation/GunRecoilKick`：
+  开火时累计上抬角度（`knockBack × 8` 度，已含配件倍率，上限 60 度），在 `Body.HandleVisuals` 后置按
+  `Time.deltaTime × 8` 回正并叠加到持枪 transform；仅在正式版启用（以 `Body.forceNoMovement` 字段是否存在区分），
+  Demo 版保持原版表现，不与原版上抬叠加。
+- **rk2 等配件没有名称和介绍**：Lang 里 8 个前握把（`foregrip_*`）与 2 个护木（`handguard_*`）只有带前缀的 key，
+  而注册只查 `<id>.name`。新增 `Core/LocalizationKeys` 统一候选顺序，注册、语言切换与 `weapondiag` 共用
+  `WeaponLocalization.TryTrItem`；不改动 Lang 数据。新增 `LocalizationCoverageTests` 锁定中英文全部可解析、
+  且只有这 10 项走别名前缀。
+- **M4 生成时显示带默认弹匣的贴图 / RPD 装卸弹匣同一张贴图**：CUCoreLib `ApplyGunProperties` 在 `Item.Start`、拾取、
+  掉落时把 `GunScript` 的四个状态贴图字段全部重置成注册图标（带弹匣那张）；原版 `GunScript.Update` 只按
+  `racked` / `hasMag` 在四张之间选，没有合成器的枪（RPD / USP / VSS / AA12 / MP133 / MP153）装卸匣不刷新世界贴图。
+  新增 `GunVisuals.RestoreStateSprites(Item)`：SKS 走 `SksCurrentBaseIcon`，其余用 `BaseIcon` / `NoMagIcon`，
+  并按当前 `racked` / `hasMag` 写回 `SpriteRenderer`；`SuppressorSystem.RebuildVisual` 回退分支、`GunSpriteRefreshPatch`
+  非重合成分支、`GunVisualResyncPatch` 自动拾取 / 掉落补丁在不需要重合成时改为恢复状态贴图。
+  `bigstick_mag` 现纳入「需重合成」的弹匣集合（上一轮曾排除），因为按定义恢复状态贴图会把它冲掉。
 
 ### 实机反馈修复（第一轮实机验证：9 项 + 弹盒世界图标）
 

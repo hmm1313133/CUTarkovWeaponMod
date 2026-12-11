@@ -152,8 +152,8 @@ public static class Hhs1ZoomUiPatch
                     _cachedZoom = handItem.GetComponent<Runtime.Presentation.AttachmentOpticController>();
                 }
 
-                string zoomLabel = hasTa01 ? "4x" : hasMonstr ? "2x"
-                    : _cachedZoom != null ? _cachedZoom.GetModeLabel() : "1x";
+                // 档位标签统一来自控制器的标称倍率（含单档的 TA01 / Monstr），不再硬编码。
+                string zoomLabel = _cachedZoom != null ? _cachedZoom.GetModeLabel() : "1x";
 
                 var zoomRoot = EnsureRoot(__instance.gunMenu.transform, ZoomTextObjectName,
                     __instance.gunSafeImage, 250f, 56f, 40f);

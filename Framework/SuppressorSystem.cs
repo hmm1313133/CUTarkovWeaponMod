@@ -1502,6 +1502,16 @@ public static class SuppressorSystem
                 __state.burstGunAngleDelta = CalculateBurstGunAngleDelta(gunItem, __instance);
                 if (__state.burstGunAngleDelta != 0f)
                     __state.active = true;
+
+                // 正式版每帧把持枪朝向覆写成瞄准角，原版 gunangle 的上抬看不到：
+                // 按同一幅度把自己的上抬量记到枪上，由 Body.HandleVisuals 后置叠加到 transform。
+                // 此时 knockBack 已含配件倍率；连发偶尔向下的偏移一并计入。
+                if (!suicide)
+                {
+                    Runtime.Presentation.GunRecoilKick.AddKick(gunItem,
+                        __instance.knockBack * Runtime.Presentation.GunRecoilKick.KickDegreesPerKnockBack
+                        + __state.burstGunAngleDelta);
+                }
             }
             catch (Exception ex)
             {
@@ -1691,14 +1701,22 @@ public static class SuppressorSystem
             // 合成器已处理时不再重复设置背包图标（SetItemSprite 会触发 CUCoreLib 的
             // ApplyCustomItemRuntime → 贴图像素扫描重建碰撞体，重复调用代价明显）。
             if (!M4VisualComposer.Rebuild(gunItem))
-                GunVisualComposer.ApplyStateInventoryIcon(gunItem);
+                RestoreBaseStateSprites(gunItem);
             return;
         }
 
-        // 没有配件合成器的枪械（MP133/MP153/RPD/USP/VSS/AA12 等）不会走到合成收尾，
-        // 这里统一按当前弹匣状态刷新背包图标，避免空枪在背包里显示成装了默认弹匣的样子。
+        // 没有配件合成器的枪械（MP133/MP153/RPD/USP/VSS/AA12 等）不会走到合成收尾：
+        // 先按定义恢复 GunScript 的 4 个状态贴图（CUCoreLib 会把它们重置成注册图标），
+        // 再按当前弹匣状态刷新背包图标（实机 2026-12-11：RPD 装卸弹匣都是同一张图）。
         if (!GunVisualComposer.Rebuild(gunItem))
-            GunVisualComposer.ApplyStateInventoryIcon(gunItem);
+            RestoreBaseStateSprites(gunItem);
+    }
+
+    /// <summary>合成器不支持的枪：按定义恢复状态贴图，再刷新背包图标。</summary>
+    private static void RestoreBaseStateSprites(Item gunItem)
+    {
+        Runtime.Presentation.GunVisuals.RestoreStateSprites(gunItem);
+        GunVisualComposer.ApplyStateInventoryIcon(gunItem);
     }
 
     // ===== 消音音效 =====

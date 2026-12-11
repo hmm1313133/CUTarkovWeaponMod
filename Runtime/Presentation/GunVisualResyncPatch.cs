@@ -29,10 +29,11 @@ namespace CUTarkovWeaponMod.Runtime.Presentation;
 internal static class GunVisualResync
 {
     /// <summary>
-    /// 弹鼓弹匣 id：AKM 的 X-47、M4A1 的 MAG5-60、Glock 的 G-50。
-    /// 与 GunVisualComposer / M4VisualComposer 内部的 isDrum 判定保持一致。
+    /// 会换掉基础贴图的弹匣 id：AKM 的 X-47、M4A1 的 MAG5-60、Glock 的 G-50 与 Big Stick。
+    /// 与 GunVisualComposer / M4VisualComposer 内部的判定保持一致；
+    /// 这类弹匣不能只按定义恢复基础贴图，必须让合成器重建。
     /// </summary>
-    private static readonly string[] DrumMagIds = { "x47mag", "mag560", "g50_mag" };
+    private static readonly string[] BaseSpriteChangingMagIds = { "x47mag", "mag560", "g50_mag", "bigstick_mag" };
 
     /// <summary>
     /// 该枪是否需要重新合成外观：装了配件，或当前弹匣是弹鼓。
@@ -46,14 +47,14 @@ internal static class GunVisualResync
         var holder = item.GetComponent<GunAttachmentHolder>();
         if (holder == null) return false;
         if (holder.attachmentIds != null && holder.attachmentIds.Count > 0) return true;
-        return IsDrumMag(holder.currentMagId);
+        return MagChangesBaseSprite(holder.currentMagId);
     }
 
-    /// <summary>当前弹匣是否为弹鼓（弹鼓会换基础贴图，等同于"外观变了"）。</summary>
-    public static bool IsDrumMag(string? magId)
+    /// <summary>当前弹匣是否会换掉基础贴图（弹鼓 / Big Stick，等同于"外观变了"）。</summary>
+    public static bool MagChangesBaseSprite(string? magId)
     {
         if (string.IsNullOrEmpty(magId)) return false;
-        foreach (var id in DrumMagIds)
+        foreach (var id in BaseSpriteChangingMagIds)
             if (string.Equals(magId, id, StringComparison.OrdinalIgnoreCase)) return true;
         return false;
     }
@@ -76,6 +77,27 @@ internal static class GunVisualResync
             WeaponLog.Warn($"[GunVisualResync] '{item.id}' rebuild failed at {source}: {ex.Message}");
         }
     }
+
+    /// <summary>
+    /// 没有配件 / 特殊弹匣的枪：CUCoreLib 在这些重置点把 GunScript 的 4 个状态贴图
+    /// 全部改回注册图标（带弹匣那张），按定义恢复一次即可
+    /// （实机 2026-12-11：M4 生成时显示带默认弹匣的贴图、RPD 装卸弹匣都是同一张图）。
+    /// </summary>
+    public static void RestoreStateSprites(Item? item, string source)
+    {
+        if (item == null) return;
+        // 只处理本 mod 的枪械：食物 / 护具 / 原版枪没有定义可恢复，调用只会白跑并刷日志。
+        if (!WeaponItemDefs.TryGet(item.id, out var entry) || entry.Gun == null) return;
+        try
+        {
+            if (!GunVisuals.RestoreStateSprites(item))
+                WeaponLog.Warn($"[GunVisualResync] '{item.id}' state sprite restore skipped at {source}.");
+        }
+        catch (Exception ex)
+        {
+            WeaponLog.Warn($"[GunVisualResync] '{item.id}' state sprite restore failed at {source}: {ex.Message}");
+        }
+    }
 }
 
 /// <summary>
@@ -90,7 +112,11 @@ internal static class GunAutoPickUpVisualPatch
     [HarmonyPostfix]
     private static void Postfix(Item item)
     {
-        if (!GunVisualResync.NeedsRebuild(item)) return;
+        if (!GunVisualResync.NeedsRebuild(item))
+        {
+            GunVisualResync.RestoreStateSprites(item, "AutoPickUpItem");
+            return;
+        }
         GunVisualResync.Rebuild(item, "AutoPickUpItem");
     }
 }
@@ -107,7 +133,11 @@ internal static class GunDropVisualPatch
     [HarmonyPostfix]
     private static void Postfix(Item item)
     {
-        if (!GunVisualResync.NeedsRebuild(item)) return;
+        if (!GunVisualResync.NeedsRebuild(item))
+        {
+            GunVisualResync.RestoreStateSprites(item, "DropItem");
+            return;
+        }
         GunVisualResync.Rebuild(item, "DropItem");
     }
 }

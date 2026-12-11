@@ -76,4 +76,49 @@ public static class GunVisuals
             return BaseIcon("sks");
         return Load("guns/sks/sks_magout.png", Defs["sks"], "gun-nomag");
     }
+
+    /// <summary>
+    /// 按定义恢复 GunScript 的 4 个状态贴图字段，并立即把当前状态写回 SpriteRenderer。
+    ///
+    /// CUCoreLib 的 ApplyGunProperties（Item.Start / 拾取 / 掉落等重置点）会把 4 个字段
+    /// 全部重置成注册图标（带弹匣那张），原版 GunScript.Update 每帧再用它们写 render.sprite：
+    /// 空枪于是显示成"装了默认弹匣"的样子；没有合成器的枪（RPD / USP / VSS / AA12 / MP133 / MP153）
+    /// 装卸弹匣也永远只有一张图（实机 2026-12-11）。
+    ///
+    /// 只恢复定义里的基础态；有配件 / 弹鼓 / Big Stick 的枪必须走合成器，不要调用本方法。
+    /// </summary>
+    public static bool RestoreStateSprites(Item gunItem)
+    {
+        if (gunItem == null) return false;
+        var gun = gunItem.GetComponent<GunScript>();
+        if (gun == null) return false;
+        if (Get(gunItem.id) is not { } def) return false;
+
+        Sprite? withMag;
+        Sprite? noMag;
+        if (string.Equals(def.Id, "sks", StringComparison.OrdinalIgnoreCase))
+        {
+            // SKS 的基础贴图本身随供弹方式变化（弹仓改件 / SKS-A5 / 无弹仓）。
+            withMag = SksCurrentBaseIcon(gunItem);
+            noMag = withMag;
+        }
+        else
+        {
+            withMag = BaseIcon(def.Id);
+            noMag = NoMagIcon(def.Id) ?? withMag;
+        }
+        if (withMag == null) return false;
+
+        gun.normalSprite = withMag;
+        gun.rackedSprite = withMag;
+        gun.normalSpriteNoMag = noMag;
+        gun.rackedSpriteNoMag = noMag;
+
+        var sr = gunItem.GetComponent<SpriteRenderer>();
+        if (sr != null)
+            sr.sprite = !gun.racked
+                ? (gun.hasMag ? gun.normalSprite : gun.normalSpriteNoMag)
+                : (gun.hasMag ? gun.rackedSprite : gun.rackedSpriteNoMag);
+        return true;
+    }
 }

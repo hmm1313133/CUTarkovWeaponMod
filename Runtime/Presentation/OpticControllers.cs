@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using CUTarkovWeaponMod.Core.Defs;
 using CUTarkovWeaponMod.Framework;
 using UnityEngine;
@@ -63,15 +64,14 @@ public sealed class AttachmentOpticController : MonoBehaviour
         _lastAppliedZoom = target;
     }
 
-    public string GetModeLabel() => _mode switch
+    /// <summary>当前档位的标称倍率标签（1x / 2x / 3x / 4x / 6x / 8x），来自定义表，不随强度系数变化。</summary>
+    public string GetModeLabel()
     {
-        0 => "1x",
-        1 when _definition?.Id == "hhs1" || _definition?.Id == "razorhd" || _definition?.Id == "pm2" => "3x",
-        1 when _definition?.Id == "specterdr" => "4x",
-        2 => "6x",
-        3 => "8x",
-        _ => "1x",
-    };
+        var nominals = _definition?.ZoomNominals;
+        if (nominals == null || nominals.Length == 0) return "1x";
+        int index = Math.Min(_mode, nominals.Length - 1);
+        return nominals[index].ToString("0.##", CultureInfo.InvariantCulture) + "x";
+    }
 
     private bool IsHeldByPlayer()
     {

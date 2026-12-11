@@ -40,6 +40,26 @@ public static class WeaponLocalization
     /// </summary>
     public static string Tr(string key) => (Translator ?? DefaultTranslate)(key);
 
+    /// <summary>
+    /// 按物品 id 取本地化：先直接 key，再按 <see cref="LocalizationKeys.ItemKeyPrefixes"/> 回退别名 key。
+    /// 未命中返回 null（调用方保留原值），命中返回文案。
+    /// </summary>
+    public static string? TryTrItem(string id, string suffix)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+        var translate = Translator ?? DefaultTranslate;
+        foreach (var key in LocalizationKeys.Candidates(id, suffix))
+        {
+            var value = translate(key);
+            if (!string.IsNullOrEmpty(value) && !string.Equals(value, key, StringComparison.Ordinal))
+                return value;
+        }
+        return null;
+    }
+
+    /// <summary>同 <see cref="TryTrItem"/>，未命中时返回原始 key（保持旧行为）。</summary>
+    public static string TrItem(string id, string suffix) => TryTrItem(id, suffix) ?? id + suffix;
+
     /// <summary>自带默认翻译字典的条目数（注入式 Translator 下为 0，仅作启动汇总参考）。</summary>
     public static int Count => _translations.Count;
 
@@ -74,11 +94,10 @@ public static class WeaponLocalization
 
     public static void Refresh()
     {
-        var translate = Translator ?? DefaultTranslate;
         foreach (var kv in _infos)
         {
-            var name = translate(kv.Key + ".name");
-            var desc = translate(kv.Key + ".desc");
+            var name = TryTrItem(kv.Key, ".name");
+            var desc = TryTrItem(kv.Key, ".desc");
             if (!string.IsNullOrEmpty(name)) kv.Value.fullName = name;
             if (!string.IsNullOrEmpty(desc)) kv.Value.description = desc;
             LocaleRegistry.Register(LocaleRegistry.LocaleCategory.Item, kv.Key, kv.Value.fullName ?? kv.Key);

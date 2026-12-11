@@ -219,8 +219,8 @@ public static class WeaponDefinitionRegistrar
         }
         else if (entry.Attachment is { } attachment)
         {
-            info.fullName = WeaponLocalization.Tr(attachment.Id + ".name");
-            info.description = WeaponLocalization.Tr(attachment.Id + ".desc");
+            info.fullName = WeaponLocalization.TrItem(attachment.Id, ".name");
+            info.description = WeaponLocalization.TrItem(attachment.Id, ".desc");
             info.category = "utility";
             info.weight = attachment.Weight;
             info.value = attachment.Value;
@@ -591,9 +591,11 @@ public static class WeaponDefinitionRegistrar
 
     private static void ApplyLocalization(string id, CustomItemInfo info)
     {
-        var name = WeaponLocalization.Tr(id + ".name");
-        var desc = WeaponLocalization.Tr(id + ".desc");
-        if (name != id + ".name") info.fullName = name;
-        if (desc != id + ".desc") info.description = desc;
+        // 别名 key（前握把 foregrip_*、护木 handguard_*）也在这里解析：
+        // 实机 2026-12-11 反馈 rk2 等配件没有名称和介绍，就是因为只查了直接 key。
+        var name = WeaponLocalization.TryTrItem(id, ".name");
+        var desc = WeaponLocalization.TryTrItem(id, ".desc");
+        if (name != null) info.fullName = name;
+        if (desc != null) info.description = desc;
     }
 }

@@ -419,9 +419,15 @@ internal static class SourceRules
             var helper = src.Read("Framework/ModOptionKeybindHelper.cs");
             Check.Contains(helper, "_officialRegistered",
                 "ModOptionsRegistry.Register must be idempotent across Settings-not-ready retries");
+            var locKeys = SourceIndex.CodeOnly(src.Read("Core/LocalizationKeys.cs"));
+            Check.Contains(locKeys, "\"foregrip_\"", "alias prefixes must live in one shared place");
+            Check.Contains(locKeys, "\"handguard_\"", "alias prefixes must live in one shared place");
+            var registrarForLoc = SourceIndex.CodeOnly(src.Read("Core/WeaponDefinitionRegistrar.cs"));
+            Check.Contains(registrarForLoc, "WeaponLocalization.TryTrItem(id, \".name\")",
+                "registration must resolve alias keys, or foregrip_*/handguard_* items show raw keys");
             var diag = src.Read("Framework/WeaponDiagCommand.cs");
-            Check.Contains(diag, "\"foregrip_\"", "localize check must resolve foregrip_* alias keys");
-            Check.Contains(diag, "\"handguard_\"", "localize check must resolve handguard_* alias keys");
+            Check.Contains(diag, "LocalizationKeys.Candidates",
+                "weapondiag must use the same alias order as registration");
         });
 
         // ============================================================ 依赖收敛边界

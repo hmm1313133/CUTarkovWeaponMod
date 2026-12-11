@@ -313,23 +313,21 @@ public static class WeaponDiagCommand
         DumpLocaleCounts(g);
     }
 
-    /// <summary>按 id、foregrip_id、handguard_id 依次查翻译；返回是否命中以及是否走了别名。</summary>
+    /// <summary>按 LocalizationKeys 的候选顺序查翻译；返回是否命中以及是否走了别名。</summary>
     private static bool TryLookupLocalized(string id, string suffix, out string value, out bool viaAlias)
     {
         viaAlias = false;
-        var direct = id + suffix;
-        var v = WeaponLocalization.Tr(direct);
-        if (!string.IsNullOrEmpty(v) && v != direct) { value = v; return true; }
-        foreach (var prefix in new[] { "foregrip_", "handguard_" })
+        bool direct = true;
+        foreach (var key in Core.LocalizationKeys.Candidates(id, suffix))
         {
-            var alias = prefix + id + suffix;
-            v = WeaponLocalization.Tr(alias);
-            if (!string.IsNullOrEmpty(v) && v != alias)
+            var v = WeaponLocalization.Tr(key);
+            if (!string.IsNullOrEmpty(v) && v != key)
             {
                 value = v;
-                viaAlias = true;
+                viaAlias = !direct;
                 return true;
             }
+            direct = false;
         }
         value = "";
         return false;
