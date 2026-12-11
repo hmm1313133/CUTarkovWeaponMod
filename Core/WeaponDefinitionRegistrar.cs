@@ -64,8 +64,8 @@ public static class WeaponDefinitionRegistrar
                                 new Vector2(entry.Attachment.SpawnPivotX, entry.Attachment.SpawnPivotY))
                             : entry.PoweredWearable != null
                                 ? WeaponAssets.GetIconAtPpu(entry.IconFile, "icon", 8.5f)
-                                : entry.WearableDef?.IconPpu is { } iconPpu
-                                    ? WeaponAssets.GetIconAtPpu(entry.IconFile, "icon", iconPpu)
+                                : WeaponAssets.ResolveWorldPpu(entry) is { } worldPpu
+                                    ? WeaponAssets.GetIconAtPpu(entry.IconFile, "world", worldPpu)
                                     : WeaponAssets.GetIcon(entry.IconFile);
                     info.Icon = icon;
 
@@ -325,8 +325,8 @@ public static class WeaponDefinitionRegistrar
     }
 
     /// <summary>
-    /// 护具图标：穿戴图沿用旧 7 PPU；头盔与面罩旧代码普通/穿戴同为 8.5 PPU，
-    /// 但普通图实际生效的是 WeaponAssets 的归一化 PPU（ResolveIcon 优先），故只穿戴图写 8.5。
+    /// 护具图标：世界图标走 Def 上的显式 IconPpu（弹挂甲/护甲/胸挂 6、头盔与面罩 8.5，
+    /// 即 v2.1.0 各 ItemSystem 手写的 PPU）；穿戴图沿用现有 7 PPU（本次不动）。
     /// 多部位贴图与 1x1 透明占位沿用旧语义。
     /// </summary>
     private static void ApplyWearableVisuals(WearableDef def, CustomItemInfo info)

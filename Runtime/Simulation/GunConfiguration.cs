@@ -57,6 +57,10 @@ public static class GunConfiguration
                 if (sr != null) sr.sprite = icon;
             }
 
+            // 手枪克隆自原版 pistol prefab，会继承一个纯装饰的红色激光子物体（实机 2026-12-11）。
+            if (string.Equals(def.TemplateId, "pistol", StringComparison.OrdinalIgnoreCase))
+                InheritedLaserCleanup.Remove(item);
+
             if (def.BarrelOffsetX is { } barrelX)
             {
                 GunBarrelOffset.Apply(item, gun,
@@ -75,7 +79,7 @@ public static class GunConfiguration
             // 临时诊断：确认配置实际写入值与 tracker 缓存是否一致。
             WeaponLog.Info($"[GunConfiguration] '{def.Id}' configured: shotsPerFire={gun.shotsPerFire} " +
                            $"(def={def.ShotsPerFire}) tracker={Runtime.Compat.TogetherGunTracker.ReadTrackedShotsPerFire(gun)?.ToString() ?? "<none>"} " +
-                           $"magCapacity={gun.magCapacity} firingMode={gun.firingMode}");
+                           $"magCapacity={gun.magCapacity} firingMode={gun.firingMode} knockBack={gun.knockBack}");
         }
         else
         {
@@ -92,6 +96,31 @@ public static class GunConfiguration
         if (holder == null) holder = item.gameObject.AddComponent<GunAttachmentHolder>();
         if (!holder.attachmentIds.Contains("sks_integral_mag"))
             holder.attachmentIds.Add("sks_integral_mag");
+    }
+
+    private static float _nextKnockBackLogTime;
+
+    /// <summary>
+    /// 开火前校正后坐力：实例若没走过配置器（模板克隆以外的创建路径 / 联机镜像），
+    /// knockBack 可能仍是 prefab 默认值；配件倍率在 FireEffectsPatch 里是「临时改写 + Finalizer 还原」，
+    /// 还原失败同样会留下漂移。实机 2026-12-11 反馈「枪械没有后坐力」，
+    /// 这里按定义值兜底，并节流记一条 Warn 便于下一局判定真因。
+    /// </summary>
+    public static void EnsureKnockBack(Item item, GunScript gun)
+    {
+        if (item == null || gun == null) return;
+        if (!WeaponItemDefs.TryGet(item.id, out var entry) || entry.Gun == null) return;
+
+        float expected = entry.Gun.KnockBack;
+        if (expected <= 0f) return;
+        if (Mathf.Approximately(gun.knockBack, expected)) return;
+
+        if (Time.unscaledTime >= _nextKnockBackLogTime)
+        {
+            _nextKnockBackLogTime = Time.unscaledTime + 5f;
+            WeaponLog.Warn($"[GunConfiguration] '{item.id}' knockBack {gun.knockBack} -> {expected} (runtime repair at fire).");
+        }
+        gun.knockBack = expected;
     }
 
     /// <summary>AXMC / AKM 的消音音效预载（旧 ConfigureSpawnedItem 里的附带调用）。</summary>

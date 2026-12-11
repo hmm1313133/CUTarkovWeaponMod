@@ -8,7 +8,8 @@ namespace CUTarkovWeaponMod.Runtime.Simulation;
 /// <summary>
 /// 弹匣 / 子弹 / 弹盒的生成配置，取代 37 份逐字复制的 ConfigureSpawnedItem。
 /// AmmoScript 字段与旧代码一致：弹匣空装、子弹 1 发、弹盒满盒。
-/// 图标走 WeaponAssets 归一化 PPU（与旧 ResolveIcon 一致，见附录 A）。
+/// 图标不在这里写：弹匣 / 子弹走 WeaponAssets 归一化 PPU（与旧 ResolveIcon 一致，见附录 A），
+/// 弹盒走 AmmoBoxDef.IconPpu 的显式 16（v2.1.0 手写值），由 ItemDefinitionConfiguration 统一取世界图标。
 /// </summary>
 public static class AmmoConfiguration
 {

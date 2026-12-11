@@ -55,9 +55,11 @@ public sealed class WearableDef
     public bool StripPrefabLights { get; init; }
 
     /// <summary>
-    /// 普通图标的旧 PPU；null 表示沿用 WeaponAssets 的归一化 PPU。
-    /// 头盔与面罩是 8.5：旧链路虽然先算过归一化 PPU，但最终被各自
-    /// RegisterWithCUCoreLib 里的 8.5 图标覆盖，必须以 8.5 为准，否则世界尺寸会变。
+    /// 【世界图标】的旧 PPU；null 表示沿用 WeaponAssets 的归一化 PPU。
+    /// v2.1.0 每个 *ItemSystem 手写 Sprite.Create 的 PPU：弹挂甲 / 护甲 / 胸挂 = 6，
+    /// 头盔与面罩 = 8.5。归一化后弹挂甲 12x18 的图标会从 2.00x3.00 缩成 1.33x2.00，
+    /// 头盔 26x12 的面罩会从 3.06x1.41 缩成 2.00x0.92，故必须以显式值恢复。
+    /// 只影响掉在世界里的贴图；穿戴图（WornSprite / MultiWornSprites）另走各自 PPU。
     /// </summary>
     public float? IconPpu { get; init; }
 
@@ -97,6 +99,7 @@ public static class ArmoredRigDefs
             Armor = 1.0f, Isolation = 0.1f, HitDurabilityLossMultiplier = 0.25f,
             ContainerCapacity = 2f, ContainerMaxWeightPerItem = 1f, ContainerEncumbrance = 0.3f,
             IsArmoredRig = true, SpawnWritesHitMultiplier = true,
+            IconPpu = 6f,
         },
         new()
         {
@@ -104,6 +107,7 @@ public static class ArmoredRigDefs
             Armor = 0.5576f, Isolation = 0.1f, HitDurabilityLossMultiplier = 0.2f,
             ContainerCapacity = 2.2f, ContainerMaxWeightPerItem = 1f, ContainerEncumbrance = 0.36f,
             DestroyAtZeroCondition = false, IsArmoredRig = true, SpawnWritesHitMultiplier = true,
+            IconPpu = 6f,
         },
         new()
         {
@@ -111,6 +115,7 @@ public static class ArmoredRigDefs
             Armor = 1.0202f, Isolation = 0.1f, HitDurabilityLossMultiplier = 0.17f,
             ContainerCapacity = 3.2f, ContainerMaxWeightPerItem = 2f, ContainerEncumbrance = 0.4f,
             DestroyAtZeroCondition = false, IsArmoredRig = true, SpawnWritesHitMultiplier = true,
+            IconPpu = 6f,
         },
         new()
         {
@@ -121,6 +126,7 @@ public static class ArmoredRigDefs
             DestroyAtZeroCondition = false, IsArmoredRig = true,
             ExtraWornFiles = new Dictionary<string, string> { ["DownTorso"] = "equipment/sppcv2_down.png" },
             ExtraWornOffsets = new Dictionary<string, (float, float)> { ["DownTorso"] = (0f, 0.04f) },
+            IconPpu = 6f,
         },
         new()
         {
@@ -133,6 +139,7 @@ public static class ArmoredRigDefs
             {
                 ["UpArmF"] = "equipment/mk4a_arm.png", ["UpArmB"] = "equipment/mk4a_arm.png",
             },
+            IconPpu = 6f,
         },
         new()
         {
@@ -146,6 +153,7 @@ public static class ArmoredRigDefs
                 ["DownTorso"] = "equipment/sieger_down.png",
                 ["UpArmF"] = "equipment/sieger_arm.png", ["UpArmB"] = "equipment/sieger_arm.png",
             },
+            IconPpu = 6f,
         },
         new()
         {
@@ -155,6 +163,7 @@ public static class ArmoredRigDefs
             ContainerCapacity = 1.3f, ContainerMaxWeightPerItem = 1f, ContainerEncumbrance = 0.60f,
             DestroyAtZeroCondition = false, IsArmoredRig = true, SpawnWritesHitMultiplier = true,
             TransparentLimbs = new[] { "DownTorso" },
+            IconPpu = 6f,
         },
         new()
         {
@@ -162,6 +171,7 @@ public static class ArmoredRigDefs
             Armor = 1.8653f, Isolation = 0.08f, HitDurabilityLossMultiplier = 0.21f,
             ContainerCapacity = 2.5f, ContainerMaxWeightPerItem = 1f, ContainerEncumbrance = 0.5f,
             DestroyAtZeroCondition = false, IsArmoredRig = true, SpawnWritesHitMultiplier = true,
+            IconPpu = 6f,
         },
         new()
         {
@@ -169,6 +179,7 @@ public static class ArmoredRigDefs
             Armor = 1.8653f, Isolation = 0.08f, HitDurabilityLossMultiplier = 0.24f,
             ContainerCapacity = 2f, ContainerMaxWeightPerItem = 0.75f, ContainerEncumbrance = 0.70f,
             DestroyAtZeroCondition = false, IsArmoredRig = true, SpawnWritesHitMultiplier = true,
+            IconPpu = 6f,
         },
         new()
         {
@@ -176,6 +187,7 @@ public static class ArmoredRigDefs
             Armor = 1.8653f, Isolation = 0.11f, HitDurabilityLossMultiplier = 0.2f,
             ContainerCapacity = 4.4f, ContainerMaxWeightPerItem = 2f, ContainerEncumbrance = 0.34f,
             DestroyAtZeroCondition = false, IsArmoredRig = true,
+            IconPpu = 6f,
         },
         new()
         {
@@ -184,6 +196,7 @@ public static class ArmoredRigDefs
             ContainerCapacity = 4f, ContainerMaxWeightPerItem = 1.7f, ContainerEncumbrance = 0.40f,
             DestroyAtZeroCondition = false, IsArmoredRig = true, SpawnWritesHitMultiplier = true,
             TransparentLimbs = new[] { "DownTorso" },
+            IconPpu = 6f,
         },
     };
 }
@@ -199,42 +212,49 @@ public static class WearableDefs
             Id = "drd", IconFile = "equipment/drd.png", Weight = 1.5f, Value = 24, Recognition = 4,
             Armor = 0.5576f, Isolation = 0.07f, HitDurabilityLossMultiplier = 0.27f,
             DecayRatePerSecond = 1.0f / 19800.0f,
+            IconPpu = 6f,
         },
         new()
         {
             Id = "mfun", IconFile = "equipment/mfun.png", Weight = 1.6f, Value = 24, Recognition = 4,
             Armor = 0.5974f, Isolation = 0.07f, HitDurabilityLossMultiplier = 0.25f,
             DecayRatePerSecond = 1.0f / 19800.0f, SpawnWritesHitMultiplier = true, SpawnWritesDecay = true,
+            IconPpu = 6f,
         },
         new()
         {
             Id = "paca", IconFile = "equipment/paca.png", Weight = 1.3f, Value = 17, Recognition = 4,
             Armor = 0.3231f, Isolation = 0.07f, HitDurabilityLossMultiplier = 0.3f,
             // PACA 的 DecayRatePerSecond 字段存在但注册与生成都不写衰减，保持原样。
+            IconPpu = 6f,
         },
         new()
         {
             Id = "thor", IconFile = "equipment/thor.png", Weight = 2.7f, Value = 36, Recognition = 4,
             Armor = 1.0877f, Isolation = 0.1f, HitDurabilityLossMultiplier = 0.15f,
             DestroyAtZeroCondition = false, SpawnWritesHitMultiplier = true,
+            IconPpu = 6f,
         },
         new()
         {
             Id = "trooper", IconFile = "equipment/Trooper.png", Weight = 3.2f, Value = 37, Recognition = 4,
             Armor = 1.1978f, Isolation = 0.06f, HitDurabilityLossMultiplier = 0.17f,
             DestroyAtZeroCondition = false, SpawnWritesHitMultiplier = true,
+            IconPpu = 6f,
         },
         new()
         {
             Id = "6b13", IconFile = "equipment/6b13.png", Weight = 3f, Value = 44, Recognition = 4,
             Armor = 1.1978f, Isolation = 0.11f, HitDurabilityLossMultiplier = 0.21f,
             DestroyAtZeroCondition = false, TransparentLimbs = new[] { "DownTorso" },
+            IconPpu = 6f,
         },
         new()
         {
             Id = "gzhel_k", IconFile = "equipment/GZHEL_K.png", Weight = 4.7f, Value = 53, Recognition = 5,
             Armor = 1.4155f, Isolation = 0.08f, HitDurabilityLossMultiplier = 0.2f,
             DestroyAtZeroCondition = false, TransparentLimbs = new[] { "DownTorso" },
+            IconPpu = 6f,
         },
         new()
         {
@@ -248,6 +268,7 @@ public static class WearableDefs
                 ["UpArmF"] = "equipment/RedutT5_arm.png", ["UpArmB"] = "equipment/RedutT5_arm.png",
                 ["ThighF"] = "equipment/RedutT5_thigh.png", ["ThighB"] = "equipment/RedutT5_thigh.png",
             },
+            IconPpu = 6f,
         },
         new()
         {
@@ -260,24 +281,28 @@ public static class WearableDefs
                 ["DownTorso"] = "equipment/6b43_down.png",
                 ["UpArmF"] = "equipment/6b43_arm.png", ["UpArmB"] = "equipment/6b43_arm.png",
             },
+            IconPpu = 6f,
         },
         new()
         {
             Id = "hpc", IconFile = "equipment/hpc.png", Weight = 2.1f, Value = 50, Recognition = 4,
             Armor = 1.6808f, Isolation = 0.04f, HitDurabilityLossMultiplier = 0.23f,
             DestroyAtZeroCondition = false,
+            IconPpu = 6f,
         },
         new()
         {
             Id = "hgrid", IconFile = "equipment/HGrid.png", Weight = 2f, Value = 64, Recognition = 5,
             Armor = 1.8653f, Isolation = 0.08f, HitDurabilityLossMultiplier = 0.35f,
             DestroyAtZeroCondition = false,
+            IconPpu = 6f,
         },
         new()
         {
             Id = "slick", IconFile = "equipment/slick.png", Weight = 4.6f, Value = 66, Recognition = 5,
             Armor = 1.8653f, Isolation = 0.08f, HitDurabilityLossMultiplier = 0.21f,
             DestroyAtZeroCondition = false,
+            IconPpu = 6f,
         },
 
         // ---- 头盔（hat / Head / visualOffset 8 / custom，8.5 PPU 同图同值）----
@@ -373,6 +398,7 @@ public static class ChestRigDefs
             VisualOffset = 6, Weight = 2f, Value = 41, Recognition = 4, Isolation = 0.04f,
             ContainerCapacity = 4.7f, ContainerMaxWeightPerItem = 1.8f, ContainerEncumbrance = 0.35f,
             DecayRatePerSecond = 1.0f / 25200.0f,
+            IconPpu = 6f,
         },
         new()
         {
@@ -380,6 +406,7 @@ public static class ChestRigDefs
             VisualOffset = 6, Weight = 0.6f, Value = 24, Recognition = 3, Isolation = 0.02f,
             ContainerCapacity = 2.5f, ContainerMaxWeightPerItem = 1f, ContainerEncumbrance = 0.54f,
             DecayRatePerSecond = 1.0f / 21600.0f, SpawnWritesDecay = true,
+            IconPpu = 6f,
         },
         new()
         {
@@ -387,6 +414,7 @@ public static class ChestRigDefs
             VisualOffset = 6, Weight = 1.5f, Value = 34, Recognition = 5, Isolation = 0.02f,
             ContainerCapacity = 4f, ContainerMaxWeightPerItem = 1.2f, ContainerEncumbrance = 0.45f,
             DecayRatePerSecond = 1.0f / 27000.0f,
+            IconPpu = 6f,
         },
         new()
         {
@@ -394,6 +422,7 @@ public static class ChestRigDefs
             VisualOffset = 6, Weight = 0.2f, Value = 16, Recognition = 3, Isolation = 0.02f,
             ContainerCapacity = 2f, ContainerMaxWeightPerItem = 1f, ContainerEncumbrance = 0.60f,
             DecayRatePerSecond = 1.0f / 14400.0f,
+            IconPpu = 6f,
         },
         new()
         {
@@ -401,6 +430,7 @@ public static class ChestRigDefs
             VisualOffset = 6, Weight = 1.6f, Value = 36, Recognition = 5, Isolation = 0.02f,
             ContainerCapacity = 4.2f, ContainerMaxWeightPerItem = 2f, ContainerEncumbrance = 0.40f,
             DecayRatePerSecond = 1.0f / 27000.0f,
+            IconPpu = 6f,
         },
         new()
         {
@@ -408,6 +438,7 @@ public static class ChestRigDefs
             VisualOffset = 6, Weight = 0.5f, Value = 27, Recognition = 4, Isolation = 0.03f,
             ContainerCapacity = 3.5f, ContainerMaxWeightPerItem = 1f, ContainerEncumbrance = 0.54f,
             DecayRatePerSecond = 1.0f / 25200.0f, SpawnWritesDecay = true,
+            IconPpu = 6f,
         },
         new()
         {
@@ -415,6 +446,7 @@ public static class ChestRigDefs
             VisualOffset = 6, Weight = 1.7f, Value = 31, Recognition = 4, Isolation = 0.14f,
             ContainerCapacity = 4f, ContainerMaxWeightPerItem = 1.5f, ContainerEncumbrance = 0.55f,
             DecayRatePerSecond = 1.0f / 21600.0f, SpawnWritesDecay = true,
+            IconPpu = 6f,
         },
         new()
         {
@@ -422,6 +454,7 @@ public static class ChestRigDefs
             VisualOffset = 6, Weight = 0.9f, Value = 27, Recognition = 4, Isolation = 0.02f,
             ContainerCapacity = 3.5f, ContainerMaxWeightPerItem = 1.5f, ContainerEncumbrance = 0.55f,
             DecayRatePerSecond = 1.0f / 23400.0f, SpawnWritesDecay = true,
+            IconPpu = 6f,
         },
     };
 }

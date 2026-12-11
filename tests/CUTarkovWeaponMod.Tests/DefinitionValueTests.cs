@@ -68,6 +68,9 @@ internal static class DefinitionValueTests
                 Check.Equal(e.Consume, def.Consume, "consume kind");
                 Check.Equal(e.RequirePositive, def.RequirePositiveCondition, "requirePositiveCondition");
                 Check.False(string.IsNullOrEmpty(def.IconFile), "icon file required");
+                // v2.1.0 各食物 ItemSystem 手写 16 PPU（MRE 是 8）：归一化后 15x16 的图标
+                // 会变成 2 个世界单位，旧值只有 1 个，世界图标必须显式钉住。
+                Check.Equal(def.Id == "mre" ? 8f : 16f, def.IconPpu, "world icon ppu");
             });
         }
 
@@ -112,6 +115,9 @@ internal static class DefinitionValueTests
                 Check.Close(100f / e.DecaySeconds, def.RotSpeed, 0.0001f, "rotSpeed");
                 Check.Equal(e.RegisterDecay, def.RegisterDecay, "registerDecay");
                 Check.False(string.IsNullOrEmpty(def.IconFile), "icon file required");
+                // v2.1.0 各背包 ItemSystem 手写 6 PPU（穿戴图 7）：24x24 的图在归一化下只有 2.00x2.00，
+                // 旧值是 4.00x4.00，所以世界图标必须显式钉住。
+                Check.Equal(6f, def.IconPpu, "world icon ppu");
             });
         }
 
@@ -144,6 +150,18 @@ internal static class DefinitionValueTests
                 Check.False(string.IsNullOrEmpty(card.FallbackName), card.Id + " fallback name");
                 Check.False(string.IsNullOrEmpty(card.FallbackDescription), card.Id + " fallback description");
             }
+
+            // v2.1.0 各钥匙卡 ItemSystem 手写的世界图标 PPU：bluearea 18、weaponroom 18、
+            // redarea 14。18x18 的 PNG 在归一化下变成 2.00x2.00（实机反馈的「过大」），
+            // 显式值对应 1.00x1.00。
+            var cardPpu = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["bluearea_keycard"] = 18f,
+                ["weaponroom_keycard"] = 18f,
+                ["redarea_keycard"] = 14f,
+            };
+            foreach (var card in KeycardDefs.All)
+                Check.Equal(cardPpu[card.Id], card.IconPpu, card.Id + " world icon ppu");
         });
     }
 }

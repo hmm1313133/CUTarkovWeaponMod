@@ -46,8 +46,19 @@ public sealed class AttachmentOpticController : MonoBehaviour
         if (held && _definition.ZoomFactors.Length > 1 && Input.GetKeyDown(ScopeZoomKeybindPatch.CurrentKey))
             _mode = (_mode + 1) % _definition.ZoomFactors.Length;
         float target = held && IsZoomed ? _definition.ZoomTransitionTime : 0f;
-        if (Mathf.Approximately(target, _lastAppliedZoom)) return;
         if (PlayerCamera.main == null) return;
+
+        // 原版 PlayerCamera.HandleVariables 每帧 zoomTime -= Time.unscaledDeltaTime。
+        // 只在目标变化时写一次，几帧后就被衰减回 0（实机 2026-12-11：主机切倍率后立刻被拉回），
+        // 所以放大期间必须每帧重申；关闭时仍只在变化时写一次，避免覆盖原版 autozoomgoggles 的 zoomTime。
+        if (target > 0f)
+        {
+            PlayerCamera.main.zoomTime = target;
+            _lastAppliedZoom = target;
+            return;
+        }
+
+        if (Mathf.Approximately(target, _lastAppliedZoom)) return;
         PlayerCamera.main.zoomTime = target;
         _lastAppliedZoom = target;
     }

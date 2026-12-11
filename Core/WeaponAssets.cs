@@ -6,6 +6,7 @@ using System;
 using System.IO;
 using BepInEx;
 using CUCoreLib.Helpers;
+using CUTarkovWeaponMod.Core.Defs;
 using UnityEngine;
 
 namespace CUTarkovWeaponMod.Core;
@@ -42,6 +43,36 @@ public static class WeaponAssets
             WeaponLog.Warn($"[WeaponAssets] icon '{fileName}' threw: {ex.Message}");
             return null;
         }
+    }
+
+    /// <summary>
+    /// 已迁移物品的【世界图标】PPU：优先各 Def 上的显式值（v2.1.0 逐物品手写的
+    /// Sprite.Create PPU），缺省返回 null 表示沿用归一化 PPU（<see cref="GetIcon"/>）。
+    /// 只决定掉在世界里 / 生成时贴到 SpriteRenderer 上的那张贴图；
+    /// 穿戴图由 WornSprite 与 MultiWornSprites 各自的 PPU 决定，不受本函数影响。
+    /// </summary>
+    public static float? ResolveWorldPpu(WeaponItemDefs.Entry entry)
+    {
+        if (entry == null) return null;
+        if (entry.WearableDef is { } wearable) return wearable.IconPpu;
+        if (entry.ArmorPlate != null) return ArmorPlateDef.IconPpu;
+        if (entry.Backpack is { } pack) return pack.IconPpu;
+        if (entry.Keycard is { } card) return card.IconPpu;
+        if (entry.Food is { } food) return food.IconPpu;
+        if (entry.AmmoBox is { } box) return box.IconPpu;
+        return null;
+    }
+
+    /// <summary>
+    /// 已迁移物品的世界图标：显式 PPU 优先，缺省走归一化。
+    /// 缓存变体用 "world"，与穿戴图（"worn"）、近战与配件（"icon"）分开，
+    /// 同一张 PNG 的不同 PPU 不会互相覆盖（背包世界图 6 / 穿戴图 7 就是靠这个分开）。
+    /// </summary>
+    public static Sprite? GetWorldIcon(WeaponItemDefs.Entry entry)
+    {
+        if (entry == null) return null;
+        var ppu = ResolveWorldPpu(entry);
+        return ppu is { } p ? GetIconAtPpu(entry.IconFile, "world", p) : GetIcon(entry.IconFile);
     }
 
     /// <summary>

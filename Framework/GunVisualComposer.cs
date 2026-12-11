@@ -245,15 +245,24 @@ public static class GunVisualComposer
                     spriteNoMag = AdjustPivot(spriteNoMag, 0.05f, -0.02f);
             }
 
-            // 4. 替换 GunScript 状态贴图（先销毁旧合成贴图，避免 GPU/托管泄漏）
+            // 4. 销毁旧合成贴图（避免 GPU/托管泄漏）
             DestroyComposedSprites(gun);
 
+            // 5. 先刷新背包预览图标（不写模板！见 SyncTemplateAndInventoryIcon 说明）。
+            //    顺序不能反：CUCoreUtils.SetItemSprite → CUCoreLib 的 SetRuntimeIconOverride
+            //    → ApplyCustomItemRuntime(visualonly:false) → ApplyGunProperties，会把 GunScript 的
+            //    4 个状态贴图重置成裸枪图标（CustomItemInfo.Gun.NormalSprite ?? def.Icon，本 mod 未设置
+            //    NormalSprite）；而原版 GunScript.Update 每帧用这 4 个字段写 render.sprite。
+            //    所以必须先写图标、再写状态贴图，否则刚合成好的贴图会被 CUCoreLib 当场清掉。
+            SyncTemplateAndInventoryIcon(gunItem, spriteWithMag, spriteNoMag);
+
+            // 6. 替换 GunScript 状态贴图（放在图标刷新之后，覆盖 CUCoreLib 的重置）
             gun.normalSprite = spriteWithMag;
             gun.rackedSprite = spriteWithMag;
             gun.normalSpriteNoMag = spriteNoMag;
             gun.rackedSpriteNoMag = spriteNoMag;
 
-            // 5. 立即刷新当前渲染贴图
+            // 7. 立即刷新当前渲染贴图
             var sr = gunItem.GetComponent<SpriteRenderer>();
             if (sr != null)
             {
@@ -262,12 +271,9 @@ public static class GunVisualComposer
                     : (gun.hasMag ? gun.rackedSprite : gun.rackedSpriteNoMag);
             }
 
-            // 6. 清理旧的子物体叠加视觉（不再使用）
+            // 8. 清理旧的子物体叠加视觉（不再使用）
             RemoveChild(gunItem.transform, "SuppressorVisual");
             RemoveChild(gunItem.transform, "HandguardVisual");
-
-            // 7. 刷新背包预览图标（不写模板！见 SyncTemplateAndInventoryIcon 说明）
-            SyncTemplateAndInventoryIcon(gunItem, spriteWithMag, spriteNoMag);
 
             Plugin.Log.LogInfo($"[GunVisual] Rebuilt visual for '{gunItem.id}' (drum={isDrum}, attachments={holder?.attachmentIds.Count ?? 0}).");
             return true;

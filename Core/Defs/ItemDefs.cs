@@ -38,6 +38,12 @@ public sealed class FoodDef
     public bool ScaleWeightWithCondition { get; init; }
     public string IconFile { get; init; } = "";
 
+    /// <summary>
+    /// 【世界图标】的旧 PPU；null 表示沿用 WeaponAssets 的归一化 PPU。
+    /// v2.1.0 各 *ItemSystem 手写 16（MRE 是 8）；归一化后 15x16 的图标会变成 2 个世界单位。
+    /// </summary>
+    public float? IconPpu { get; init; }
+
     public float Nutrition { get; init; }
     /// <summary>Body.Eat 的第二个参数（体重）。</summary>
     public float EatWeight { get; init; }
@@ -65,6 +71,7 @@ public static class FoodDefs
             Nutrition = 5f, EatWeight = 0.13f, ThirstDelta = -3f, HappinessDelta = 1.8f,
             SicknessDelta = 19f, SoundId = "eatCrunch", ConditionCost = 0.2f,
             Consume = FoodConsumeKind.ConditionThenDestroy,
+            IconPpu = 16f,
         },
         new()
         {
@@ -74,6 +81,7 @@ public static class FoodDefs
             Nutrition = 6f, EatWeight = 0.12f, ThirstDelta = -2f, HappinessDelta = 1.3f,
             SicknessDelta = 0f, SoundId = "eatFlesh", ConditionCost = 0.334f,
             Consume = FoodConsumeKind.ConditionThenDestroy,
+            IconPpu = 16f,
         },
         new()
         {
@@ -83,6 +91,7 @@ public static class FoodDefs
             Nutrition = 7f, EatWeight = 0.15f, ThirstDelta = -3f, HappinessDelta = 2f,
             SicknessDelta = 22f, SoundId = "eatCrunch", ConditionCost = 0.5f,
             Consume = FoodConsumeKind.ConditionThenDestroy,
+            IconPpu = 16f,
         },
         new()
         {
@@ -92,6 +101,7 @@ public static class FoodDefs
             Nutrition = 6f, EatWeight = 0.12f, ThirstDelta = -4f, HappinessDelta = -0.2f,
             SicknessDelta = 2f, SoundId = "eatCrunch", ConditionCost = 0.125f,
             Consume = FoodConsumeKind.ConditionThenDestroy,
+            IconPpu = 16f,
         },
         new()
         {
@@ -101,6 +111,7 @@ public static class FoodDefs
             Nutrition = 6f, EatWeight = 0.02f, ThirstDelta = 4f, HappinessDelta = 0.2f,
             SicknessDelta = 0f, SoundId = "eatFlesh", ConditionCost = 0.334f,
             Consume = FoodConsumeKind.ConditionOnly, RequirePositiveCondition = true,
+            IconPpu = 16f,
         },
         new()
         {
@@ -110,6 +121,7 @@ public static class FoodDefs
             Nutrition = 20f, EatWeight = 0.2f, ThirstDelta = 3f, HappinessDelta = 1.5f,
             SicknessDelta = 0f, SoundId = "eatFlesh", ConditionCost = 0.334f,
             Consume = FoodConsumeKind.ConditionOnly, RequirePositiveCondition = true,
+            IconPpu = 8f,
         },
         new()
         {
@@ -119,6 +131,7 @@ public static class FoodDefs
             Nutrition = 23f, EatWeight = 0.25f, ThirstDelta = 5f, HappinessDelta = 2f,
             SicknessDelta = 0f, SoundId = "eatFlesh", ConditionCost = 0.334f,
             Consume = FoodConsumeKind.ConditionOnly, RequirePositiveCondition = true,
+            IconPpu = 16f,
         },
         new()
         {
@@ -128,6 +141,7 @@ public static class FoodDefs
             Nutrition = 13f, EatWeight = 0.14f, ThirstDelta = 7f, HappinessDelta = 1.5f,
             SicknessDelta = 0f, SoundId = "eatFlesh", ConditionCost = 0.5f,
             Consume = FoodConsumeKind.ConditionOnly, RequirePositiveCondition = true,
+            IconPpu = 16f,
         },
         new()
         {
@@ -137,6 +151,7 @@ public static class FoodDefs
             Nutrition = 10f, EatWeight = 0.1f, ThirstDelta = -5f, HappinessDelta = 0.2f,
             SicknessDelta = 0f, SoundId = "eatCrunch", ConditionCost = 0.5f,
             Consume = FoodConsumeKind.ConditionOnly, RequirePositiveCondition = true,
+            IconPpu = 16f,
         },
         new()
         {
@@ -146,6 +161,7 @@ public static class FoodDefs
             Nutrition = 3f, EatWeight = 0.08f, ThirstDelta = -1f, HappinessDelta = 0.5f,
             SicknessDelta = 0f, SoundId = "eatCrunch", ConditionCost = 0f,
             Consume = FoodConsumeKind.DestroyImmediately,
+            IconPpu = 16f,
         },
         new()
         {
@@ -155,6 +171,7 @@ public static class FoodDefs
             Nutrition = 6f, EatWeight = 0.08f, ThirstDelta = -3f, HappinessDelta = 1f,
             SicknessDelta = 0f, SoundId = "eatCrunch", ConditionCost = 0f,
             Consume = FoodConsumeKind.DestroyImmediately,
+            IconPpu = 16f,
         },
     };
 }
@@ -188,6 +205,12 @@ public sealed class BackpackDef
     public string IconFile { get; init; } = "";
 
     /// <summary>
+    /// 【世界图标】的旧 PPU；null 表示沿用 WeaponAssets 的归一化 PPU。
+    /// v2.1.0 各 *ItemSystem 手写 6（穿戴图是 7）；归一化后 24x24 的背包会从 4.00x4.00 缩成 2.00x2.00。
+    /// </summary>
+    public float? IconPpu { get; init; }
+
+    /// <summary>
     /// 旧 EnsureRegisteredInItemTable 是否写衰减字段。6lbt2670 是唯一的例外：
     /// 注册时不写、只在 ConfigureSpawnedItem 里写，迁移后保持这个差异。
     /// </summary>
@@ -210,6 +233,7 @@ public static class BackpackDefs
             Capacity = 5.5f, MaxWeightPerItem = 3f, EncumbranceMultiplier = 0.44f,
             RippableAmount = 7f, DecayRatePerSecond = 1.0f / 21600.0f,
             IconFile = "equipment/daypack.png",
+            IconPpu = 6f,
         },
         new()
         {
@@ -217,6 +241,7 @@ public static class BackpackDefs
             Capacity = 5f, MaxWeightPerItem = 4f, EncumbranceMultiplier = 0.45f,
             RippableAmount = 6f, DecayRatePerSecond = 1.0f / 21600.0f,
             IconFile = "equipment/berkut.png",
+            IconPpu = 6f,
         },
         new()
         {
@@ -224,6 +249,7 @@ public static class BackpackDefs
             Capacity = 4.8f, MaxWeightPerItem = 3f, EncumbranceMultiplier = 0.50f,
             RippableAmount = 5f, DecayRatePerSecond = 1.0f / 18000.0f,
             IconFile = "equipment/scavpack.png",
+            IconPpu = 6f,
         },
         new()
         {
@@ -231,6 +257,7 @@ public static class BackpackDefs
             Capacity = 5f, MaxWeightPerItem = 4.2f, EncumbranceMultiplier = 0.35f,
             RippableAmount = 7f, DecayRatePerSecond = 1.0f / 21600.0f,
             IconFile = "equipment/mysteryranch2day.png",
+            IconPpu = 6f,
         },
         new()
         {
@@ -238,6 +265,7 @@ public static class BackpackDefs
             Capacity = 7f, MaxWeightPerItem = 4.5f, EncumbranceMultiplier = 0.40f,
             RippableAmount = 8f, DecayRatePerSecond = 1.0f / 21600.0f,
             IconFile = "equipment/pilgrim.png",
+            IconPpu = 6f,
         },
         new()
         {
@@ -245,6 +273,7 @@ public static class BackpackDefs
             Capacity = 7.2f, MaxWeightPerItem = 5.5f, EncumbranceMultiplier = 0.34f,
             RippableAmount = 8f, DecayRatePerSecond = 1.0f / 28080.0f,
             IconFile = "equipment/ssoattack2.png",
+            IconPpu = 6f,
         },
         new()
         {
@@ -252,6 +281,7 @@ public static class BackpackDefs
             Capacity = 14.2f, MaxWeightPerItem = 8.5f, EncumbranceMultiplier = 0.30f,
             RippableAmount = 10f, DecayRatePerSecond = 1.0f / 31680.0f,
             IconFile = "equipment/6sh118.png",
+            IconPpu = 6f,
         },
         new()
         {
@@ -260,6 +290,7 @@ public static class BackpackDefs
             RippableAmount = 6f, DecayRatePerSecond = 1.0f / 25200.0f,
             IconFile = "equipment/6lbt2670.png",
             RegisterDecay = false, CopyMedkitTagRestriction = true,
+            IconPpu = 6f,
         },
         new()
         {
@@ -267,6 +298,7 @@ public static class BackpackDefs
             Capacity = 4.4f, MaxWeightPerItem = 2f, EncumbranceMultiplier = 0.55f,
             RippableAmount = 5f, DecayRatePerSecond = 1.0f / 14400.0f,
             IconFile = "equipment/lk3f.png",
+            IconPpu = 6f,
         },
         new()
         {
@@ -274,6 +306,7 @@ public static class BackpackDefs
             Capacity = 5.5f, MaxWeightPerItem = 3f, EncumbranceMultiplier = 0.64f,
             RippableAmount = 6f, DecayRatePerSecond = 1.0f / 21600.0f,
             IconFile = "equipment/partizan.png",
+            IconPpu = 6f,
         },
         new()
         {
@@ -281,6 +314,7 @@ public static class BackpackDefs
             Capacity = 4.8f, MaxWeightPerItem = 2.2f, EncumbranceMultiplier = 0.50f,
             RippableAmount = 5f, DecayRatePerSecond = 1.0f / 16920.0f,
             IconFile = "equipment/readypack.png",
+            IconPpu = 6f,
         },
     };
 }
@@ -290,6 +324,13 @@ public sealed class KeycardDef
 {
     public string Id { get; init; } = "";
     public string IconFile { get; init; } = "";
+
+    /// <summary>
+    /// 【世界图标】的旧 PPU；null 表示沿用 WeaponAssets 的归一化 PPU。
+    /// v2.1.0 各 *ItemSystem 手写 18 / 18 / 14；归一化后 18x18 的卡会变成 2.00x2.00（偏大）。
+    /// </summary>
+    public float? IconPpu { get; init; }
+
     /// <summary>WModLoc.Tr 的中文回退文本（Lang 缺失时与 v2.1.0 显示一致）。</summary>
     public string FallbackName { get; init; } = "";
     public string FallbackDescription { get; init; } = "";
@@ -309,18 +350,21 @@ public static class KeycardDefs
             Id = "weaponroom_keycard", IconFile = "guns/card_weaponroom.png",
             FallbackName = "Terragroup-武器室房卡【武器室】",
             FallbackDescription = "Terragroup的武器室房卡，使用此卡可解锁Labs武器室。\n\n<color=#4fc3f7>每次使用损耗 2% 耐久</color>",
+            IconPpu = 18f,
         },
         new()
         {
             Id = "bluearea_keycard", IconFile = "guns/blueareacard.png",
             FallbackName = "Terragroup-Blue Area钥匙卡【Blue Area】",
             FallbackDescription = "Terragroup的Blue Area钥匙卡，使用此卡可解锁Labs的Blue Area。\n\n<color=#4fc3f7>每次使用损耗 2% 耐久</color>",
+            IconPpu = 18f,
         },
         new()
         {
             Id = "redarea_keycard", IconFile = "guns/redareacard.png",
             FallbackName = "Terragroup-Red Area钥匙卡【Red Area】",
             FallbackDescription = "Terragroup的Red Area钥匙卡，使用此卡可解锁Labs的Red Area。\n\n<color=#4fc3f7>可使用 10 次</color>",
+            IconPpu = 14f,
         },
     };
 }

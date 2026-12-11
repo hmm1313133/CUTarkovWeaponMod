@@ -112,6 +112,11 @@ public sealed class AmmoBoxDef
     public int UnitValue { get; init; }
     public float UnitWeight { get; init; }
     public string IconFile { get; init; } = "";
+    /// <summary>
+    /// 世界图标 PPU：v2.1.0 的 AmmoBoxItemSystem 对全部 box_* 手写 16（pivot 0.5/0.5）。
+    /// 归一化会把弹盒图标统一到 2 个世界单位，与旧值不一致，必须显式钉住。
+    /// </summary>
+    public float? IconPpu { get; init; } = 16f;
     public const string TemplateId = "boxof12gauge";
     public const int Recognition = 4;
 

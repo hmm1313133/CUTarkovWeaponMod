@@ -4,8 +4,48 @@ All notable changes to this project will be documented in this file.
 
 ## [未发布] v3.0.0（W1–W6，联机与存档语义未实机验证）
 
-> 目标环境不变。**本节全部内容只经过 Release 构建（0 错误 / 0 警告）、静态回归（281 通过 / 0 失败）
+> 目标环境不变。**本节全部内容只经过 Release 构建（0 错误 / 0 警告）、静态回归（284 通过 / 0 失败）
 > 与集成测试（16 通过 / 0 失败 / 1 按约定跳过）；联机与存档语义未做双端实机验证。**
+>
+> 「实机反馈修复」一节对应第一轮实机验证发现的 9 个问题，**尚未经过新一轮实机复测**；
+> 其中弹匣状态、倍率切换、客机电量等联机项仍需双端日志确认。
+
+### 实机反馈修复（第一轮实机验证：9 项 + 弹盒世界图标）
+
+- **世界体积（弹挂 / 头盔 / 护甲过小，钥匙卡过大）**：v3 把世界图标 PPU 统一归一化为最长边 2 个世界单位，
+  与 v2.1.0 逐物品手写的 PPU 不一致。恢复显式世界图标 PPU：弹挂甲 / 护甲 / 胸挂 6、头盔 / 面罩 8.5、
+  插板 32、背包 6、食物 16（MRE 8）、钥匙卡 18 / 18 / 14、弹盒 `box_*` 16。
+  新增 `WeaponAssets.ResolveWorldPpu` / `GetWorldIcon`，显式值使用独立缓存变体 `"world"`（与 `"worn"` / `"icon"` 分开，
+  同一张 PNG 的不同 PPU 不会互相覆盖）；注册期（`WeaponDefinitionRegistrar`）与生成期（`ItemDefinitionConfiguration`）走同一条路径。
+  穿戴图 PPU 不变。钥匙卡 18 / 18 / 14 按实机「过大」反馈取较小值，不等同于 v2.1.0 注册世界图标的实际取值。
+- **Glock 弹鼓贴图与卸匣掉落 17 发弹匣**：`GunLoadMagPatch` 在 v3 W2 迁移（`f300391`）时丢了类级
+  `[HarmonyPatch(typeof(GunScript), nameof(GunScript.LoadMag))]`，只剩方法上的 `[HarmonyPrefix]`，
+  整个装匣补丁从未被 Harmony 安装。补回类级特性后装匣链路才会写 `holder.currentMagId`，弹鼓贴图与卸匣物品随之正确。
+- **客机弹匣状态**：新增客户端→服务端的 `mg` 消息（`SyncMagState` / `ServerMagState`），客机弹匣状态不再只依赖主机全量状态覆盖。
+- **客机设备不耗电**：`NightVisionController.DrainBattery` 在主机 / 服务器 / 单机直接扣本机 `condition`；
+  客机本地扣一份提供即时反馈，并每秒通过 `WeaponMpSync.ReportPoweredDrain` 上报主机
+  （单次上限 0.05，只允许 `PoweredWearableDefs.All` 登记的物品）。主机同步时为整值覆盖，不会双倍累加。
+- **手枪原版红色镭射**：新增 `Runtime/Presentation/InheritedLaserCleanup`。只清理「有 `SpriteRenderer`、
+  除 `Transform` / `SpriteRenderer` 外没有其它组件、sprite 与主渲染器不同、且不属于本 mod 设备节点与枪口 / 粒子 / 抛壳关键词」的子物体，
+  不处理 `item.transform` 本身；接入手枪模板配置与 `Item.Start` 后置，每个保留 / 删除决定都记日志。
+- **后坐力未生效**：静态调查未找到确定根因（原版 `GunScript.Fire` 用 `knockBack` 做反冲与枪口上抬，
+  CUCoreLib 1.2 的 `ApplyGunProperties` 会写 `GunProperties.KnockBack`，配件倍率是 Fire 前置临时改、Finalizer 还原）。
+  加入运行时兜底：`GunConfiguration.EnsureKnockBack` 在开火前按定义值校正实例 `knockBack` 并节流记录 Warn，
+  `[GunConfiguration]` 诊断日志增加 `knockBack=` 字段；下一局日志出现 `runtime repair at fire` 即可确认实例没拿到定义值。
+  在拿到运行时证据前不改动原版后坐力算法。
+- **主机倍率被立刻拉回**：原版 `PlayerCamera.HandleVariables` 每帧执行 `zoomTime -= Time.unscaledDeltaTime`；
+  `AttachmentOpticController` 改为在目标倍率 > 0 时每帧重申 `PlayerCamera.main.zoomTime`，
+  关闭时仍只在状态变化时写一次，避免覆盖原版 `autozoomgoggles`。
+- **客机无法切换倍率**：客机广播路径原先只同步 `attachmentIds`，不挂 `AttachmentOpticController`；
+  新增 `WeaponMpSync.SyncOpticController`，接入 `ClientAttachInstall` / `ClientAttachDetach` / `ClientFullState`，
+  没有倍镜时销毁控制器，同一个倍镜已存在时保留当前档位不重置。
+- **改装枪在世界中的外观不变**：`GunSpriteRefreshPatch` 的 `Item.Start` 后置改为在有配件 / 弹鼓时重新合成世界贴图；
+  新增 `GunVisualResyncPatch`（`Body.AutoPickUpItem` / `Body.DropItem` 后置，`[HarmonyPriority(Priority.Last)]`）；
+  `GunVisualComposer` / `M4VisualComposer` 改为先写背包图标、再写四个枪械 sprite 字段，
+  避免被 CUCoreLib `SetRuntimeIconOverride` 触发的 `ApplyCustomItemRuntime` / `ApplyGunProperties` 冲掉。
+  重合成触发条件：本 mod 的枪械且 `holder.attachmentIds.Count > 0`，或 `currentMagId` 为 `x47mag` / `mag560` / `g50_mag`；
+  `bigstick_mag` 只换 Glock 基础贴图，不作为弹鼓触发条件。
+  联机镜像枪的 `attachmentIds` 可能晚于 `Item.Start` 到达，客机上其他玩家的枪与掉落枪仍需实机复核。
 
 ### W6 收尾 + 审计剩余项（L13 / G8 / R17）
 

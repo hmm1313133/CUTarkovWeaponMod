@@ -1478,6 +1478,9 @@ public static class SuppressorSystem
                 // 每个都 GetComponent<GunAttachmentHolder>()。开火是热路径，统一改走 HasAttachment()。
                 var holder = gunItem.GetComponent<GunAttachmentHolder>();
 
+                // 后坐力兜底必须在配件倍率之前：倍率是在本方法里临时乘上去的。
+                Runtime.Simulation.GunConfiguration.EnsureKnockBack(gunItem, __instance);
+
                 if (!suicide && IsLongBarrelWithoutHandguard(gunItem))
                 {
                     if (Time.time - _lastLongBarrelBlockLogTime > 1f)

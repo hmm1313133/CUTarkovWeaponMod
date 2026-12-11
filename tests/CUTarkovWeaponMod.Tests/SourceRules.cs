@@ -613,6 +613,48 @@ internal static class SourceRules
                 "client must keep icon/name lookup registration for synced custom items");
         });
 
+        // ============================================================ 实机 2026-12-11 回归锁
+        // 装匣补丁在 v3 W2（f300391）丢了类上的 HarmonyPatch 特性，整条装匣链路变成死代码：
+        // currentMagId 永不写入 → Glock 弹鼓不显示贴图、卸匣掉默认 17 发弹匣。
+        runner.Add("regression: 装匣补丁必须带 HarmonyPatch / 倍镜与客机电量必须接回", () =>
+        {
+            var mag = SourceIndex.CodeOnly(src.Read("Framework/GunMagPatch.cs"));
+            Check.Contains(mag, "[HarmonyPatch(typeof(GunScript), nameof(GunScript.LoadMag))]",
+                "GunLoadMagPatch lost its class-level HarmonyPatch attribute in v3 W2: the whole load chain is dead code");
+
+            var mp = SourceIndex.CodeOnly(src.Read("Framework/WeaponMpSync.cs"));
+            Check.Contains(mp, "SyncOpticController(gun, holder.attachmentIds)",
+                "client broadcast paths must attach the optic controller, or clients cannot switch zoom");
+            Check.Contains(mp, "ServerPoweredDrain(msg)",
+                "client battery drain must be applied on the authority (local drain is overwritten by host sync)");
+            Check.Contains(mp, "\"pd\" => stateOk,",
+                "drain reports must be acknowledged, or clients log a rejected transaction every second");
+            Check.Contains(mp, "ServerMagState(msg)",
+                "client magazine state must reach the authority (host full state would otherwise wipe it)");
+
+            var optic = SourceIndex.CodeOnly(src.Read("Runtime/Presentation/OpticControllers.cs"));
+            Check.Contains(optic, "if (target > 0f)",
+                "vanilla HandleVariables decays zoomTime every frame; the controller must re-apply while zoomed");
+        });
+
+        // ============================================================ 手枪继承激光清理
+        // 实机 2026-12-11：Glock17 / USP / Deagle 带原版红色激光。旧 Framework/GunPrefabCleanup
+        // 写了清理逻辑但全库零调用方，W6 按「零引用即旧代码」删掉后问题回归；
+        // 这里锁死「清理类必须存在、且必须被配置路径调用」，防止它再次退化成死代码。
+        runner.Add("laser: 手枪必须清理继承的原版激光子物体（清理类必须有调用方）", () =>
+        {
+            Check.True(src.Has("Runtime/Presentation/InheritedLaserCleanup.cs"),
+                "InheritedLaserCleanup.cs must exist: mod pistols inherit a vanilla red laser child");
+            var cfg = SourceIndex.CodeOnly(src.Read("Runtime/Simulation/GunConfiguration.cs"));
+            Check.Contains(cfg, "InheritedLaserCleanup.Remove(",
+                "GunConfiguration must clean inherited decorations for pistol-template guns");
+            var refresh = SourceIndex.CodeOnly(src.Read("Runtime/Presentation/GunSpriteRefreshPatch.cs"));
+            Check.Contains(refresh, "InheritedLaserCleanup.Remove(",
+                "Item.Start refresh must also clean inherited decorations (MP-created items)");
+            Check.False(src.Has("Framework/GunPrefabCleanup.cs"),
+                "the dead GunPrefabCleanup implementation must stay deleted");
+        });
+
         // ============================================================ v3 W4 联机分层
         runner.Add("w4: 单一传输 / 表现只在本机 / 装卸与掉落按角色", () =>
         {

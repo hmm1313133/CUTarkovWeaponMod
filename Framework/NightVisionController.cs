@@ -130,6 +130,36 @@ public static class NightVisionController
         }
     }
 
+    private static float _pendingClientDrain;
+    private static float _nextDrainReportTime;
+
+    /// <summary>
+    /// 扣电量：单机 / 主机 / 服务器直接扣本机物品；纯客机改为把扣量上报给主机，由权威端扣。
+    /// 实机 2026-12-11：客机开夜视仪不耗电——客机本地扣的 condition 会被主机的周期状态同步覆盖，
+    /// 只有权威端的值会保留，所以客机必须走上报。
+    /// </summary>
+    private static void DrainBattery(Item nvg, float amount)
+    {
+        if (nvg == null || amount <= 0f) return;
+
+        if (WeaponExecution.IsMultiplayer && !WeaponExecution.IsHost && !WeaponExecution.IsServer)
+        {
+            // 累计扣量按上报上限封顶：超限的包会被主机整包丢弃，攒着只会永远发不出去。
+            _pendingClientDrain = Mathf.Min(_pendingClientDrain + amount, WeaponMpSync.MaxPoweredDrainPerReport);
+            if (Time.unscaledTime >= _nextDrainReportTime)
+            {
+                _nextDrainReportTime = Time.unscaledTime + 1f;
+                // 上报失败（传输不可用 / 物品没有 syncId）时保留累计值，下一秒重试，不静默丢扣量。
+                if (WeaponMpSync.ReportPoweredDrain(nvg, _pendingClientDrain))
+                    _pendingClientDrain = 0f;
+            }
+            // 本机仍然扣一份做即时反馈：主机的周期同步是整值覆盖（不是累加），
+            // 所以既不会双倍扣，也不会在主机不同步 condition 时让客机永远不掉电。
+        }
+
+        nvg.condition -= amount;
+    }
+
     private static int _helmetCheckCounter = 0;
 
     public static void Tick()
@@ -171,7 +201,7 @@ public static class NightVisionController
             }
             else
             {
-                _cachedNvg.condition -= _cachedDrainRate * Time.deltaTime;
+                DrainBattery(_cachedNvg, _cachedDrainRate * Time.deltaTime);
                 if (_cachedNvg.condition <= 0f)
                 {
                     _cachedNvg.condition = 0f;
@@ -526,6 +556,8 @@ public static class NightVisionController
         _nvgActive = false;
         _cachedNvg = null;
         _cachedDrainRate = StandardDrainRate;
+        _pendingClientDrain = 0f;
+        _nextDrainReportTime = 0f;
         _nvgCacheFrameCounter = 0;
         _origsSaved = false;
         _ambientLight = null;

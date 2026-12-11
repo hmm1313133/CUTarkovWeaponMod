@@ -120,7 +120,37 @@ public static class WeaponMpSync
     private static readonly Dictionary<ushort, string> LastVisualSignature = new();
     private const float FullStateResendInterval = 20f;
 
-    /// <summary>是否有任意战术设备处于开启/非关闭档位。</summary>
+    /// <summary>
+    /// 按当前 attachmentIds 同步倍镜控制器：缺则挂、换则重挂、没有倍镜则销毁。
+    /// 广播路径（安装 / 卸下 / 全量状态）只同步 attachmentIds，不走本地安装流程；
+    /// 不补挂的话客机拿不到 AttachmentOpticController，倍率键完全无响应（实机 2026-12-11）。
+    /// </summary>
+    private static void SyncOpticController(Item gun, List<string>? attachmentIds)
+    {
+        if (gun == null) return;
+        try
+        {
+            string? zoomId = null;
+            if (attachmentIds != null)
+                foreach (var id in attachmentIds)
+                    if (Core.Defs.AttachmentDefs.HasZoom(id)) { zoomId = id; break; }
+
+            var ctrl = gun.GetComponent<AttachmentOpticController>();
+            if (zoomId == null)
+            {
+                if (ctrl != null) UnityEngine.Object.Destroy(ctrl);
+                return;
+            }
+            // 同一个倍镜已经在用就保留档位，不重置 _mode。
+            if (ctrl == null || !string.Equals(ctrl.ItemId, zoomId, StringComparison.Ordinal))
+                AttachmentOpticController.Attach(gun, zoomId);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"[WeaponMpSync] SyncOpticController failed: {ex.Message}");
+        }
+    }
+
     private static void RefreshVisualIfChanged(Item gun)
     {
         if (gun == null) return;
@@ -134,6 +164,7 @@ public static class WeaponMpSync
         catch (Exception ex) { Plugin.Log.LogWarning($"[WeaponMpSync] Refresh visual failed: {ex.Message}"); }
     }
 
+    /// <summary>是否有任意战术设备处于开启/非关闭档位。</summary>
     private static bool IsAnyTacticalOn(Item gun)
     {
         try
@@ -385,8 +416,12 @@ public static class WeaponMpSync
             ["mc"] = gs != null ? gs.magCapacity : 0,
         };
 
-        if (WeaponExecution.IsMultiplayer && (WeaponExecution.IsHost || WeaponExecution.IsServer))
-            Broadcast(msg);
+        if (!WeaponExecution.IsMultiplayer) return;
+        // 主机 / 服务器：广播给其他客户端；客户端：上报给服务器（服务器应用到镜像后再广播）。
+        // 只广播不接收的话，主机永远不知道客机装的是弹鼓（实机 2026-12-11：
+        // 客机弹鼓贴图被主机全量状态抹掉、主机卸匣掉的是默认弹匣）。
+        if (WeaponExecution.IsHost || WeaponExecution.IsServer) Broadcast(msg);
+        else SendToServer(msg);
     }
 
     internal static bool RequestLoadMagazine(Item gun, Item magazine)
@@ -411,6 +446,50 @@ public static class WeaponMpSync
         MagazinePresentation.Muted = true;
         try { gun.LoadMag(ammo); }
         finally { MagazinePresentation.Muted = false; }
+    }
+
+    /// <summary>单次上报允许的最大扣量（防止异常值把电量清零）。</summary>
+    public const float MaxPoweredDrainPerReport = 0.05f;
+
+    /// <summary>
+    /// 客机上报用电穿戴（夜视仪等）已消耗的电量，由主机在权威物品上扣除。
+    /// 客机本地扣的 condition 会被主机的周期同步覆盖，所以必须走权威端（实机 2026-12-11）。
+    /// </summary>
+    public static bool ReportPoweredDrain(Item item, float drained)
+    {
+        var sid = GetSyncId(item);
+        if (sid == null || drained <= 0f) return false;
+        return SendToServer(new JObject
+        {
+            ["t"] = "pd",
+            ["sid"] = sid.Value,
+            ["d"] = drained,
+        });
+    }
+
+    private static bool ServerPoweredDrain(JObject msg)
+    {
+        var item = FindItemBySyncId(msg.Value<ushort>("sid"));
+        if (item == null) return false;
+        float drained = msg.Value<float>("d");
+        if (drained <= 0f || drained > MaxPoweredDrainPerReport) return false;
+        // 只允许已登记的用电穿戴，避免客户端借此改任意物品的 condition。
+        bool known = false;
+        foreach (var def in Core.Defs.PoweredWearableDefs.All)
+            if (def.Id == item.id) { known = true; break; }
+        if (!known) return false;
+        item.condition = Mathf.Max(0f, item.condition - drained);
+        return true;
+    }
+
+    /// <summary>客户端上报弹匣状态：服务器应用到镜像后广播给其他客户端。</summary>
+    private static bool ServerMagState(JObject msg)
+    {
+        var gun = FindItemBySyncId(msg.Value<ushort>("gs"));
+        if (gun == null) return false;
+        ApplyMagState(gun, msg);
+        Broadcast(msg);
+        return true;
     }
 
     internal static bool RequestEjectMagazine(Item gun)
@@ -573,6 +652,7 @@ public static class WeaponMpSync
             var transactionAmmo = msg["sid"] != null ? FindItemBySyncId(msg.Value<ushort>("sid"))?.GetComponent<AmmoScript>() : null;
             int beforeRounds = transactionAmmo != null ? transactionAmmo.rounds : -1;
             bool bunkerOk = false;
+            bool stateOk = false;
             switch (type)
             {
                 case "bu": bunkerOk = ServerBunkerUse(msg); break;
@@ -585,6 +665,8 @@ public static class WeaponMpSync
                 case "tl": ServerTacticalState(msg); break;
                 case "em": ServerEjectMagazine(msg); break;
                 case "lm": ServerLoadMagazine(msg); break;
+                case "mg": stateOk = ServerMagState(msg); break;
+                case "pd": stateOk = ServerPoweredDrain(msg); break;
             }
             bool accepted = type switch
             {
@@ -595,6 +677,8 @@ public static class WeaponMpSync
                 "ur" => transactionAmmo != null && transactionAmmo.rounds == beforeRounds - 1,
                 "tl" => transactionGun != null,
                 "bu" => bunkerOk,
+                "mg" => stateOk,
+                "pd" => stateOk,
                 _ => false
             };
             return new JObject { ["accepted"] = accepted, ["reason"] = accepted ? "committed" : "validation failed or unsupported transaction" };
@@ -904,6 +988,9 @@ public static class WeaponMpSync
                     .Select(v => v.Value<string>()!)
                     .Where(s => !string.IsNullOrEmpty(s))
                     .ToList();
+
+            // 倍镜控制器：全量状态同样只同步 attachmentIds，必须补挂 / 清理。
+            SyncOpticController(gun, holder.attachmentIds);
             holder.currentMagId = msg.Value<string>("mag") ?? "";
 
             // nb 现在总是下发（可能是空数组）：空数组代表"远端也应清空"。
@@ -1061,6 +1148,10 @@ public static class WeaponMpSync
         if (!holder.attachmentIds.Contains(id))
             holder.attachmentIds.Add(id);
 
+        // 倍镜：广播路径只同步 attachmentIds，不走本地安装流程，必须补挂倍率控制器，
+        // 否则客机拿不到控制器、倍率键完全无响应（实机 2026-12-11）。
+        SyncOpticController(gun, holder.attachmentIds);
+
         var gunScript = gun.GetComponent<GunScript>();
         if (gunScript != null)
         {
@@ -1093,6 +1184,9 @@ public static class WeaponMpSync
         if (holder == null)
             holder = gun.gameObject.AddComponent<GunAttachmentHolder>();
         holder.attachmentIds.Remove(id);
+
+        // 倍镜控制器仍指向已卸下的配件：按剩余配件重新同步（没有倍镜就销毁）。
+        SyncOpticController(gun, holder.attachmentIds);
 
         // 与本地卸下 SKS-A5 的逻辑保持一致：恢复默认 10 发弹仓改件。
         if (string.Equals(id, "sks_a5_mag", StringComparison.OrdinalIgnoreCase)

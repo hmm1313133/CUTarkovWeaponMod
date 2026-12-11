@@ -14,6 +14,7 @@ namespace CUTarkovWeaponMod.Framework;
 // Runtime/Simulation/AmmoConfiguration，本文件只保留装匣 / 卸弹逻辑。
 // GunToMagMap 的弹匣 id 改为字面量（弹匣类已删除），枪 id 仍引用枪械 ItemSystem（W2 第四批处理）。
 
+[HarmonyPatch(typeof(GunScript), nameof(GunScript.LoadMag))]
 public static class GunLoadMagPatch
 {
     /// <summary>

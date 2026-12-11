@@ -141,6 +141,9 @@ internal static class AmmoValueTests
                 Check.Equal(e.Capacity * e.UnitValue, def.Value, "derived value");
                 Check.Close(e.Capacity * e.UnitWeight * 0.7f, def.Weight, 0.0001f, "derived weight");
                 Check.Equal(4, AmmoBoxDef.Recognition, "recognition");
+                // v2.1.0 的 AmmoBoxItemSystem 对全部 box_* 手写 16 PPU：归一化会把弹盒图标
+                // 统一到 2 个世界单位，世界图标必须显式钉住旧值。
+                Check.Equal(16f, def.IconPpu, "world icon ppu");
             });
         }
 

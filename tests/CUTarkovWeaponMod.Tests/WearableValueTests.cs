@@ -185,15 +185,40 @@ internal static class WearableValueTests
                 "6b516_down.png was dead code; the placeholder is what actually shipped");
         });
 
-        runner.Add("defs/wearable: 头盔/面罩保留旧 8.5 PPU，其余护具走归一化（防外观回归）", () =>
+        runner.Add("defs/wearable: 世界图标 PPU 逐项照抄 v2.1.0（头盔/面罩 8.5、护具 6、插板 32）", () =>
         {
-            // 旧链路里 ResolveIcon 的归一化结果被各 RegisterWithCUCoreLib 的 8.5 图标覆盖，
-            // 迁移后必须仍以 8.5 为准：26x12 的面罩若改用归一化 13 PPU，世界尺寸会从 3.06 缩到 2.0。
+            // v2.1.0 各 *ItemSystem 手写 Sprite.Create 的 PPU：头盔与面罩 8.5，
+            // 弹挂甲 / 护甲 / 胸挂 6，插板 32（64x64 PNG）。
+            // 归一化 PPU 会把 12x18 的弹挂甲从 2.00x3.00 缩成 1.33x2.00（实机反馈的「太小」），
+            // 把 26x12 的面罩从 3.06x1.41 缩成 2.00x0.92，所以必须显式写死而不是归一化。
             foreach (var id in new[] { "6b47", "calman", "exfil", "fastmt", "ryst", "ssh68", "ulach", "tkfastmt", "fastvisor", "fastvisor2" })
                 Check.Equal(8.5f, AllWearables.Single(d => d.Id == id).IconPpu, id + " icon ppu");
             foreach (var def in AllWearables.Where(d => d.Category == "utility"))
-                Check.Equal(null, def.IconPpu, def.Id + " must keep the normalized ppu");
+                Check.Equal(6f, def.IconPpu, def.Id + " icon ppu");
+            Check.Equal(31, AllWearables.Count(d => d.IconPpu == 6f), "31 rig/armor/chest-rig at 6 ppu");
+            Check.Equal(10, AllWearables.Count(d => d.IconPpu == 8.5f), "8 helmets + 2 visors at 8.5 ppu");
+            Check.Equal(41, AllWearables.Count(d => d.IconPpu.HasValue), "every wearable pins its world-icon ppu");
             Check.Equal(32f, ArmorPlateDef.IconPpu, "armor plates keep their 32 ppu (64x64)");
+        });
+
+        runner.Add("icons: 注册器与生成配置都优先用 Def 上的显式世界图标 PPU", () =>
+        {
+            // 数据层只保证 Def 上有值；这里再钉住两条消费链路，
+            // 避免以后又退回 WeaponAssets.GetIcon 的归一化 PPU。
+            var index = new SourceIndex(RepoLayout.FindRoot());
+            var registrar = SourceIndex.CodeOnly(index.Read("Core/WeaponDefinitionRegistrar.cs"));
+            Check.Contains(registrar, "WeaponAssets.ResolveWorldPpu(entry)",
+                "registrar must prefer the explicit world-icon ppu");
+            Check.Contains(registrar, "\"world\"",
+                "explicit world icons need their own sprite cache variant");
+            var runtime = SourceIndex.CodeOnly(index.Read("Runtime/Simulation/ItemDefinitionConfiguration.cs"));
+            Check.Contains(runtime, "WeaponAssets.GetWorldIcon(entry)",
+                "spawned items must use the same world-icon ppu as the registry");
+            // ResolveWorldPpu 必须覆盖每一种带显式 IconPpu 的 Def，漏掉一类就会退回归一化 PPU。
+            var assets = SourceIndex.CodeOnly(index.Read("Core/WeaponAssets.cs"));
+            foreach (var branch in new[] { "entry.WearableDef", "entry.ArmorPlate", "entry.Backpack",
+                         "entry.Keycard", "entry.Food", "entry.AmmoBox" })
+                Check.Contains(assets, branch, "ResolveWorldPpu must read " + branch);
         });
 
         runner.Add("defs/plate: 两块插板数值与 ArmorPlateItemSystem 一致", () =>
